@@ -6,12 +6,12 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { operar, saveProduto } from './api';
 import { lerValor, rodar } from './acoes';
-import { buscarNomeNoCatalogo } from './catalogo';
+import { buscarNomeNoCatalogo, carregarCatalogo, nomeDoItem, procurarNoCatalogo, type ItemCatalogo } from './catalogo';
 import { margem, numero } from './format';
 import { useLoja } from './loja';
 import type { ItemEstoque, Produto } from './model';
 import { Scanner } from './scanner';
-import { Field, Submit } from './shared';
+import { Field, SearchField, Submit } from './shared';
 
 export const texto = (n: number | null | undefined) => (n == null || n === 0 ? '' : String(n).replace('.', ','));
 
@@ -43,6 +43,16 @@ export function ProdutoForm({
   const [busy, setBusy] = useState(false);
   const [buscando, setBuscando] = useState(false);
   const [sugerido, setSugerido] = useState(false);
+  const [buscaCatalogo, setBuscaCatalogo] = useState('');
+  const [catalogo, setCatalogo] = useState<ItemCatalogo[] | 'carregando' | 'erro' | null>(null);
+  const achados = Array.isArray(catalogo) && buscaCatalogo.trim().length >= 3 ? procurarNoCatalogo(catalogo, buscaCatalogo) : [];
+
+  function procurar(t: string) {
+    setBuscaCatalogo(t);
+    if (catalogo !== null && catalogo !== 'erro') return;
+    setCatalogo('carregando');
+    carregarCatalogo().then(setCatalogo, () => setCatalogo('erro'));
+  }
 
   const m = margem(numero(custo || '0'), numero(venda || '0'));
 
@@ -101,6 +111,32 @@ export function ProdutoForm({
 
   return (
     <form className="grid gap-4" onSubmit={salvar}>
+      {!item && (
+        <div className="grid min-w-0 gap-2">
+          <SearchField value={buscaCatalogo} onChange={procurar} placeholder="Procurar no catálogo (nome, marca ou código)" />
+          {catalogo === 'carregando' && <p className="text-xs text-muted-foreground">Baixando o catálogo de produtos brasileiros…</p>}
+          {catalogo === 'erro' && <p className="text-xs text-destructive">Não deu para baixar o catálogo agora. Cadastre na mão ou tente de novo.</p>}
+          {achados.map((c) => (
+            <button
+              key={c.codigo}
+              type="button"
+              className="flex min-w-0 items-center justify-between gap-3 rounded-lg border p-3 text-left text-sm hover:bg-muted"
+              onClick={() => {
+                setCodigo(c.codigo);
+                setNome(nomeDoItem(c));
+                setSugerido(true);
+                setBuscaCatalogo('');
+              }}
+            >
+              <span className="min-w-0 truncate">{nomeDoItem(c)}</span>
+              <span className="shrink-0 text-xs text-muted-foreground">{c.codigo}</span>
+            </button>
+          ))}
+          {Array.isArray(catalogo) && buscaCatalogo.trim().length >= 3 && achados.length === 0 && (
+            <p className="text-xs text-muted-foreground">Nada no catálogo com esse nome.</p>
+          )}
+        </div>
+      )}
       <Field label="Código de barras">
         <div className="flex gap-2">
           <Input inputMode="numeric" value={codigo} onChange={(e) => setCodigo(e.target.value)} onBlur={() => void sugerirNome(codigo)} placeholder="Opcional" />
@@ -111,7 +147,7 @@ export function ProdutoForm({
       </Field>
       <Field label="Nome *">
         <Input required value={nome} onChange={(e) => setNome(e.target.value)} placeholder={buscando ? 'Buscando no catálogo…' : ''} />
-        {sugerido && <span className="text-xs font-normal text-muted-foreground">Nome sugerido pelo catálogo Open Food Facts. Confira antes de salvar.</span>}
+        {sugerido && <span className="text-xs font-normal text-muted-foreground">Nome sugerido pelo catálogo (dados do Open Food Facts, licença ODbL). Confira antes de salvar.</span>}
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Categoria">

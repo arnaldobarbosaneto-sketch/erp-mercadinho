@@ -1,0 +1,36 @@
+# Atualiza o catálogo de produtos brasileiros (catalogo/br.tsv.gz) a partir do Open Food Facts, uma vez por mês.
+# Também dá para rodar na mão: aba Actions → Catálogo de produtos → Run workflow.
+name: Catálogo de produtos
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 1 * *'
+  push:
+    branches: [main]
+    paths: [scripts/catalogo.py, .github/workflows/catalogo.yml]
+permissions:
+  contents: write
+jobs:
+  catalogo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar as bases (alimentos, higiene e beleza, outros produtos)
+        run: |
+          for u in https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz \
+                   https://static.openbeautyfacts.org/data/en.openbeautyfacts.org.products.csv.gz \
+                   https://static.openproductsfacts.org/data/en.openproductsfacts.org.products.csv.gz; do
+            curl -sSfL --retry 3 -A "ERPMercadinho/1.0 (github.com/${{ github.repository }})" -o "$(basename "$u")" "$u"
+          done
+      - name: Separar os produtos do Brasil
+        run: |
+          python3 scripts/catalogo.py --teste
+          mkdir -p catalogo
+          python3 scripts/catalogo.py catalogo/br.tsv.gz en.openfoodfacts.org.products.csv.gz en.openbeautyfacts.org.products.csv.gz en.openproductsfacts.org.products.csv.gz
+      - name: Guardar no repositório
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add catalogo/br.tsv.gz
+          git diff --cached --quiet || { git commit -m "Catálogo de produtos atualizado (Open Food Facts, ODbL)"; git push; }
