@@ -9,9 +9,10 @@ import { Scanner } from '@/features/erp/scanner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { contasQuery, dreQuery, fluxoQuery, fornecedoresQuery } from '@/features/erp/queries';
+import { contasQuery, dreQuery, fluxoQuery, fornecedoresQuery, lojasQuery } from '@/features/erp/queries';
+import { chamar, comAtraso, fazer, tabela } from '@/features/erp/avancado';
 import { excluirConta, operar, saveConta } from '@/features/erp/api';
-import { dataBR, dinheiro, hoje } from '@/features/erp/format';
+import { dataBR, dinheiro, hoje, numero } from '@/features/erp/format';
 import { categoriasPagar, categoriasReceber, formaLabel, formasConta, type Conta, type FormaConta } from '@/features/erp/model';
 import { lerValor, rodar } from '@/features/erp/acoes';
 import { useLoja } from '@/features/erp/loja';
@@ -318,6 +319,12 @@ function ContaDetalhe({ conta, onFechar }: { conta: ContaComNomes; onFechar: () 
   const [doCaixa, setDoCaixa] = useState(false);
   const [editando, setEditando] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [banco, setBanco] = useState('');
+  const [rateando, setRateando] = useState(false);
+  const bancos = useQuery({ queryKey: ['erp', 'bancos'], queryFn: () => chamar<{ id: string; nome: string; ativo: boolean }[]>('saldos_bancos') });
+  const cfg = useQuery({ queryKey: ['erp', 'financeiro-config'], queryFn: async () => (await tabela<Record<string, unknown>>('financeiro_config'))[0] ?? {} });
+  const atraso = Math.round((Date.parse(hoje()) - Date.parse(conta.vencimento)) / 86_400_000);
+  const corrigido = comAtraso(conta.valor, atraso, Number(cfg.data?.multa_atraso ?? 2), Number(cfg.data?.juros_mes ?? 1));
 
   const atualizar = () => qc.invalidateQueries({ queryKey: ['erp'] });
 
@@ -326,7 +333,11 @@ function ContaDetalhe({ conta, onFechar }: { conta: ContaComNomes; onFechar: () 
     const v = lerValor(valor, 'Valor');
     if (v === null || busy) return;
     setBusy(true);
-    const r = await rodar(() => operar({ data: { action: 'pagar', contaId: conta.id, forma, valor: v, data, doCaixa: forma === 'dinheiro' && doCaixa } }));
+    const r = await rodar(() =>
+      banco && !(forma === 'dinheiro' && doCaixa)
+        ? fazer('pagar_pelo_banco', { p_conta_id: conta.id, p_banco: banco, p_forma: forma, p_valor: v, p_data: data })
+        : operar({ data: { action: 'pagar', contaId: conta.id, forma, valor: v, data, doCaixa: forma === 'dinheiro' && doCaixa } }),
+    );
     setBusy(false);
     if (!r.ok) return;
     toast.success(pagar ? 'Conta paga' : 'Conta recebida');
@@ -410,6 +421,23 @@ function ContaDetalhe({ conta, onFechar }: { conta: ContaComNomes; onFechar: () 
             ))}
           </select>
         </Field>
+        {pagar && atraso > 0 && corrigido > conta.valor && (
+          <Button type="button" variant="outline" size="sm" onClick={() => setValor(valorTexto(corrigido))}>
+            Vencida há {atraso} dia(s): usar {dinheiro(corrigido)} com multa e juros
+          </Button>
+        )}
+        {(bancos.data ?? []).some((b) => b.ativo) && !(forma === 'dinheiro' && doCaixa) && (
+          <Field label={pagar ? 'Saiu de' : 'Entrou em'}>
+            <select value={banco} onChange={(e) => setBanco(e.target.value)}>
+              <option value="">Não informar</option>
+              {(bancos.data ?? []).filter((b) => b.ativo).map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.nome}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
         {forma === 'dinheiro' && (
           <label className="flex items-center justify-between gap-3 text-sm">
             {pagar ? 'Saiu da gaveta do caixa aberto' : 'Entrou na gaveta do caixa aberto'}
@@ -418,15 +446,55 @@ function ContaDetalhe({ conta, onFechar }: { conta: ContaComNomes; onFechar: () 
         )}
         <Submit busy={busy}>{pagar ? 'Confirmar pagamento' : 'Confirmar recebimento'}</Submit>
       </form>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button variant="outline" className="flex-1" onClick={() => setEditando(true)}>
           Corrigir
+        </Button>
+        <Button variant="outline" className="flex-1" onClick={() => setRateando(true)}>
+          Ratear entre lojas
         </Button>
         <Button variant="outline" className="flex-1 text-destructive" disabled={busy} onClick={excluir}>
           Excluir
         </Button>
       </div>
+      {rateando && <Ratear conta={conta} onFeito={onFechar} onClose={() => setRateando(false)} />}
     </div>
+  );
+}
+
+// divide a conta entre as lojas pela porcentagem (ex.: aluguel do depósito, contador)
+function Ratear({ conta, onFeito, onClose }: { conta: ContaComNomes; onFeito: () => void; onClose: () => void }) {
+  const qc = useQueryClient();
+  const lojas = useQuery(lojasQuery());
+  const [pct, setPct] = useState<Record<string, string>>({});
+  const ativas = (lojas.data ?? []).filter((l) => l.ativo);
+  const soma = ativas.reduce((t, l) => t + (Number.isFinite(numero(pct[l.id] ?? '')) ? numero(pct[l.id] ?? '') : 0), 0);
+  return (
+    <Modal open onClose={onClose} title="Ratear entre lojas" description={`${conta.descricao} · ${dinheiro(conta.valor)}. A conta vira uma por loja.`}>
+      <div className="grid gap-2">
+        {ativas.map((l) => (
+          <label key={l.id} className="flex items-center gap-2 text-sm">
+            <span className="flex-1">{l.nome}</span>
+            <Input className="w-20" inputMode="decimal" value={pct[l.id] ?? ''} onChange={(e) => setPct((p) => ({ ...p, [l.id]: e.target.value }))} />%
+            <span className="w-24 text-right text-muted-foreground">{dinheiro((conta.valor * (numero(pct[l.id] ?? '') || 0)) / 100)}</span>
+          </label>
+        ))}
+        <p className={`text-sm ${Math.abs(soma - 100) < 0.001 ? 'text-success' : 'text-destructive'}`}>Soma: {String(soma).replace('.', ',')}%</p>
+        <Button
+          disabled={Math.abs(soma - 100) > 0.001}
+          onClick={async () => {
+            const partes = ativas.filter((l) => numero(pct[l.id] ?? '') > 0).map((l) => ({ loja_id: l.id, pct: numero(pct[l.id]) }));
+            const r = await rodar(() => fazer('ratear_conta', { p_conta_id: conta.id, p_partes: partes }));
+            if (!r.ok) return;
+            toast.success(`Dividida em ${r.data} contas`);
+            await qc.invalidateQueries({ queryKey: ['erp'] });
+            onFeito();
+          }}
+        >
+          Ratear
+        </Button>
+      </div>
+    </Modal>
   );
 }
 

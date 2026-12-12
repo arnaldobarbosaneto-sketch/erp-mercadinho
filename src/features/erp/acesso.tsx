@@ -20,7 +20,7 @@ export function useAcesso() {
 }
 
 // telas que o caixa usa; o resto é só do dono
-const rotasCaixa = ['/inicio', '/vender', '/caixa', '/vendas', '/fiado', '/checklist', '/ajustes', '/mais', '/comprovante'];
+const rotasCaixa = ['/inicio', '/vender', '/caixa', '/vendas', '/fiado', '/checklist', '/ajustes', '/mais', '/comprovante', '/ponto', '/mural', '/mensagens', '/alertas'];
 export const caixaPode = (rota: string) => rotasCaixa.some((r) => rota === r || rota.startsWith(`${r}/`));
 const barraPadraoCaixa = ['/vender', '/caixa', '/vendas', '/fiado'];
 // barra de baixo: a do dono, tirando o que o caixa não usa e completando com o básico

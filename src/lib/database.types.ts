@@ -40,11 +40,15 @@ export type Database = {
           user_id: string;
           convenio: boolean;
           tabela_id: string | null;
+          nascimento: string | null;
+          aceita_mensagens: boolean;
         };
         Insert: {
           ativo?: boolean;
           convenio?: boolean;
           tabela_id?: string | null;
+          nascimento?: string | null;
+          aceita_mensagens?: boolean;
           id?: string;
           limite_fiado?: number | null;
           nome: string;
@@ -55,6 +59,8 @@ export type Database = {
           ativo?: boolean;
           convenio?: boolean;
           tabela_id?: string | null;
+          nascimento?: string | null;
+          aceita_mensagens?: boolean;
           limite_fiado?: number | null;
           nome?: string;
           observacao?: string | null;

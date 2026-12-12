@@ -445,7 +445,7 @@ export async function saveProduto({ data }: { data: ProdutoForm }) {
   return comoEscrita(r);
 }
 
-type ClienteForm = Pick<Cliente, 'nome' | 'telefone' | 'limite_fiado' | 'observacao' | 'ativo' | 'convenio'> & { id?: string; tabela_id?: string | null };
+type ClienteForm = Pick<Cliente, 'nome' | 'telefone' | 'limite_fiado' | 'observacao' | 'ativo' | 'convenio'> & { id?: string; tabela_id?: string | null; nascimento?: string | null; aceita_mensagens?: boolean };
 
 export async function saveCliente({ data }: { data: ClienteForm }) {
   const { id, ...campos } = data;
@@ -527,9 +527,16 @@ export async function marcarAvisado({ data: id }: { data: string }) {
   return comoEscrita(await supabase.from('avisos').update({ avisado_em: new Date().toISOString() }).eq('id', id).select().single());
 }
 
-export async function importar({ data }: { data: { tipo: 'produtos' | 'clientes'; lojaId: string; linhas: Record<string, string | number>[] } }) {
-  const fn = data.tipo === 'produtos' ? 'importar_produtos' : 'importar_clientes';
-  return comoEscrita(await supabase.rpc(fn, { p_loja_id: data.lojaId, p_linhas: data.linhas }));
+export async function importar({ data }: { data: { tipo: string; lojaId: string; linhas: Record<string, string | number>[] } }) {
+  if (data.tipo === 'produtos' || data.tipo === 'clientes')
+    return comoEscrita(await supabase.rpc(data.tipo === 'produtos' ? 'importar_produtos' : 'importar_clientes', { p_loja_id: data.lojaId, p_linhas: data.linhas }));
+  // tipos da migração 015: os sem loja valem para todas
+  const semLoja = data.tipo === 'fornecedores' || data.tipo === 'custos';
+  const { data: r, error } = await (supabase as unknown as import('@supabase/supabase-js').SupabaseClient).rpc(`importar_${data.tipo}`, {
+    ...(semLoja ? {} : { p_loja_id: data.lojaId }),
+    p_linhas: data.linhas,
+  });
+  return { data: r as unknown, error: error?.message ?? null };
 }
 
 type LojaForm = { id?: string; nome: string; ativo: boolean; balanca_digitos?: number; balanca_valor?: string; pix_chave?: string | null; pix_nome?: string | null; pix_cidade?: string | null; taxa_debito?: number; taxa_credito?: number; taxa_pix?: number; vitrine?: boolean; whatsapp?: string | null; endereco?: string | null };

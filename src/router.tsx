@@ -29,6 +29,11 @@ import { ajustesRoute } from './routes/ajustes';
 import { inicioRoute } from './routes/inicio';
 import { atacadoRoute } from './routes/atacado';
 import { auditoriaRoute, equipeRoute } from './routes/equipe';
+import { alertasRoute, analisesRoute } from './routes/analises';
+import { bancosRoute } from './routes/bancos';
+import { orcamentoRoute } from './routes/orcamento';
+import { muralRoute, pessoalRoute, pontoRoute } from './routes/pessoal';
+import { mensagensRoute } from './routes/mensagens';
 import { avaliarRoute } from './routes/avaliar';
 import { consultaRoute, tvRoute, vitrineRoute } from './routes/vitrine';
 
@@ -72,6 +77,14 @@ const routeTree = rootRoute.addChildren([
     atacadoRoute,
     equipeRoute,
     auditoriaRoute,
+    analisesRoute,
+    alertasRoute,
+    bancosRoute,
+    orcamentoRoute,
+    pessoalRoute,
+    pontoRoute,
+    muralRoute,
+    mensagensRoute,
   ]),
 ]);
 

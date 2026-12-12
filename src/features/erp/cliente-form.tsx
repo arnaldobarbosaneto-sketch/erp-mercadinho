@@ -27,6 +27,9 @@ export function ClienteForm({
   const [ativo, setAtivo] = useState(cliente?.ativo ?? true);
   const [convenio, setConvenio] = useState(cliente?.convenio ?? false);
   const [tabelaId, setTabelaId] = useState(cliente?.tabela_id ?? '');
+  const extra = cliente as (Cliente & { nascimento?: string | null; aceita_mensagens?: boolean }) | undefined;
+  const [nascimento, setNascimento] = useState(extra?.nascimento ?? '');
+  const [aceita, setAceita] = useState(extra?.aceita_mensagens ?? true);
   const tabelas = useQuery(tabelasPrecoQuery());
   const [busy, setBusy] = useState(false);
 
@@ -47,6 +50,7 @@ export function ClienteForm({
           ativo,
           convenio,
           tabela_id: tabelaId || null,
+          ...(rapido ? {} : { nascimento: nascimento || null, aceita_mensagens: aceita }),
         },
       }),
     );
@@ -70,6 +74,13 @@ export function ClienteForm({
           <Field label="Limite de fiado (vazio = sem limite)">
             <Input inputMode="decimal" value={limite} onChange={(e) => setLimite(e.target.value)} placeholder="Ex.: 200,00" />
           </Field>
+          <Field label="Aniversário">
+            <Input type="date" value={nascimento} onChange={(e) => setNascimento(e.target.value)} />
+          </Field>
+          <label className="flex items-center justify-between gap-3 text-sm font-medium">
+            Aceita receber mensagens (aniversário, ofertas, cobrança)
+            <Switch checked={aceita} onCheckedChange={setAceita} />
+          </label>
           <Field label="Observação">
             <Textarea value={observacao} onChange={(e) => setObservacao(e.target.value)} />
           </Field>
