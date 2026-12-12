@@ -1,7 +1,7 @@
 // Acesso ao banco direto do navegador. Quem protege os dados é o próprio banco:
 // RLS (cada um só vê o que é seu) e as funções RPC (venda, caixa, estoque e fiado só mudam por elas).
 import { supabase } from '@/lib/supabase';
-import type { Cliente, Dre, Fluxo, Fornecedor, Loja, Painel, Produto, Promocao, Resumo } from './model';
+import type { Cliente, Dre, Ficha, Fluxo, Fornecedor, Loja, Painel, Produto, Promocao, Resumo } from './model';
 
 type Resposta = { data: unknown; error: { message: string; code?: string } | null };
 
@@ -89,7 +89,7 @@ export async function getCliente({ data: id }: { data: string }) {
     supabase.from('clientes').select('*').eq('id', id).single().then(ou),
     supabase.from('vw_fiado_saldos').select('*').eq('cliente_id', id).single().then(ou),
     todas((de, ate) =>
-      supabase.from('fiado_lancamentos').select('*').eq('cliente_id', id).order('criado_em', { ascending: false }).order('id').range(de, ate),
+      supabase.from('fiado_lancamentos').select('*, vendas(comprador)').eq('cliente_id', id).order('criado_em', { ascending: false }).order('id').range(de, ate),
     ),
   ]);
   return { cliente, saldo, lancamentos };
@@ -124,6 +124,27 @@ export async function getVendas({ data }: { data: { lojaId: string; dia: string 
       .order('id')
       .range(de, ate),
   );
+}
+
+export async function getFicha({ data: id }: { data: string }) {
+  return ou(await supabase.rpc('ficha_cliente', { p_cliente_id: id })) as unknown as Ficha;
+}
+
+export async function getCadastrosCliente({ data: id }: { data: string }) {
+  const [autorizados, rancho, avisos] = await Promise.all([
+    supabase.from('autorizados').select('*').eq('cliente_id', id).order('nome').then(ou),
+    supabase.from('rancho_itens').select('*, produtos(nome, unidade, preco_venda, ativo)').eq('cliente_id', id).then(ou),
+    supabase.from('avisos').select('*, produtos(nome)').eq('cliente_id', id).is('avisado_em', null).order('criado_em').then(ou),
+  ]);
+  return { autorizados, rancho, avisos };
+}
+
+export async function getAvisosProntos() {
+  return ou(await supabase.from('vw_avisos_prontos').select('*').order('criado_em'));
+}
+
+export async function getKit({ data: id }: { data: string }) {
+  return ou(await supabase.from('kit_itens').select('*, produtos(nome, unidade)').eq('kit_id', id));
 }
 
 export function getPromocoes() {
@@ -174,7 +195,7 @@ export async function getDre({ data }: { data: { inicio: string; fim: string; lo
 
 // ---------- cadastros (gravação direta, protegida pelo RLS) ----------
 
-type ProdutoForm = Pick<Produto, 'codigo_barras' | 'nome' | 'categoria' | 'preco_custo' | 'preco_venda' | 'ativo'> & {
+type ProdutoForm = Pick<Produto, 'codigo_barras' | 'nome' | 'categoria' | 'preco_custo' | 'preco_venda' | 'ativo' | 'atalho'> & {
   id?: string;
   unidade: 'UN' | 'KG';
 };
@@ -188,7 +209,7 @@ export async function saveProduto({ data }: { data: ProdutoForm }) {
   return comoEscrita(r);
 }
 
-type ClienteForm = Pick<Cliente, 'nome' | 'telefone' | 'limite_fiado' | 'observacao' | 'ativo'> & { id?: string };
+type ClienteForm = Pick<Cliente, 'nome' | 'telefone' | 'limite_fiado' | 'observacao' | 'ativo' | 'convenio'> & { id?: string };
 
 export async function saveCliente({ data }: { data: ClienteForm }) {
   const { id, ...campos } = data;
@@ -232,7 +253,51 @@ export async function excluirPromocao({ data: id }: { data: string }) {
   return comoEscrita(await supabase.from('promocoes').delete().eq('id', id).select().single());
 }
 
-export async function saveLoja({ data }: { data: { id?: string; nome: string; ativo: boolean; balanca_digitos?: number; balanca_valor?: string } }) {
+// lista de itens ligada a um dono (itens do kit, rancho do cliente): grava os que ficaram e apaga os que saíram
+async function gravarLista(
+  tabela: 'kit_itens' | 'rancho_itens',
+  dono: { kit_id: string } | { cliente_id: string },
+  itens: { produto_id: string; quantidade: number }[],
+) {
+  const [coluna, id] = Object.entries(dono)[0];
+  const linhas = itens.map((i) => ({ ...dono, ...i }));
+  if (linhas.length) {
+    const r = await supabase.from(tabela).upsert(linhas as never, { onConflict: `${coluna},produto_id` });
+    if (r.error) return { data: null, error: r.error.message };
+  }
+  let apagar = supabase.from(tabela).delete().eq(coluna, id);
+  if (itens.length) apagar = apagar.not('produto_id', 'in', `(${itens.map((i) => i.produto_id).join(',')})`);
+  const r = await apagar;
+  return { data: null, error: r.error?.message ?? null };
+}
+
+export const saveKit = ({ data }: { data: { kitId: string; itens: { produto_id: string; quantidade: number }[] } }) =>
+  gravarLista('kit_itens', { kit_id: data.kitId }, data.itens);
+export const saveRancho = ({ data }: { data: { clienteId: string; itens: { produto_id: string; quantidade: number }[] } }) =>
+  gravarLista('rancho_itens', { cliente_id: data.clienteId }, data.itens);
+
+export async function addAutorizado({ data }: { data: { clienteId: string; nome: string } }) {
+  const r = await supabase.from('autorizados').insert({ cliente_id: data.clienteId, nome: data.nome }).select().single();
+  if (r.error?.code === '23505') return { data: null, error: 'Essa pessoa já está autorizada' };
+  return comoEscrita(r);
+}
+export async function removerAutorizado({ data: id }: { data: string }) {
+  return comoEscrita(await supabase.from('autorizados').delete().eq('id', id).select().single());
+}
+export async function addAviso({ data }: { data: { clienteId: string; produtoId: string } }) {
+  return comoEscrita(await supabase.from('avisos').insert({ cliente_id: data.clienteId, produto_id: data.produtoId }).select().single());
+}
+export async function marcarAvisado({ data: id }: { data: string }) {
+  return comoEscrita(await supabase.from('avisos').update({ avisado_em: new Date().toISOString() }).eq('id', id).select().single());
+}
+
+export async function importar({ data }: { data: { tipo: 'produtos' | 'clientes'; lojaId: string; linhas: Record<string, string | number>[] } }) {
+  const fn = data.tipo === 'produtos' ? 'importar_produtos' : 'importar_clientes';
+  return comoEscrita(await supabase.rpc(fn, { p_loja_id: data.lojaId, p_linhas: data.linhas }));
+}
+
+type LojaForm = { id?: string; nome: string; ativo: boolean; balanca_digitos?: number; balanca_valor?: string; pix_chave?: string | null; pix_nome?: string | null; pix_cidade?: string | null };
+export async function saveLoja({ data }: { data: LojaForm }) {
   const { id, ...campos } = data;
   const r = id
     ? await supabase.from('lojas').update(campos).eq('id', id).select().single()
@@ -261,6 +326,8 @@ export type Operacao =
       pagamentos: PagamentoVenda[];
       desconto: number;
       clienteId: string | null;
+      comprador: string | null;
+      troca: { vendaId: string; itens: { venda_item_id: string; quantidade: number }[] } | null;
     }
   | {
       action: 'devolver';
@@ -325,16 +392,21 @@ export async function operar({ data: op }: { data: Operacao }): Promise<{ data: 
           p_observacao: op.observacao,
         }),
       );
-    case 'vender':
+    case 'vender': {
+      const comum = {
+        p_loja_id: op.lojaId,
+        p_itens: op.itens,
+        p_pagamentos: op.pagamentos,
+        p_desconto: op.desconto,
+        ...(op.clienteId ? { p_cliente_id: op.clienteId } : {}),
+        ...(op.comprador ? { p_comprador: op.comprador } : {}),
+      };
       return comoEscrita(
-        await supabase.rpc('finalizar_venda', {
-          p_loja_id: op.lojaId,
-          p_itens: op.itens,
-          p_pagamentos: op.pagamentos,
-          p_desconto: op.desconto,
-          ...(op.clienteId ? { p_cliente_id: op.clienteId } : {}),
-        }),
+        op.troca
+          ? await supabase.rpc('trocar', { ...comum, p_venda_id: op.troca.vendaId, p_devolver: op.troca.itens })
+          : await supabase.rpc('finalizar_venda', comum),
       );
+    }
     case 'devolver':
       return comoEscrita(
         await supabase.rpc('devolver_itens', {

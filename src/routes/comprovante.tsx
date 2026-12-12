@@ -1,18 +1,19 @@
-import { createRoute } from '@tanstack/react-router';
+import { createRoute, useNavigate } from '@tanstack/react-router';
 import { appRoute } from './root';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { MessageCircle, Printer, Undo2 } from 'lucide-react';
+import { ArrowLeftRight, MessageCircle, Printer, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { operar } from '@/features/erp/api';
 import { lerValor, rodar } from '@/features/erp/acoes';
 import { comprovanteQuery } from '@/features/erp/queries';
-import { centavos, dataHora, dinheiro, numero, quantidade } from '@/features/erp/format';
+import { cartKey, centavos, dataHora, dinheiro, numero, quantidade } from '@/features/erp/format';
 import { formaLabel, formas, type Forma } from '@/features/erp/model';
 import { useLoja } from '@/features/erp/loja';
 import { linkWhatsApp, textoComprovante } from '@/features/erp/whatsapp';
+import { trocaKey } from '@/features/erp/troca';
 import { Empty, Field, Loading, Modal } from '@/features/erp/shared';
 
 export const comprovanteRoute = createRoute({
@@ -29,7 +30,7 @@ const restanteDe = (i: Dados['itens'][number]) => Math.round((i.quantidade - dev
 function Comprovante() {
   const { id } = comprovanteRoute.useParams();
   const { data, isPending, error } = useQuery(comprovanteQuery(id));
-  const [devolvendo, setDevolvendo] = useState(false);
+  const [devolvendo, setDevolvendo] = useState<'devolver' | 'trocar' | null>(null);
   if (isPending) return <Loading />;
   if (error) return <Empty title="Comprovante não encontrado" description={error.message} />;
   const { venda, itens } = data;
@@ -56,10 +57,16 @@ function Comprovante() {
           </a>
         </Button>
         {podeDevolver && (
-          <Button variant="outline" className="h-12" onClick={() => setDevolvendo(true)}>
-            <Undo2 />
-            Devolver itens
-          </Button>
+          <>
+            <Button variant="outline" className="h-12" onClick={() => setDevolvendo('devolver')}>
+              <Undo2 />
+              Devolver itens
+            </Button>
+            <Button variant="outline" className="h-12" onClick={() => setDevolvendo('trocar')}>
+              <ArrowLeftRight />
+              Trocar itens
+            </Button>
+          </>
         )}
       </div>
       <div className="receipt">
@@ -106,14 +113,25 @@ function Comprovante() {
         <div className="receipt-divider" />
         <p className="text-center font-bold">NÃO É DOCUMENTO FISCAL</p>
       </div>
-      <Modal open={devolvendo} onClose={() => setDevolvendo(false)} title="Devolver itens" description="A mercadoria volta para o estoque desta loja.">
-        {devolvendo && <Devolucao dados={data} onPronto={() => setDevolvendo(false)} />}
+      <Modal
+        open={devolvendo !== null}
+        onClose={() => setDevolvendo(null)}
+        title={devolvendo === 'trocar' ? 'Trocar itens' : 'Devolver itens'}
+        description={
+          devolvendo === 'trocar'
+            ? 'Escolha o que o cliente devolveu. O valor vira crédito na venda nova, no PDV.'
+            : 'A mercadoria volta para o estoque desta loja.'
+        }
+      >
+        {devolvendo && <Devolucao dados={data} trocar={devolvendo === 'trocar'} onPronto={() => setDevolvendo(null)} />}
       </Modal>
     </>
   );
 }
 
-function Devolucao({ dados, onPronto }: { dados: Dados; onPronto: () => void }) {
+function Devolucao({ dados, trocar, onPronto }: { dados: Dados; trocar: boolean; onPronto: () => void }) {
+  const navigate = useNavigate();
+  const { user } = comprovanteRoute.useRouteContext();
   const qc = useQueryClient();
   const { loja } = useLoja();
   const { venda, itens } = dados;
@@ -144,6 +162,16 @@ function Devolucao({ dados, onPronto }: { dados: Dados; onPronto: () => void }) 
       if (q > 0) lista.push({ venda_item_id: i.id, quantidade: q });
     }
     if (lista.length === 0) return void toast.error('Informe quanto voltou de cada item');
+    if (trocar) {
+      // nada é gravado aqui: a troca só acontece quando a venda nova for confirmada no PDV
+      try {
+        localStorage.setItem(trocaKey(user.id), JSON.stringify({ vendaId: venda.id, itens: lista, valor: estimado, quando: venda.criado_em }));
+        localStorage.setItem(cartKey(user.id), '[]'); // a troca começa com o carrinho vazio
+      } catch {
+        return void toast.error('Não foi possível guardar a troca neste aparelho');
+      }
+      return void navigate({ to: '/vender' });
+    }
     setBusy(true);
     const r = await rodar(() => operar({ data: { action: 'devolver', lojaId: loja.id, vendaId: venda.id, itens: lista, forma, motivo } }));
     setBusy(false);
@@ -189,6 +217,7 @@ function Devolucao({ dados, onPronto }: { dados: Dados; onPronto: () => void }) 
         })}
       </div>
 
+      {!trocar && (
       <div className="grid gap-2">
         <p className="text-sm font-medium">Como o valor volta para o cliente</p>
         <div className="payment-grid">
@@ -206,13 +235,16 @@ function Devolucao({ dados, onPronto }: { dados: Dados; onPronto: () => void }) 
               : 'Faça o estorno no banco ou na maquininha; aqui fica só o registro.'}
         </p>
       </div>
+      )}
 
-      <Field label="Motivo (opcional)">
-        <Input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: produto vencido" />
-      </Field>
+      {!trocar && (
+        <Field label="Motivo (opcional)">
+          <Input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: produto vencido" />
+        </Field>
+      )}
 
       <Button className="h-12" disabled={busy} onClick={confirmar}>
-        Devolver {dinheiro(estimado)}
+        {trocar ? `Usar ${dinheiro(estimado)} na venda nova` : `Devolver ${dinheiro(estimado)}`}
       </Button>
     </div>
   );

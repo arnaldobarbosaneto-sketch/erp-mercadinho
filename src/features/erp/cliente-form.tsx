@@ -24,6 +24,7 @@ export function ClienteForm({
   const [limite, setLimite] = useState(cliente?.limite_fiado != null ? String(cliente.limite_fiado).replace('.', ',') : '');
   const [observacao, setObservacao] = useState(cliente?.observacao ?? '');
   const [ativo, setAtivo] = useState(cliente?.ativo ?? true);
+  const [convenio, setConvenio] = useState(cliente?.convenio ?? false);
   const [busy, setBusy] = useState(false);
 
   async function salvar(e: React.FormEvent) {
@@ -41,6 +42,7 @@ export function ClienteForm({
           limite_fiado: limiteFiado,
           observacao: observacao.trim() || null,
           ativo,
+          convenio,
         },
       }),
     );
@@ -67,6 +69,10 @@ export function ClienteForm({
           <Field label="Observação">
             <Textarea value={observacao} onChange={(e) => setObservacao(e.target.value)} />
           </Field>
+          <label className="flex items-center justify-between gap-3 text-sm font-medium">
+            Convênio: empresa que paga as compras dos funcionários
+            <Switch checked={convenio} onCheckedChange={setConvenio} />
+          </label>
           <label className="flex items-center justify-between gap-3 text-sm font-medium">
             Cliente ativo
             <Switch checked={ativo} onCheckedChange={setAtivo} />

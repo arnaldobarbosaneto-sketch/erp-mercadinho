@@ -64,6 +64,9 @@ function LojaForm({ loja, onSalvo }: { loja?: Loja; onSalvo: () => void }) {
   const [digitos, setDigitos] = useState(loja?.balanca_digitos ?? 4);
   const [valor, setValor] = useState(loja?.balanca_valor ?? 'preco');
   const [teste, setTeste] = useState('');
+  const [pixChave, setPixChave] = useState(loja?.pix_chave ?? '');
+  const [pixNome, setPixNome] = useState(loja?.pix_nome ?? '');
+  const [pixCidade, setPixCidade] = useState(loja?.pix_cidade ?? '');
   const [busy, setBusy] = useState(false);
   const lida = teste.trim() ? lerEtiqueta(teste, { balanca_digitos: digitos, balanca_valor: valor }) : null;
 
@@ -72,7 +75,7 @@ function LojaForm({ loja, onSalvo }: { loja?: Loja; onSalvo: () => void }) {
     if (busy) return;
     if (loja && !ativo && ativas.length === 1 && ativas[0].id === loja.id) return void toast.error('Precisa haver ao menos uma loja ativa');
     setBusy(true);
-    const r = await rodar(() => saveLoja({ data: { id: loja?.id, nome: nome.trim(), ativo, balanca_digitos: digitos, balanca_valor: valor } }));
+    const r = await rodar(() => saveLoja({ data: { id: loja?.id, nome: nome.trim(), ativo, balanca_digitos: digitos, balanca_valor: valor, pix_chave: pixChave.trim() || null, pix_nome: pixNome.trim() || null, pix_cidade: pixCidade.trim() || null } }));
     setBusy(false);
     if (r.ok) {
       await qc.invalidateQueries({ queryKey: ['erp'] });
@@ -122,6 +125,23 @@ function LojaForm({ loja, onSalvo }: { loja?: Loja; onSalvo: () => void }) {
               : 'Não é uma etiqueta de balança válida (precisa ter 13 números, começar com 2 e o último dígito conferir).'}
           </p>
         )}
+      </fieldset>
+      <fieldset className="grid gap-3 rounded-lg border p-3">
+        <legend className="px-1 text-sm font-medium">Pix da loja</legend>
+        <p className="text-xs text-muted-foreground">
+          O PDV mostra o QR code do Pix já com o valor da venda. Telefone vai com +55 e DDD (ex.: +5584999990000).
+        </p>
+        <Field label="Chave Pix">
+          <Input value={pixChave} onChange={(e) => setPixChave(e.target.value)} placeholder="CNPJ, e-mail, telefone ou chave aleatória" />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Nome no Pix">
+            <Input value={pixNome} onChange={(e) => setPixNome(e.target.value)} placeholder={nome || 'Nome da loja'} />
+          </Field>
+          <Field label="Cidade">
+            <Input value={pixCidade} onChange={(e) => setPixCidade(e.target.value)} placeholder="Natal" />
+          </Field>
+        </div>
       </fieldset>
       <Submit busy={busy}>Salvar loja</Submit>
     </form>

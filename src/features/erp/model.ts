@@ -46,6 +46,15 @@ export type FormaConta = (typeof formasConta)[number]['value'];
 export const categoriasPagar = ['Mercadoria', 'Aluguel', 'Energia', 'Água', 'Internet e telefone', 'Salários', 'Impostos', 'Manutenção', 'Embalagens', 'Outras'];
 export const categoriasReceber = ['Outras receitas', 'Aluguel recebido', 'Serviços'];
 export type CartItem = { produto: Produto; quantidade: number };
+export type Ficha = {
+  qtd_compras: number;
+  total_gasto: number;
+  ticket_medio: number;
+  ultima_compra: string | null;
+  top_produtos: { nome: string; vezes: number }[];
+  maior_mes_fiado: number;
+  limite_sugerido: number | null;
+};
 export type Forma = 'dinheiro' | 'pix' | 'debito' | 'credito' | 'fiado';
 export const formas: { value: Forma; label: string }[] = [
   { value: 'dinheiro', label: 'Dinheiro' },
@@ -55,7 +64,7 @@ export const formas: { value: Forma; label: string }[] = [
   { value: 'fiado', label: 'Fiado' },
 ];
 export const formaLabel = (value: string) =>
-  [...formas, ...formasConta, { value: 'misto', label: 'Dividido' }].find((f) => f.value === value)?.label ?? value;
+  [...formas, ...formasConta, { value: 'misto', label: 'Dividido' }, { value: 'troca', label: 'Troca' }].find((f) => f.value === value)?.label ?? value;
 export type Painel = {
   faturamento: number;
   qtd_vendas: number;

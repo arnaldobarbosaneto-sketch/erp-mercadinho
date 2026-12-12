@@ -3,7 +3,7 @@ import { appRoute } from './root';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { z } from 'zod';
-import { ArrowLeftRight, ClipboardCheck, History, Package, Plus, type LucideIcon } from 'lucide-react';
+import { type LucideIcon, ArrowLeftRight, Boxes, ClipboardCheck, History, Package, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -13,6 +13,7 @@ import { dinheiro, quantidade } from '@/features/erp/format';
 import type { ItemEstoque } from '@/features/erp/model';
 import { lerValor, rodar } from '@/features/erp/acoes';
 import { useLoja } from '@/features/erp/loja';
+import { KitForm } from '@/features/erp/kit-form';
 import { AjusteForm, Historico, TransferenciaForm } from '@/features/erp/estoque-acoes';
 import { ProdutoForm, texto } from '@/features/erp/produto-form';
 import { Empty, Loading, Modal, PageHeading, SearchField } from '@/features/erp/shared';
@@ -118,7 +119,7 @@ function Produtos() {
 function ProdutoDetalhe({ item, onFechar }: { item: ItemEstoque; onFechar: () => void }) {
   const { loja, ativas } = useLoja();
   const qc = useQueryClient();
-  const [aba, setAba] = useState<'dados' | 'ajuste' | 'transferir' | 'historico'>('dados');
+  const [aba, setAba] = useState<'dados' | 'ajuste' | 'transferir' | 'historico' | 'kit'>('dados');
   const [minimo, setMinimo] = useState(texto(item.minimo));
   const [busy, setBusy] = useState(false);
 
@@ -136,6 +137,7 @@ function ProdutoDetalhe({ item, onFechar }: { item: ItemEstoque; onFechar: () =>
     { id: 'ajuste', label: 'Ajustar', icon: ClipboardCheck },
     ...(ativas.length > 1 ? [{ id: 'transferir' as const, label: 'Transferir', icon: ArrowLeftRight }] : []),
     { id: 'historico', label: 'Histórico', icon: History },
+    { id: 'kit', label: 'Kit / cesta', icon: Boxes },
   ];
 
   return (
@@ -164,6 +166,7 @@ function ProdutoDetalhe({ item, onFechar }: { item: ItemEstoque; onFechar: () =>
       {aba === 'ajuste' && <AjusteForm item={item} onFeito={() => setAba('historico')} />}
       {aba === 'transferir' && <TransferenciaForm item={item} onFeito={() => setAba('historico')} />}
       {aba === 'historico' && <Historico item={item} />}
+      {aba === 'kit' && <KitForm item={item} onFeito={onFechar} />}
     </div>
   );
 }

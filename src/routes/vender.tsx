@@ -3,13 +3,17 @@ import { appRoute } from './root';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Camera, CheckCircle2, LoaderCircle, Minus, Plus, Printer, Split, Trash2, UserPlus, X } from 'lucide-react';
+import { Camera, CheckCircle2, LoaderCircle, Minus, Plus, Printer, QrCode, Split, Trash2, UserPlus, X } from 'lucide-react';
+import QRCode from 'qrcode';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { caixaQuery, clientesQuery, produtosQuery, promocoesQuery } from '@/features/erp/queries';
+import { cadastrosClienteQuery, caixaQuery, clientesQuery, produtosQuery, promocoesQuery } from '@/features/erp/queries';
+import { pixCopiaECola } from '@/features/erp/pix';
+import { lerTroca, trocaKey, type Troca } from '@/features/erp/troca';
+import { clienteDaVendaKey } from '@/features/erp/cliente-extras';
 import { operar, type PagamentoVenda } from '@/features/erp/api';
-import { cartKey, centavos, dinheiro, itensRPC, lerCarrinho, numero, quantidade } from '@/features/erp/format';
+import { cartKey, centavos, dataHora, dinheiro, itensRPC, lerCarrinho, numero, quantidade } from '@/features/erp/format';
 import { formas, type CartItem, type Forma, type Produto, type Promocao } from '@/features/erp/model';
 import { descricaoPromocao, precoItem, quantidadePelaEtiqueta, totalCarrinho } from '@/features/erp/promocao';
 import { lerEtiqueta, semZeros } from '@/features/erp/balanca';
@@ -101,6 +105,25 @@ function Pdv({
   const [scanner, setScanner] = useState(false);
   const [pesando, setPesando] = useState<{ produto: Produto; texto: string; index?: number } | null>(null);
   const [finalizando, setFinalizando] = useState(false);
+  const [troca, setTroca] = useState<Troca | null>(() => (typeof window === 'undefined' ? null : lerTroca(localStorage.getItem(trocaKey(userId)))));
+  const [clienteInicial] = useState<string | null>(() => {
+    try {
+      const v = localStorage.getItem(clienteDaVendaKey(userId));
+      localStorage.removeItem(clienteDaVendaKey(userId));
+      return v;
+    } catch {
+      return null;
+    }
+  });
+
+  function encerrarTroca() {
+    try {
+      localStorage.removeItem(trocaKey(userId));
+    } catch {
+      // sem localStorage a troca já não sobreviveria ao recarregar
+    }
+    setTroca(null);
+  }
 
   useEffect(() => {
     try {
@@ -116,6 +139,7 @@ function Pdv({
   const total = totalCarrinho(itens, promocoes);
 
   const ativos = produtos.filter((p) => p.ativo);
+  const atalhos = ativos.filter((p) => p.atalho);
   const termo = busca.trim().toLowerCase();
   const resultados = termo
     ? ativos
@@ -181,6 +205,16 @@ function Pdv({
         )}
       </PageHeading>
 
+      {troca && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
+          <span>
+            Troca: o cliente tem <strong>{dinheiro(troca.valor)}</strong> de crédito da venda de {dataHora(troca.quando)}. Passe o que ele vai levar.
+          </span>
+          <Button size="sm" variant="ghost" onClick={encerrarTroca}>
+            Cancelar troca
+          </Button>
+        </div>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -212,6 +246,16 @@ function Pdv({
               </button>
             ))
           )}
+        </div>
+      )}
+
+      {!termo && atalhos.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {atalhos.map((p) => (
+            <Button key={p.id} variant="outline" className="h-12" onClick={() => adicionar(p)}>
+              {p.nome}
+            </Button>
+          ))}
         </div>
       )}
 
@@ -304,9 +348,12 @@ function Pdv({
         onClose={() => setFinalizando(false)}
         itens={itens}
         subtotal={total}
+        troca={troca}
+        clienteInicial={clienteInicial}
         onConcluida={(v) => {
           setFinalizando(false);
           setCarrinho([]);
+          encerrarTroca();
           onConcluida(v);
         }}
       />
@@ -321,12 +368,16 @@ function Finalizar({
   onClose,
   itens,
   subtotal,
+  troca,
+  clienteInicial,
   onConcluida,
 }: {
   open: boolean;
   onClose: () => void;
   itens: CartItem[];
   subtotal: number;
+  troca: Troca | null;
+  clienteInicial: string | null;
   onConcluida: (v: { id: string; total: number; troco: number }) => void;
 }) {
   const qc = useQueryClient();
@@ -336,7 +387,12 @@ function Finalizar({
   const [partes, setPartes] = useState<Parte[]>([{ forma: 'dinheiro', valor: '' }]);
   const [descontoTxt, setDescontoTxt] = useState('');
   const [recebidoTxt, setRecebidoTxt] = useState('');
-  const [clienteId, setClienteId] = useState<string | null>(null);
+  const [clienteId, setClienteId] = useState<string | null>(clienteInicial);
+  const [escolhendoCliente, setEscolhendoCliente] = useState(false);
+  const [comprador, setComprador] = useState('');
+  const [mostrarPix, setMostrarPix] = useState(false);
+  const cadastros = useQuery({ ...cadastrosClienteQuery(clienteId ?? ''), enabled: open && !!clienteId });
+  const autorizados = clienteId ? (cadastros.data?.autorizados ?? []) : [];
   const [buscaCliente, setBuscaCliente] = useState('');
   const [novoCliente, setNovoCliente] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -344,13 +400,15 @@ function Finalizar({
   const desconto = descontoTxt.trim() ? numero(descontoTxt) : 0;
   const total = centavos(subtotal - (Number.isFinite(desconto) ? desconto : 0));
   const digitado = (p: Parte) => (Number.isFinite(numero(p.valor)) ? numero(p.valor) : 0);
-  const restante = centavos(total - partes.slice(0, -1).reduce((s, p) => s + digitado(p), 0));
+  const credito = troca?.valor ?? 0;
+  const restante = centavos(total - credito - partes.slice(0, -1).reduce((s, p) => s + digitado(p), 0));
   const valorDe = (i: number) => (i === partes.length - 1 ? restante : digitado(partes[i]));
   const iDinheiro = partes.findIndex((p) => p.forma === 'dinheiro');
   const emDinheiro = iDinheiro >= 0 ? valorDe(iDinheiro) : 0;
   const recebido = recebidoTxt.trim() ? numero(recebidoTxt) : null;
   const troco = recebido !== null && Number.isFinite(recebido) ? centavos(recebido - emDinheiro) : 0;
   const temFiado = partes.some((p) => p.forma === 'fiado');
+  const iPix = partes.findIndex((p) => p.forma === 'pix');
   const cliente = clientes.data?.find((c) => c.cliente_id === clienteId);
   const listaClientes = (clientes.data ?? [])
     .filter((c) => c.ativo && (c.nome ?? '').toLowerCase().includes(buscaCliente.trim().toLowerCase()))
@@ -374,6 +432,7 @@ function Finalizar({
       if (!ultima && v === null) return;
       pagamentos.push({ forma: p.forma, ...(v !== null ? { valor: v } : {}) });
     }
+    if (troca && total < credito) return void toast.error(`Na troca o cliente precisa levar pelo menos ${dinheiro(credito)}`);
     if (restante < 0) return void toast.error(`Os valores passam do total em ${dinheiro(-restante)}`);
     const rec = iDinheiro >= 0 && recebidoTxt.trim() ? lerValor(recebidoTxt, 'Valor recebido') : null;
     if (iDinheiro >= 0 && recebidoTxt.trim() && rec === null) return;
@@ -382,7 +441,16 @@ function Finalizar({
     setBusy(true);
     const r = await rodar(() =>
       operar({
-        data: { action: 'vender', lojaId: loja.id, itens: itensRPC(itens), pagamentos, desconto: d, clienteId: temFiado ? clienteId : null },
+        data: {
+          action: 'vender',
+          lojaId: loja.id,
+          itens: itensRPC(itens),
+          pagamentos,
+          desconto: d,
+          clienteId,
+          comprador: comprador || null,
+          troca: troca ? { vendaId: troca.vendaId, itens: troca.itens } : null,
+        },
       }),
     );
     setBusy(false);
@@ -391,6 +459,8 @@ function Finalizar({
     setDescontoTxt('');
     setRecebidoTxt('');
     setClienteId(null);
+    setComprador('');
+    setEscolhendoCliente(false);
     setPartes([{ forma: 'dinheiro', valor: '' }]);
     onConcluida({ id: String(r.data), total, troco: rec !== null ? centavos(rec - emDinheiro) : 0 });
   }
@@ -400,7 +470,10 @@ function Finalizar({
       <SheetContent side="bottom" className="max-h-[92dvh] overflow-y-auto rounded-t-xl">
         <SheetHeader>
           <SheetTitle>Finalizar venda</SheetTitle>
-          <SheetDescription>Total: {dinheiro(total)}</SheetDescription>
+          <SheetDescription>
+            Total: {dinheiro(total)}
+            {troca && ` · troca −${dinheiro(credito)} · a pagar ${dinheiro(Math.max(centavos(total - credito), 0))}`}
+          </SheetDescription>
         </SheetHeader>
         <div className="mx-auto grid w-full max-w-lg gap-5 px-4 pb-6">
           {partes.length === 1 ? (
@@ -451,6 +524,13 @@ function Finalizar({
             </div>
           )}
 
+          {iPix >= 0 && (
+            <Button type="button" variant="outline" className="justify-self-start" onClick={() => setMostrarPix(true)}>
+              <QrCode />
+              QR code do Pix ({dinheiro(valorDe(iPix))})
+            </Button>
+          )}
+
           <Field label="Desconto (R$)">
             <Input inputMode="decimal" value={descontoTxt} onChange={(e) => setDescontoTxt(e.target.value)} placeholder="0,00" />
           </Field>
@@ -467,7 +547,13 @@ function Finalizar({
             </div>
           )}
 
-          {temFiado && (
+          {!cliente && !temFiado && !escolhendoCliente && (
+            <Button type="button" variant="ghost" className="justify-self-start" onClick={() => setEscolhendoCliente(true)}>
+              <UserPlus />
+              Identificar o cliente (opcional)
+            </Button>
+          )}
+          {(temFiado || cliente || escolhendoCliente) && (
             <div className="grid gap-3">
               {cliente ? (
                 <div className="flex items-center justify-between rounded-lg border p-3">
@@ -478,13 +564,19 @@ function Finalizar({
                       {cliente.limite_fiado != null && ` · limite ${dinheiro(cliente.limite_fiado)}`}
                     </p>
                   </div>
-                  <Button variant="ghost" onClick={() => setClienteId(null)}>
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setClienteId(null);
+                      setComprador('');
+                    }}
+                  >
                     Trocar
                   </Button>
                 </div>
               ) : (
                 <>
-                  <SearchField value={buscaCliente} onChange={setBuscaCliente} placeholder="Buscar cliente do fiado">
+                  <SearchField value={buscaCliente} onChange={setBuscaCliente} placeholder="Buscar cliente">
                     <Button type="button" variant="outline" size="icon" className="size-12 shrink-0" aria-label="Novo cliente" onClick={() => setNovoCliente(true)}>
                       <UserPlus />
                     </Button>
@@ -501,6 +593,18 @@ function Finalizar({
                   )}
                 </>
               )}
+              {cliente && autorizados.length > 0 && (
+                <Field label="Quem está comprando">
+                  <select value={comprador} onChange={(e) => setComprador(e.target.value)}>
+                    <option value="">{cliente.nome} (titular)</option>
+                    {autorizados.map((a) => (
+                      <option key={a.id} value={a.nome}>
+                        {a.nome}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              )}
             </div>
           )}
 
@@ -510,6 +614,9 @@ function Finalizar({
           </Button>
         </div>
 
+        <Modal open={mostrarPix} onClose={() => setMostrarPix(false)} title="Pix">
+          {mostrarPix && iPix >= 0 && <PixQr valor={valorDe(iPix)} />}
+        </Modal>
         <Modal open={novoCliente} onClose={() => setNovoCliente(false)} title="Novo cliente">
           <ClienteForm
             rapido
@@ -521,6 +628,37 @@ function Finalizar({
         </Modal>
       </SheetContent>
     </Sheet>
+  );
+}
+
+// QR code do Pix com o valor, feito no aparelho com a chave da loja
+function PixQr({ valor }: { valor: number }) {
+  const { loja } = useLoja();
+  const [img, setImg] = useState('');
+  const codigo = loja.pix_chave
+    ? pixCopiaECola({ chave: loja.pix_chave, nome: loja.pix_nome || loja.nome, cidade: loja.pix_cidade || '', valor })
+    : '';
+  useEffect(() => {
+    if (codigo) void QRCode.toDataURL(codigo, { margin: 1, width: 320 }).then(setImg);
+  }, [codigo]);
+  if (!codigo) return <p className="text-sm text-muted-foreground">Cadastre a chave Pix da loja em Mais → Lojas → Editar.</p>;
+  return (
+    <div className="grid justify-items-center gap-3">
+      {img && <img src={img} alt={`QR code do Pix de ${dinheiro(valor)}`} className="size-64" />}
+      <p className="text-2xl font-semibold">{dinheiro(valor)}</p>
+      <Button
+        variant="outline"
+        onClick={() =>
+          navigator.clipboard.writeText(codigo).then(
+            () => toast.success('Código Pix copiado'),
+            () => toast.error('Não deu para copiar neste aparelho'),
+          )
+        }
+      >
+        Copiar o Pix copia e cola
+      </Button>
+      <p className="text-center text-xs text-muted-foreground">Confira no app do banco se o Pix caiu antes de confirmar a venda.</p>
+    </div>
   );
 }
 

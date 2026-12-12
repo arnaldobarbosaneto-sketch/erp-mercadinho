@@ -1,11 +1,14 @@
 import { createRoute, Link } from '@tanstack/react-router';
 import { appRoute } from './root';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { contasQuery, painelQuery } from '@/features/erp/queries';
+import { avisosProntosQuery, contasQuery, painelQuery } from '@/features/erp/queries';
+import { marcarAvisado } from '@/features/erp/api';
+import { rodar } from '@/features/erp/acoes';
+import { linkWhatsApp, textoAviso } from '@/features/erp/whatsapp';
 import { dinheiro, hoje, periodo, quantidade } from '@/features/erp/format';
 import { useLoja } from '@/features/erp/loja';
 import { formaLabel } from '@/features/erp/model';
@@ -19,6 +22,38 @@ export const painelRoute = createRoute({
 
 const modos = ['Hoje', '7 dias', 'Este mês', 'Personalizado'] as const;
 type Modo = (typeof modos)[number];
+
+function AvisosProntos({ loja }: { loja: string }) {
+  const qc = useQueryClient();
+  const { data } = useQuery(avisosProntosQuery());
+  if (!data?.length) return null;
+  return (
+    <div className="mb-5 rounded-lg border p-4 text-sm">
+      <strong>Chegou o que os clientes pediram</strong>
+      {data.map((a) => (
+        <div key={a.id} className="mt-2 flex flex-wrap items-center gap-2">
+          <span className="min-w-0 flex-1">
+            {a.cliente}: {a.produto}
+          </span>
+          <Button asChild size="sm" variant="outline">
+            <a href={linkWhatsApp(a.telefone, textoAviso(a.cliente, a.produto, loja))} target="_blank" rel="noreferrer">
+              Avisar no WhatsApp
+            </a>
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={async () => {
+              if ((await rodar(() => marcarAvisado({ data: a.id }))).ok) await qc.invalidateQueries({ queryKey: ['erp'] });
+            }}
+          >
+            Já avisei
+          </Button>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 const diaCurto = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
 
@@ -48,6 +83,7 @@ function Painel() {
           {proximas.length > 0 && <span>{proximas.length} vencem nos próximos 7 dias, {dinheiro(soma(proximas))}.</span>}
         </Link>
       )}
+      <AvisosProntos loja={loja.nome} />
       {ativas.length > 1 && (
         <div className="mb-3 flex flex-wrap gap-2">
           <Button variant={todas ? 'outline' : 'default'} onClick={() => setTodas(false)}>

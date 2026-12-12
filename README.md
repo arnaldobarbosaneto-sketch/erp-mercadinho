@@ -10,6 +10,7 @@ Sistema de gestão para mercadinho, feito para usar no celular:
 - **Lojas**: várias lojas, cada uma com seu estoque e seu caixa (produtos, preços e clientes valem para todas).
 - **Estoque e compras**: entrada de mercadoria com fornecedor e validade (atualiza o custo médio), inventário/ajuste, transferência entre lojas, estoque mínimo, histórico de cada produto e alertas de estoque baixo e de vencimento no painel.
 - **Vendas avançadas**: pagamento dividido (ex.: parte no Pix, parte em dinheiro com troco, parte no fiado), promoções (preço promocional, atacado a partir de X unidades/kg, leve X pague Y), leitura da etiqueta da balança (preço ou peso, configurada por loja), devolução de itens (em dinheiro pela gaveta, Pix/cartão ou crédito no fiado, com a mercadoria voltando ao estoque), lista de vendas do dia, comprovante e cobrança de fiado pelo WhatsApp.
+- **Vender e cobrar**: teclas rápidas no PDV, QR code do Pix com o valor da venda, kits e cestas (baixam os itens do estoque), troca de mercadoria (devolução que paga a venda nova), cliente identificado em qualquer venda, autorizados na conta do fiado, convênio com empresas (extrato do mês por funcionário), rancho do mês, avise quando chegar, ficha do cliente com limite de fiado sugerido, clientes sumidos, cobrança de fiado em lote, resumo do dia no fechamento do caixa e importação de produtos e clientes por planilha (células coladas ou CSV).
 - **Financeiro**: contas a pagar e a receber (com parcelas; a nota de compra já gera a conta), pagamento pela gaveta do caixa, fluxo de caixa do mês e resultado do mês (vendas − descontos − custo das mercadorias − despesas).
 - **Catálogo aberto**: ao cadastrar um código novo, o nome é sugerido pelo [Open Food Facts](https://world.openfoodfacts.org) (mais de 3 milhões de produtos; dados sob licença ODbL; confira antes de salvar).
 
@@ -18,7 +19,7 @@ No celular, abra o link e use "Adicionar à tela inicial" para ele virar um app.
 
 ## Como funciona
 
-- **Banco de dados**: PostgreSQL no Supabase (projeto `tqdwveirghuvjivlstje`). As mudanças estão em [`db/migrations/`](db/migrations), em ordem: `001_inicial.sql`, `002_lojas_estoque_compras.sql`, `003_financeiro.sql`, `004_vendas_avancadas.sql`. Cada arquivo é rodado uma vez no SQL Editor do Supabase.
+- **Banco de dados**: PostgreSQL no Supabase (projeto `tqdwveirghuvjivlstje`). As mudanças estão em [`db/migrations/`](db/migrations), em ordem: `001_inicial.sql`, `002_lojas_estoque_compras.sql`, `003_financeiro.sql`, `004_vendas_avancadas.sql`, `005_vender_e_cobrar.sql`. Cada arquivo é rodado uma vez no SQL Editor do Supabase.
 - **Segurança**: cada conta só vê os próprios dados (RLS). Vendas, caixa e fiado só mudam pelas funções do banco (`finalizar_venda`, `cancelar_venda`, `abrir_caixa`, `fechar_caixa`, `receber_fiado`...), que conferem preço, estoque, limite de fiado e caixa aberto. A chave que está no código é a chave pública do Supabase; ela não dá acesso a nada sem login.
 - **Site**: React + Vite, publicado pelo GitHub Pages a partir da pasta `docs/`.
 
@@ -66,10 +67,10 @@ O BI lê só as visões do schema `bi`, com um usuário que **só pode ler**:
 ```bash
 npm install
 npm run dev      # abre local
-npm test         # testes das contas (dinheiro, kg, carrinho, períodos, promoções, etiqueta da balança, WhatsApp)
+npm test         # testes das contas (dinheiro, kg, carrinho, períodos, promoções, etiqueta da balança, WhatsApp, Pix, planilha)
 npm run build    # confere os tipos e gera docs/ (o que vai para o ar)
 ```
 
-Testes do banco (precisa de um PostgreSQL local), nesta ordem: `db/teste/supabase_stub.sql`, `db/migrations/001_inicial.sql`, `db/teste/teste.sql`, `db/migrations/002_lojas_estoque_compras.sql`, `db/teste/teste_002.sql`, `db/migrations/003_financeiro.sql`, `db/teste/teste_003.sql`, `db/migrations/004_vendas_avancadas.sql`, `db/teste/teste_004.sql`.
+Testes do banco (precisa de um PostgreSQL local), nesta ordem: `db/teste/supabase_stub.sql`, `db/migrations/001_inicial.sql`, `db/teste/teste.sql`, `db/migrations/002_lojas_estoque_compras.sql`, `db/teste/teste_002.sql`, `db/migrations/003_financeiro.sql`, `db/teste/teste_003.sql`, `db/migrations/004_vendas_avancadas.sql`, `db/teste/teste_004.sql`, `db/migrations/005_vender_e_cobrar.sql`, `db/teste/teste_005.sql`.
 
 O nome de cada loja (que aparece no topo e no comprovante) é editado no próprio app, em **Mais → Lojas**.

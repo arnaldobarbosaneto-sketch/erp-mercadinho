@@ -3,7 +3,7 @@ import { appRoute } from './root';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowDownToLine, ArrowUpFromLine, LoaderCircle, Lock } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, LoaderCircle, Lock, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -18,6 +18,7 @@ import {
 import { caixaQuery } from '@/features/erp/queries';
 import { operar } from '@/features/erp/api';
 import { dataHora, dinheiro, hora } from '@/features/erp/format';
+import { linkWhatsApp, textoResumoDia } from '@/features/erp/whatsapp';
 import { formaLabel, type Resumo, type Venda } from '@/features/erp/model';
 import { lerValor, rodar } from '@/features/erp/acoes';
 import { Empty, Field, Loading, Modal, PageHeading, Submit } from '@/features/erp/shared';
@@ -259,8 +260,14 @@ function CaixaAberto({ resumo, vendas }: { resumo: Resumo; vendas: Venda[] }) {
               <span>{resultado.diferenca < 0 ? 'Faltou' : resultado.diferenca > 0 ? 'Sobrou' : 'Diferença'}</span>
               <span>{dinheiro(Math.abs(resultado.diferenca))}</span>
             </div>
+            <Button asChild variant="outline" className="mt-4 h-12">
+              <a href={linkWhatsApp(null, textoResumoDia(loja.nome, resumo, resultado))} target="_blank" rel="noreferrer">
+                <MessageCircle />
+                Mandar o resumo do dia no WhatsApp
+              </a>
+            </Button>
             <Button
-              className="mt-4 h-12"
+              className="h-12"
               onClick={() => {
                 setFechando(false);
                 setResultado(null);

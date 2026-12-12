@@ -15,6 +15,7 @@ import { ClienteForm } from '@/features/erp/cliente-form';
 import { Back, Empty, Field, Loading, Modal, PageHeading, Submit } from '@/features/erp/shared';
 import { useLoja } from '@/features/erp/loja';
 import { linkWhatsApp, textoCobranca } from '@/features/erp/whatsapp';
+import { Autorizados, Avisos, ExtratoMes, FichaCliente, Rancho } from '@/features/erp/cliente-extras';
 
 export const clienteRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -29,6 +30,7 @@ function ClienteDetalhe() {
   const { id } = clienteRoute.useParams();
   const qc = useQueryClient();
   const { loja } = useLoja();
+  const { user } = clienteRoute.useRouteContext();
   const { data, isPending, error } = useQuery(clienteQuery(id));
   const [editando, setEditando] = useState(false);
   const [recebendo, setRecebendo] = useState(false);
@@ -98,8 +100,14 @@ function ClienteDetalhe() {
             </a>
           </Button>
         )}
+        <ExtratoMes cliente={cliente} lancamentos={lancamentos} />
       </div>
       {cliente.observacao && <p className="mt-4 text-sm text-muted-foreground">{cliente.observacao}</p>}
+
+      <FichaCliente cliente={cliente} />
+      <Autorizados clienteId={id} convenio={cliente.convenio} />
+      <Rancho clienteId={id} userId={user.id} />
+      <Avisos clienteId={id} />
 
       <section className="section-band">
         <h2 className="section-title mb-2">Extrato</h2>
@@ -110,7 +118,7 @@ function ClienteDetalhe() {
             <div key={l.id} className="list-row">
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">
-                  {l.tipo === 'compra' ? 'Compra' : l.tipo === 'devolucao' ? 'Devolução (crédito)' : `Pagamento · ${formaLabel(l.forma_pagamento ?? '')}`}
+                  {l.tipo === 'compra' ? `Compra${l.vendas?.comprador ? ` · por ${l.vendas.comprador}` : ''}` : l.tipo === 'devolucao' ? 'Devolução (crédito)' : `Pagamento · ${formaLabel(l.forma_pagamento ?? '')}`}
                 </span>
                 <span className="block text-xs text-muted-foreground">
                   {dataHora(l.criado_em)}

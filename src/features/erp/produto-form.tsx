@@ -38,6 +38,7 @@ export function ProdutoForm({
   const [estoqueInicial, setEstoqueInicial] = useState('');
   const [minimo, setMinimo] = useState('');
   const [ativo, setAtivo] = useState(item?.ativo ?? true);
+  const [atalho, setAtalho] = useState(item?.atalho ?? false);
   const [scanner, setScanner] = useState(false);
   const [busy, setBusy] = useState(false);
   const [buscando, setBuscando] = useState(false);
@@ -81,6 +82,7 @@ export function ProdutoForm({
           preco_custo: precoCusto,
           preco_venda: precoVenda,
           ativo,
+          atalho,
         },
       }),
     );
@@ -144,6 +146,10 @@ export function ProdutoForm({
           </Field>
         </div>
       )}
+      <label className="flex items-center justify-between gap-3 text-sm font-medium">
+        Tecla rápida no PDV (para pão, gelo, sacola)
+        <Switch checked={atalho} onCheckedChange={setAtalho} />
+      </label>
       {item && (
         <label className="flex items-center justify-between gap-3 text-sm font-medium">
           Produto ativo (desative em vez de excluir)
