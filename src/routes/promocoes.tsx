@@ -1,8 +1,9 @@
 import { createRoute } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Plus, Tag, Trash2 } from 'lucide-react';
+import { Image, Plus, Tag, Trash2 } from 'lucide-react';
+import { ArteOfertas, type Oferta } from '@/features/erp/arte';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -77,11 +78,24 @@ function Vencendo({ promocoes }: { promocoes: Promocao[] }) {
 function Promocoes() {
   const { data, isPending, error } = useQuery(promocoesQuery());
   const [editando, setEditando] = useState<Linha | 'nova' | null>(null);
+  const [arte, setArte] = useState(false);
+  const { loja } = useLoja();
   const dia = hoje();
+  const ofertas = useMemo<Oferta[]>(
+    () =>
+      (data ?? [])
+        .filter((p) => p.tipo === 'preco' && p.a_partir_de <= 1 && p.preco !== null && p.produtos && situacao(p, dia).valendo)
+        .map((p) => ({ nome: p.produtos!.nome, de: p.produtos!.preco_venda, por: p.preco as number, unidade: p.produtos!.unidade, fim: p.fim })),
+    [data, dia],
+  );
 
   return (
     <>
       <PageHeading title="Promoções" description="O PDV aplica sozinho a promoção que deixar o item mais barato.">
+        <Button className="h-12" variant="outline" onClick={() => setArte(true)}>
+          <Image />
+          Arte das ofertas
+        </Button>
         <Button className="h-12" onClick={() => setEditando('nova')}>
           <Plus />
           Nova promoção
@@ -116,6 +130,9 @@ function Promocoes() {
             );
           })
       )}
+      <Modal open={arte} onClose={() => setArte(false)} title="Arte das ofertas" description="Para postar no status do WhatsApp ou no Instagram.">
+        {arte && <ArteOfertas loja={loja} ofertas={ofertas} />}
+      </Modal>
       <Modal open={editando !== null} onClose={() => setEditando(null)} title={editando === 'nova' ? 'Nova promoção' : 'Editar promoção'}>
         {editando !== null && (
           <PromocaoForm key={editando === 'nova' ? 'nova' : editando.id} promocao={editando === 'nova' ? undefined : editando} onPronto={() => setEditando(null)} />

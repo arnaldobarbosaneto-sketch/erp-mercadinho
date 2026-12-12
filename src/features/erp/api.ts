@@ -198,6 +198,38 @@ export function getTabela(nome: (typeof tabelasBackup)[number], filtro?: { colun
   }) as Promise<Record<string, unknown>[]>;
 }
 
+export type ItemVitrine = {
+  id: string; nome: string; categoria: string | null; unidade: string; codigo_barras: string | null; foto_url: string | null;
+  preco_venda: number; preco: number; promo_ate: string | null; disponivel: boolean;
+};
+export type Vitrine = { loja: { nome: string; whatsapp: string | null; endereco: string | null }; produtos: ItemVitrine[] };
+export async function getVitrine(lojaId: string) {
+  return ou(await supabase.rpc('vitrine', { p_loja_id: lojaId })) as unknown as Vitrine;
+}
+export async function reajustar({ data }: { data: { ids: string[]; modo: 'percentual' | 'margem'; valor: number; final99: boolean } }) {
+  return comoEscrita(await supabase.rpc('reajustar_precos', { p_produtos: data.ids, p_modo: data.modo, p_valor: data.valor, p_final99: data.final99 }));
+}
+export async function getChecklist({ data }: { data: { lojaId: string; dia: string } }) {
+  const [itens, feitos] = await Promise.all([
+    supabase.from('checklist_itens').select('*').eq('loja_id', data.lojaId).eq('ativo', true).order('ordem').order('texto').then(ou),
+    supabase.from('checklist_feitos').select('item_id').eq('dia', data.dia).then(ou),
+  ]);
+  return { itens, feitos: new Set(feitos.map((f) => f.item_id)) };
+}
+export async function marcarChecklist({ data }: { data: { itemId: string; dia: string; feito: boolean } }) {
+  return comoEscrita(
+    data.feito
+      ? await supabase.from('checklist_feitos').insert({ item_id: data.itemId, dia: data.dia }).select().single()
+      : await supabase.from('checklist_feitos').delete().eq('item_id', data.itemId).eq('dia', data.dia).select().single(),
+  );
+}
+export async function addChecklist({ data }: { data: { lojaId: string; momento: string; texto: string } }) {
+  return comoEscrita(await supabase.from('checklist_itens').insert({ loja_id: data.lojaId, momento: data.momento, texto: data.texto }).select().single());
+}
+export async function removerChecklist({ data: id }: { data: string }) {
+  return comoEscrita(await supabase.from('checklist_itens').update({ ativo: false }).eq('id', id).select().single());
+}
+
 export function getEmbalagens() {
   return todas((de, ate) => supabase.from('embalagens').select('*').order('codigo_barras').range(de, ate));
 }
@@ -382,7 +414,7 @@ export async function importar({ data }: { data: { tipo: 'produtos' | 'clientes'
   return comoEscrita(await supabase.rpc(fn, { p_loja_id: data.lojaId, p_linhas: data.linhas }));
 }
 
-type LojaForm = { id?: string; nome: string; ativo: boolean; balanca_digitos?: number; balanca_valor?: string; pix_chave?: string | null; pix_nome?: string | null; pix_cidade?: string | null; taxa_debito?: number; taxa_credito?: number; taxa_pix?: number };
+type LojaForm = { id?: string; nome: string; ativo: boolean; balanca_digitos?: number; balanca_valor?: string; pix_chave?: string | null; pix_nome?: string | null; pix_cidade?: string | null; taxa_debito?: number; taxa_credito?: number; taxa_pix?: number; vitrine?: boolean; whatsapp?: string | null; endereco?: string | null };
 export async function saveLoja({ data }: { data: LojaForm }) {
   const { id, ...campos } = data;
   const r = id

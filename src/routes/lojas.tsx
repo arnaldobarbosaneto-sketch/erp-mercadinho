@@ -73,6 +73,9 @@ function LojaForm({ loja, onSalvo }: { loja?: Loja; onSalvo: () => void }) {
     credito: texto(loja?.taxa_credito),
     pix: texto(loja?.taxa_pix),
   });
+  const [vitrine, setVitrine] = useState(loja?.vitrine ?? false);
+  const [whatsapp, setWhatsapp] = useState(loja?.whatsapp ?? '');
+  const [endereco, setEndereco] = useState(loja?.endereco ?? '');
   const [busy, setBusy] = useState(false);
   const lida = teste.trim() ? lerEtiqueta(teste, { balanca_digitos: digitos, balanca_valor: valor }) : null;
 
@@ -82,6 +85,8 @@ function LojaForm({ loja, onSalvo }: { loja?: Loja; onSalvo: () => void }) {
     if (loja && !ativo && ativas.length === 1 && ativas[0].id === loja.id) return void toast.error('Precisa haver ao menos uma loja ativa');
     const t = { debito: numero(taxas.debito || '0'), credito: numero(taxas.credito || '0'), pix: numero(taxas.pix || '0') };
     if (Object.values(t).some((x) => !Number.isFinite(x) || x < 0 || x > 30)) return void toast.error('Taxa da maquininha entre 0 e 30%');
+    const zap = whatsapp.replace(/\D/g, '').replace(/^0+/, '');
+    if (zap && !/^\d{10,13}$/.test(zap)) return void toast.error('WhatsApp com DDD, ex.: 84 99999-0000');
     setBusy(true);
     const r = await rodar(() =>
       saveLoja({
@@ -89,6 +94,7 @@ function LojaForm({ loja, onSalvo }: { loja?: Loja; onSalvo: () => void }) {
           id: loja?.id, nome: nome.trim(), ativo, balanca_digitos: digitos, balanca_valor: valor,
           pix_chave: pixChave.trim() || null, pix_nome: pixNome.trim() || null, pix_cidade: pixCidade.trim() || null,
           taxa_debito: t.debito, taxa_credito: t.credito, taxa_pix: t.pix,
+          vitrine, whatsapp: zap || null, endereco: endereco.trim() || null,
         },
       }),
     );
@@ -143,6 +149,25 @@ function LojaForm({ loja, onSalvo }: { loja?: Loja; onSalvo: () => void }) {
         )}
       </fieldset>
       <fieldset className="grid gap-3 rounded-lg border p-3">
+        <legend className="px-1 text-sm font-medium">Vitrine na internet</legend>
+        <p className="text-xs text-muted-foreground">
+          Páginas sem login com produtos, preços e ofertas (nunca custo nem estoque): catálogo para o cliente pedir pelo WhatsApp, consulta de preço e TV de ofertas.
+        </p>
+        <label className="flex items-center justify-between gap-3 text-sm font-medium">
+          Vitrine ligada
+          <Switch checked={vitrine} onCheckedChange={setVitrine} />
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="WhatsApp da loja">
+            <Input inputMode="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="84 99999-0000" />
+          </Field>
+          <Field label="Endereço">
+            <Input value={endereco} onChange={(e) => setEndereco(e.target.value)} placeholder="Rua, número, bairro" />
+          </Field>
+        </div>
+        {loja && loja.vitrine && <LinksVitrine lojaId={loja.id} />}
+      </fieldset>
+      <fieldset className="grid gap-3 rounded-lg border p-3">
         <legend className="px-1 text-sm font-medium">Taxas da maquininha (%)</legend>
         <p className="text-xs text-muted-foreground">Entram no resultado do mês e no ponto de equilíbrio. Use a taxa média do seu plano.</p>
         <div className="grid grid-cols-3 gap-3">
@@ -172,5 +197,33 @@ function LojaForm({ loja, onSalvo }: { loja?: Loja; onSalvo: () => void }) {
       </fieldset>
       <Submit busy={busy}>Salvar loja</Submit>
     </form>
+  );
+}
+
+function LinksVitrine({ lojaId }: { lojaId: string }) {
+  const base = `${location.origin}${location.pathname}#`;
+  const links = [
+    ['Catálogo para clientes (mande no WhatsApp e no Instagram)', `${base}/v/${lojaId}`],
+    ['Consulta de preço (tablet na loja com leitor)', `${base}/preco/${lojaId}`],
+    ['TV de ofertas (abra na TV e deixe em tela cheia)', `${base}/tv/${lojaId}`],
+  ];
+  return (
+    <div className="grid gap-2">
+      {links.map(([rotulo, url]) => (
+        <div key={url} className="flex items-center gap-2 text-sm">
+          <a href={url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 text-primary underline-offset-4 hover:underline">
+            {rotulo}
+          </a>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => navigator.clipboard.writeText(url).then(() => toast.success('Link copiado'), () => toast.error('Não deu para copiar'))}
+          >
+            Copiar
+          </Button>
+        </div>
+      ))}
+    </div>
   );
 }

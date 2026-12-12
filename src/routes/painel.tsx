@@ -8,7 +8,8 @@ import { Input } from '@/components/ui/input';
 import { avisosProntosQuery, contasQuery, painelQuery } from '@/features/erp/queries';
 import { marcarAvisado } from '@/features/erp/api';
 import { rodar } from '@/features/erp/acoes';
-import { linkWhatsApp, textoAviso } from '@/features/erp/whatsapp';
+import { linkWhatsApp, textoAviso, textoResumoSemana } from '@/features/erp/whatsapp';
+import { MessageCircle } from 'lucide-react';
 import { dinheiro, hoje, periodo, quantidade } from '@/features/erp/format';
 import { useLoja } from '@/features/erp/loja';
 import { formaLabel } from '@/features/erp/model';
@@ -75,7 +76,9 @@ function Painel() {
 
   return (
     <>
-      <PageHeading title="Painel" description="Como está o movimento da loja." />
+      <PageHeading title="Painel" description="Como está o movimento da loja.">
+        <ResumoSemana lojaId={todas ? null : loja.id} nome={todas ? 'todas as lojas' : loja.nome} />
+      </PageHeading>
       {(vencidas.length > 0 || proximas.length > 0) && (
         <Link to="/financeiro" className="mb-5 block rounded-lg border border-warning/40 bg-warning-soft p-4 text-sm">
           <strong>Contas a pagar: </strong>
@@ -243,5 +246,21 @@ function Metric({ titulo, valor, detalhe }: { titulo: string; valor: string; det
       <p className="metric-value mt-1">{valor}</p>
       {detalhe && <p className="mt-1 text-xs text-muted-foreground">{detalhe}</p>}
     </div>
+  );
+}
+
+// últimos 7 dias contra os 7 anteriores, pronto para mandar no WhatsApp (para o sócio ou para você mesmo)
+function ResumoSemana({ lojaId, nome }: { lojaId: string | null; nome: string }) {
+  const dia = (n: number) => periodo('Hoje', new Date(Date.now() - n * 86_400_000)).fim;
+  const semana = useQuery(painelQuery(dia(6), dia(0), lojaId));
+  const anterior = useQuery(painelQuery(dia(13), dia(7), lojaId));
+  if (!semana.data) return null;
+  return (
+    <Button asChild variant="outline" className="h-12">
+      <a href={linkWhatsApp(null, textoResumoSemana(nome, semana.data, anterior.data))} target="_blank" rel="noreferrer">
+        <MessageCircle />
+        Resumo da semana
+      </a>
+    </Button>
   );
 }

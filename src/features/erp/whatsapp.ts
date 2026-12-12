@@ -1,5 +1,5 @@
 import { dataHora, dinheiro, quantidade } from './format';
-import { formaLabel, type Resumo } from './model';
+import { formaLabel, type Painel, type Resumo } from './model';
 
 // Telefone brasileiro com DDD (10 ou 11 dígitos) ganha o 55; sem número válido o WhatsApp abre para escolher o contato.
 export function linkWhatsApp(telefone: string | null | undefined, texto: string) {
@@ -57,4 +57,45 @@ export function textoComprovante(venda: VendaTexto, itens: ItemTexto[], pagament
 export function textoPedido(loja: string, itens: { nome: string; comprar: number; unidade: string }[]) {
   const linhas = itens.map((i) => `• ${String(i.comprar).replace('.', ',')} ${i.unidade === 'KG' ? 'kg' : 'un'} — ${i.nome}`);
   return `Olá! Pedido do ${loja}:\n\n${linhas.join('\n')}\n\nPode me passar o valor e o prazo de entrega? Obrigado!`;
+}
+
+export function textoPedidoCliente(
+  loja: string,
+  itens: { nome: string; qtd: number; preco: number; unidade: string }[],
+  cliente: { nome: string; entrega: boolean; endereco: string; obs: string },
+) {
+  const linhas = itens.map((i) => `• ${quantidade(i.qtd)}${i.unidade === 'KG' ? ' kg' : 'x'} ${i.nome} — ${dinheiro(i.qtd * i.preco)}`);
+  const total = itens.reduce((t, i) => t + i.qtd * i.preco, 0);
+  return [
+    `Olá, ${loja}! Quero fazer um pedido:`,
+    '',
+    ...linhas,
+    '',
+    `Total aproximado: ${dinheiro(total)}`,
+    `Nome: ${cliente.nome}`,
+    cliente.entrega ? `Entregar em: ${cliente.endereco}` : 'Vou buscar na loja',
+    cliente.obs.trim() ? `Obs.: ${cliente.obs.trim()}` : null,
+  ]
+    .filter((l) => l !== null)
+    .join('\n');
+}
+
+export function textoResumoSemana(loja: string, semana: Painel, anterior: Painel | undefined) {
+  const variacao =
+    anterior && anterior.faturamento > 0
+      ? ` (${semana.faturamento >= anterior.faturamento ? '+' : ''}${(((semana.faturamento - anterior.faturamento) / anterior.faturamento) * 100).toFixed(0)}% sobre a semana anterior)`
+      : '';
+  return [
+    `📊 Resumo da semana — ${loja}`,
+    '',
+    `Vendas: ${dinheiro(semana.faturamento)}${variacao}`,
+    `Atendimentos: ${semana.qtd_vendas} · Ticket médio: ${dinheiro(semana.ticket_medio)}`,
+    `Lucro bruto: ${dinheiro(semana.lucro_bruto)}`,
+    `Fiado na rua: ${dinheiro(semana.fiado_a_receber)} (${semana.clientes_devendo} cliente(s))`,
+    '',
+    'Mais vendidos:',
+    ...semana.top_produtos.slice(0, 5).map((p, i) => `${i + 1}. ${p.nome} — ${dinheiro(p.receita)}`),
+    ...(semana.abaixo_minimo.length ? ['', `⚠️ ${semana.abaixo_minimo.length} produto(s) abaixo do mínimo`] : []),
+    ...(semana.vencendo.length ? [`⚠️ ${semana.vencendo.length} lote(s) vencendo`] : []),
+  ].join('\n');
 }

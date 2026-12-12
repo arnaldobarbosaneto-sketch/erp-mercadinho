@@ -22,11 +22,19 @@ import { inventarioRoute } from './routes/inventario';
 import { relatoriosRoute } from './routes/relatorios';
 import { extratoRoute } from './routes/extrato';
 import { exportarRoute } from './routes/exportar';
+import { precosRoute } from './routes/precos';
+import { etiquetasRoute } from './routes/etiquetas';
+import { checklistRoute } from './routes/checklist';
+import { ajustesRoute } from './routes/ajustes';
+import { consultaRoute, tvRoute, vitrineRoute } from './routes/vitrine';
 
 export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000 } } });
 
 const routeTree = rootRoute.addChildren([
   authRoute,
+  vitrineRoute,
+  consultaRoute,
+  tvRoute,
   appRoute.addChildren([
     indexRoute,
     painelRoute,
@@ -51,6 +59,10 @@ const routeTree = rootRoute.addChildren([
     relatoriosRoute,
     extratoRoute,
     exportarRoute,
+    precosRoute,
+    etiquetasRoute,
+    checklistRoute,
+    ajustesRoute,
   ]),
 ]);
 

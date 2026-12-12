@@ -5,6 +5,9 @@ import { RouterProvider } from '@tanstack/react-router';
 import { supabase } from './lib/supabase';
 import { queryClient, router } from './router';
 import './styles.css';
+import { aplicarTema } from './features/erp/preferencias';
+
+aplicarTema();
 
 // Trocou de conta ou saiu: limpa o que estava em memória e reavalia as rotas.
 supabase.auth.onAuthStateChange((event) => {

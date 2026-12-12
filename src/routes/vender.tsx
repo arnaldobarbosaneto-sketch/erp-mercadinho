@@ -3,12 +3,14 @@ import { appRoute } from './root';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Camera, CheckCircle2, LoaderCircle, Minus, Plus, Printer, QrCode, Split, Trash2, UserPlus, X } from 'lucide-react';
+import { Camera, CheckCircle2, LoaderCircle, Minus, Plus, Printer, QrCode, Scale, Split, Trash2, UserPlus, X } from 'lucide-react';
 import QRCode from 'qrcode';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { cadastrosClienteQuery, caixaQuery, clientesQuery, embalagensQuery, produtosQuery, promocoesQuery } from '@/features/erp/queries';
+import { pesar } from '@/features/erp/balanca-serial';
+import { baudBalanca } from '@/features/erp/preferencias';
 import { pixCopiaECola } from '@/features/erp/pix';
 import { lerTroca, trocaKey, type Troca } from '@/features/erp/troca';
 import { clienteDaVendaKey } from '@/features/erp/cliente-extras';
@@ -349,6 +351,24 @@ function Pdv({
             value={pesando?.texto ?? ''}
             onChange={(e) => setPesando((p) => (p ? { ...p, texto: e.target.value } : p))}
           />
+          {baudBalanca() && (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-12"
+              onClick={async () => {
+                try {
+                  const kg = await pesar(baudBalanca()!);
+                  setPesando((p) => (p ? { ...p, texto: String(kg).replace('.', ',') } : p));
+                } catch (e) {
+                  toast.error(e instanceof Error ? e.message : 'Não deu para ler a balança');
+                }
+              }}
+            >
+              <Scale />
+              Ler da balança
+            </Button>
+          )}
           <Button type="submit" className="h-12">
             Confirmar peso
           </Button>

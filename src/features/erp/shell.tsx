@@ -1,4 +1,5 @@
 import { Outlet, Link, useLocation, useNavigate } from '@tanstack/react-router';
+import { TravaPin } from './preferencias';
 import { ChevronRight, LogOut, Menu, Store } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase';
@@ -8,9 +9,11 @@ import { erro } from './shared';
 
 export function Shell({ userId }: { userId: string }) {
   return (
-    <LojaProvider userId={userId}>
-      <Layout />
-    </LojaProvider>
+    <TravaPin userId={userId}>
+      <LojaProvider userId={userId}>
+        <Layout />
+      </LojaProvider>
+    </TravaPin>
   );
 }
 

@@ -193,9 +193,9 @@ export type Database = {
         ];
       };
       lojas: {
-        Row: { id: string; user_id: string; nome: string; ativo: boolean; criado_em: string; balanca_digitos: number; balanca_valor: string; pix_chave: string | null; pix_nome: string | null; pix_cidade: string | null; taxa_debito: number; taxa_credito: number; taxa_pix: number };
-        Insert: { id?: string; nome: string; ativo?: boolean; balanca_digitos?: number; balanca_valor?: string; pix_chave?: string | null; pix_nome?: string | null; pix_cidade?: string | null; taxa_debito?: number; taxa_credito?: number; taxa_pix?: number };
-        Update: { nome?: string; ativo?: boolean; balanca_digitos?: number; balanca_valor?: string; pix_chave?: string | null; pix_nome?: string | null; pix_cidade?: string | null; taxa_debito?: number; taxa_credito?: number; taxa_pix?: number };
+        Row: { id: string; user_id: string; nome: string; ativo: boolean; criado_em: string; balanca_digitos: number; balanca_valor: string; pix_chave: string | null; pix_nome: string | null; pix_cidade: string | null; taxa_debito: number; taxa_credito: number; taxa_pix: number; vitrine: boolean; whatsapp: string | null; endereco: string | null };
+        Insert: { id?: string; nome: string; ativo?: boolean; balanca_digitos?: number; balanca_valor?: string; pix_chave?: string | null; pix_nome?: string | null; pix_cidade?: string | null; taxa_debito?: number; taxa_credito?: number; taxa_pix?: number; vitrine?: boolean; whatsapp?: string | null; endereco?: string | null };
+        Update: { nome?: string; ativo?: boolean; balanca_digitos?: number; balanca_valor?: string; pix_chave?: string | null; pix_nome?: string | null; pix_cidade?: string | null; taxa_debito?: number; taxa_credito?: number; taxa_pix?: number; vitrine?: boolean; whatsapp?: string | null; endereco?: string | null };
         Relationships: [];
       };
       estoques: {
@@ -479,6 +479,18 @@ export type Database = {
           { foreignKeyName: 'avisos_produto_id_fkey'; columns: ['produto_id']; isOneToOne: false; referencedRelation: 'produtos'; referencedColumns: ['id'] },
         ];
       };
+      checklist_itens: {
+        Row: { id: string; user_id: string; loja_id: string; momento: string; texto: string; ordem: number; ativo: boolean };
+        Insert: { loja_id: string; momento?: string; texto: string; ordem?: number; ativo?: boolean };
+        Update: { momento?: string; texto?: string; ordem?: number; ativo?: boolean };
+        Relationships: [];
+      };
+      checklist_feitos: {
+        Row: { item_id: string; dia: string; user_id: string; feito_em: string };
+        Insert: { item_id: string; dia: string };
+        Update: never;
+        Relationships: [];
+      };
       extrato: {
         Row: { id: string; user_id: string; fitid: string; data: string; valor: number; descricao: string | null; conta_id: string | null; ignorado: boolean; criado_em: string };
         Insert: { fitid: string; data: string; valor: number; descricao?: string | null; conta_id?: string | null; ignorado?: boolean };
@@ -569,6 +581,8 @@ export type Database = {
         Args: { p_loja_id: string; p_produto_id: string; p_quantidade: number; p_fornecedor_id: string; p_motivo?: string; p_credito?: boolean };
         Returns: undefined;
       };
+      vitrine: { Args: { p_loja_id: string }; Returns: Json };
+      reajustar_precos: { Args: { p_produtos: string[]; p_modo: string; p_valor: number; p_final99?: boolean }; Returns: number };
       relatorio: { Args: { p_tipo: string; p_loja_id?: string; p_inicio?: string; p_fim?: string }; Returns: Json };
       sugestao_compra: { Args: { p_loja_id: string; p_dias?: number }; Returns: Json };
       ficha_cliente: { Args: { p_cliente_id: string }; Returns: Json };

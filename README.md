@@ -11,7 +11,12 @@ Sistema de gestão para mercadinho, feito para usar no celular:
 - **Estoque e compras**: entrada de mercadoria com fornecedor e validade (atualiza o custo médio), inventário/ajuste, transferência entre lojas, estoque mínimo, histórico de cada produto e alertas de estoque baixo e de vencimento no painel.
 - **Vendas avançadas**: pagamento dividido (ex.: parte no Pix, parte em dinheiro com troco, parte no fiado), promoções (preço promocional, atacado a partir de X unidades/kg, leve X pague Y), leitura da etiqueta da balança (preço ou peso, configurada por loja), devolução de itens (em dinheiro pela gaveta, Pix/cartão ou crédito no fiado, com a mercadoria voltando ao estoque), lista de vendas do dia, comprovante e cobrança de fiado pelo WhatsApp.
 - **Vender e cobrar**: teclas rápidas no PDV, QR code do Pix com o valor da venda, kits e cestas (baixam os itens do estoque), troca de mercadoria (devolução que paga a venda nova), cliente identificado em qualquer venda, autorizados na conta do fiado, convênio com empresas (extrato do mês por funcionário), rancho do mês, avise quando chegar, ficha do cliente com limite de fiado sugerido, clientes sumidos, cobrança de fiado em lote, resumo do dia no fechamento do caixa e importação de produtos e clientes por planilha (células coladas ou CSV).
-- **Financeiro**: contas a pagar e a receber (com parcelas; a nota de compra já gera a conta), pagamento pela gaveta do caixa, fluxo de caixa do mês e resultado do mês (vendas − descontos − custo das mercadorias − despesas).
+- **Comprar e estocar**: XML da nota do fornecedor (NF-e) preenche a entrada, código de caixa/fardo que vira unidades (na compra, no PDV e no inventário), histórico de custo por compra com a margem de cada uma, perdas (vencido, quebrado, consumo), devolução de avaria ao fornecedor com crédito, sugestão de compra por fornecedor com pedido pelo WhatsApp, inventário pela câmera ou leitor, aviso de estoque negativo, rebaixa de 30% para o que vai vencer, localização na loja, variações (grupo) e foto dos produtos.
+- **Financeiro**: contas a pagar e a receber (com parcelas; a nota de compra já gera a conta), boleto lido pela câmera ou colando a linha digitável, pagamento pela gaveta do caixa, fluxo de caixa do mês e resultado do mês (vendas − descontos − custo das mercadorias − taxas da maquininha − perdas − despesas), com as retiradas do dono separadas. Extrato do banco (.ofx) conferido com as contas.
+- **Relatórios**: curva ABC, produtos parados, lucro por categoria e por loja, vendido no prejuízo, fiado por tempo sem pagar, ponto de equilíbrio e previsão de caixa e de vendas para 30 dias, todos exportáveis para o Excel. Pacote do contador (zip com as planilhas do mês) e backup completo.
+- **Divulgação**: reajuste de preços em massa (por % ou por margem sobre o custo, com final ,49/,99), calculadora de preço, etiquetas de gôndola com código de barras (A4), arte das ofertas para o status/Instagram e resumo da semana pelo WhatsApp.
+- **Vitrine na internet** (desligada até você ligar em Lojas): catálogo para o cliente montar o pedido e mandar pelo WhatsApp, consulta de preço para um tablet com leitor na loja e TV de ofertas. Mostra nome, preço, oferta e se tem; nunca custo nem quantidade em estoque.
+- **Extras**: checklist de abrir/fechar a loja e da semana, modo escuro, PIN para abrir o app no celular do balcão e balança ligada ao computador (Chrome/Edge, cabo USB/serial, protocolo Toledo/Filizola).
 - **Catálogo aberto**: no cadastro de produto novo, procure por nome, marca ou código no catálogo de produtos brasileiros (alimentos, higiene, limpeza), gerado todo mês pelo GitHub Actions (`.github/workflows/catalogo.yml` + `scripts/catalogo.py`) a partir do Open Food Facts e guardado em `catalogo/br.tsv.gz`. Os dados são do Open Food Facts, sob a licença ODbL, e o arquivo gerado segue a mesma licença. Código que não está no arquivo ainda é procurado ao vivo no Open Food Facts.
 
 App: **https://arnaldobarbosaneto-sketch.github.io/erp-mercadinho/**
@@ -19,7 +24,7 @@ No celular, abra o link e use "Adicionar à tela inicial" para ele virar um app.
 
 ## Como funciona
 
-- **Banco de dados**: PostgreSQL no Supabase (projeto `tqdwveirghuvjivlstje`). As mudanças estão em [`db/migrations/`](db/migrations), em ordem: `001_inicial.sql`, `002_lojas_estoque_compras.sql`, `003_financeiro.sql`, `004_vendas_avancadas.sql`, `005_vender_e_cobrar.sql`. Cada arquivo é rodado uma vez no SQL Editor do Supabase.
+- **Banco de dados**: PostgreSQL no Supabase (projeto `tqdwveirghuvjivlstje`). As mudanças estão em [`db/migrations/`](db/migrations), em ordem: `001_inicial.sql`, `002_lojas_estoque_compras.sql`, `003_financeiro.sql`, `004_vendas_avancadas.sql`, `005_vender_e_cobrar.sql`, `006_comprar_e_estocar.sql`, `007_dinheiro_e_relatorios.sql`, `008_divulgacao_e_extras.sql`. Cada arquivo é rodado uma vez no SQL Editor do Supabase.
 - **Segurança**: cada conta só vê os próprios dados (RLS). Vendas, caixa e fiado só mudam pelas funções do banco (`finalizar_venda`, `cancelar_venda`, `abrir_caixa`, `fechar_caixa`, `receber_fiado`...), que conferem preço, estoque, limite de fiado e caixa aberto. A chave que está no código é a chave pública do Supabase; ela não dá acesso a nada sem login.
 - **Site**: React + Vite, publicado pelo GitHub Pages a partir da pasta `docs/`.
 
@@ -49,6 +54,8 @@ O BI lê só as visões do schema `bi`, com um usuário que **só pode ler**:
 | `bi.devolucoes` | itens devolvidos: data, loja, produto, quantidade, valor devolvido, custo, forma, motivo |
 | `bi.fiado_saldos` / `bi.fiado_lancamentos` | quanto cada cliente deve e o histórico |
 | `bi.caixas` | aberturas e fechamentos, com diferença |
+| `bi.perdas` | perdas e devoluções ao fornecedor, com valor a custo e motivo |
+| `bi.extrato` | lançamentos do extrato do banco e a conta conferida |
 
 1. **Defina a senha do usuário de leitura** (Supabase → SQL Editor):
    ```sql
@@ -71,6 +78,6 @@ npm test         # testes das contas (dinheiro, kg, carrinho, períodos, promoç
 npm run build    # confere os tipos e gera docs/ (o que vai para o ar)
 ```
 
-Testes do banco (precisa de um PostgreSQL local), nesta ordem: `db/teste/supabase_stub.sql`, `db/migrations/001_inicial.sql`, `db/teste/teste.sql`, `db/migrations/002_lojas_estoque_compras.sql`, `db/teste/teste_002.sql`, `db/migrations/003_financeiro.sql`, `db/teste/teste_003.sql`, `db/migrations/004_vendas_avancadas.sql`, `db/teste/teste_004.sql`, `db/migrations/005_vender_e_cobrar.sql`, `db/teste/teste_005.sql`.
+Testes do banco (precisa de um PostgreSQL local), nesta ordem: `db/teste/supabase_stub.sql`, `db/migrations/001_inicial.sql`, `db/teste/teste.sql`, `db/migrations/002_lojas_estoque_compras.sql`, `db/teste/teste_002.sql`, `db/migrations/003_financeiro.sql`, `db/teste/teste_003.sql`, `db/migrations/004_vendas_avancadas.sql`, `db/teste/teste_004.sql`, `db/migrations/005_vender_e_cobrar.sql`, `db/teste/teste_005.sql`, e da mesma forma 006, 007 e 008 com seus testes.
 
 O nome de cada loja (que aparece no topo e no comprovante) é editado no próprio app, em **Mais → Lojas**.
