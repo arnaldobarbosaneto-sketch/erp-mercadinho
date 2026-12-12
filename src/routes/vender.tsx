@@ -16,6 +16,7 @@ import { pixCopiaECola } from '@/features/erp/pix';
 import { lerTroca, trocaKey, type Troca } from '@/features/erp/troca';
 import { clienteDaVendaKey } from '@/features/erp/cliente-extras';
 import { operar, type PagamentoVenda } from '@/features/erp/api';
+import { enviarVenda, fiadoPendente, guardarVenda, type VendaPendente } from '@/features/erp/fila';
 import { cartKey, centavos, dataHora, dinheiro, itensRPC, lerCarrinho, numero, quantidade } from '@/features/erp/format';
 import { formas, type CartItem, type Forma, type Produto, type Promocao } from '@/features/erp/model';
 import { comTabela, descricaoPromocao, precoItem, quantidadePelaEtiqueta, totalCarrinho } from '@/features/erp/promocao';
@@ -39,7 +40,7 @@ function Vender() {
   const caixa = useQuery(caixaQuery(loja.id));
   const produtos = useQuery(produtosQuery());
   const promocoes = useQuery(promocoesQuery());
-  const [concluida, setConcluida] = useState<{ id: string; total: number; troco: number } | null>(null);
+  const [concluida, setConcluida] = useState<{ id: string | null; total: number; troco: number } | null>(null);
 
   if (caixa.isPending || produtos.isPending) return <Loading />;
   if (caixa.error || produtos.error) {
@@ -97,7 +98,7 @@ function Pdv({
   userId: string;
   produtos: Produto[];
   promocoes: Promocao[];
-  onConcluida: (v: { id: string; total: number; troco: number }) => void;
+  onConcluida: (v: { id: string | null; total: number; troco: number }) => void;
 }) {
   const navigate = useNavigate();
   const { loja } = useLoja();
@@ -424,10 +425,11 @@ function Finalizar({
   promocoes: Promocao[];
   troca: Troca | null;
   clienteInicial: string | null;
-  onConcluida: (v: { id: string; total: number; troco: number }) => void;
+  onConcluida: (v: { id: string | null; total: number; troco: number }) => void;
 }) {
   const qc = useQueryClient();
   const { loja } = useLoja();
+  const { user } = venderRoute.useRouteContext();
   const clientes = useQuery({ ...clientesQuery(), enabled: open });
   // a última parte fica com o restante; as outras têm valor digitado
   const [partes, setPartes] = useState<Parte[]>([{ forma: 'dinheiro', valor: '' }]);
@@ -493,30 +495,64 @@ function Finalizar({
     if (rec !== null) pagamentos[iDinheiro].recebido = rec;
     if (temFiado && !clienteId) return void toast.error('Escolha o cliente para vender fiado');
     setBusy(true);
-    const r = await rodar(() =>
-      operar({
-        data: {
-          action: 'vender',
-          lojaId: loja.id,
-          itens: itensRPC(itens),
-          pagamentos,
-          desconto: d,
-          clienteId,
-          comprador: comprador || null,
-          troca: troca ? { vendaId: troca.vendaId, itens: troca.itens } : null,
-        },
-      }),
-    );
-    setBusy(false);
-    if (!r.ok) return;
-    await qc.invalidateQueries({ queryKey: ['erp'] });
+    let id: string | null = null;
+    if (troca) {
+      // troca precisa da venda original: só com internet
+      const r = await rodar(() =>
+        operar({
+          data: {
+            action: 'vender',
+            lojaId: loja.id,
+            itens: itensRPC(itens),
+            pagamentos,
+            desconto: d,
+            clienteId,
+            comprador: comprador || null,
+            troca: { vendaId: troca.vendaId, itens: troca.itens },
+          },
+        }),
+      );
+      setBusy(false);
+      if (!r.ok) return;
+      id = String(r.data);
+    } else {
+      const iFiado = partes.findIndex((p) => p.forma === 'fiado');
+      const venda: VendaPendente = {
+        chave: crypto.randomUUID(),
+        usuario: user.id,
+        quando: new Date().toISOString(),
+        lojaId: loja.id,
+        itens: itensRPC(itens),
+        pagamentos,
+        desconto: d,
+        clienteId,
+        comprador: comprador || null,
+        total,
+        fiado: iFiado >= 0 ? valorDe(iFiado) : 0,
+      };
+      const r = await enviarVenda(venda, false);
+      setBusy(false);
+      if ('erro' in r) return void toast.error(r.erro);
+      if ('id' in r) id = r.id;
+      else {
+        // sem internet: confere o fiado pelo último saldo guardado + o que já está na fila
+        if (venda.fiado > 0 && cliente?.limite_fiado != null) {
+          const deve = centavos(Number(cliente.saldo) + fiadoPendente(cliente.cliente_id ?? "") + venda.fiado);
+          if (deve > Number(cliente.limite_fiado))
+            return void toast.error(`Passa do limite de fiado (${dinheiro(Number(cliente.limite_fiado))}): ficaria devendo ${dinheiro(deve)}`);
+        }
+        guardarVenda(venda);
+        toast.info('Sem internet: venda guardada neste aparelho. Ela sobe sozinha quando a internet voltar.');
+      }
+    }
+    if (id) await qc.invalidateQueries({ queryKey: ['erp'] });
     setDescontoTxt('');
     setRecebidoTxt('');
     setClienteId(null);
     setComprador('');
     setEscolhendoCliente(false);
     setPartes([{ forma: 'dinheiro', valor: '' }]);
-    onConcluida({ id: String(r.data), total, troco: rec !== null ? centavos(rec - emDinheiro) : 0 });
+    onConcluida({ id, total, troco: rec !== null ? centavos(rec - emDinheiro) : 0 });
   }
 
   return (
@@ -719,7 +755,7 @@ function PixQr({ valor }: { valor: number }) {
 
 const formaLabelCurta = (f: Forma) => formas.find((x) => x.value === f)?.label.toLowerCase() ?? f;
 
-function VendaConcluida({ venda, onNova }: { venda: { id: string; total: number; troco: number }; onNova: () => void }) {
+function VendaConcluida({ venda, onNova }: { venda: { id: string | null; total: number; troco: number }; onNova: () => void }) {
   return (
     <div className="mx-auto flex max-w-md flex-col items-center py-10 text-center">
       <CheckCircle2 className="size-16 text-success" />
@@ -727,12 +763,16 @@ function VendaConcluida({ venda, onNova }: { venda: { id: string; total: number;
       <p className="mt-2 text-3xl font-semibold">{dinheiro(venda.total)}</p>
       {venda.troco > 0 && <p className="mt-2 text-lg">Troco: {dinheiro(venda.troco)}</p>}
       <div className="mt-8 grid w-full gap-3">
-        <Button asChild variant="outline" className="h-12">
-          <Link to="/comprovante/$id" params={{ id: venda.id }}>
-            <Printer />
-            Imprimir comprovante
-          </Link>
-        </Button>
+        {venda.id ? (
+          <Button asChild variant="outline" className="h-12">
+            <Link to="/comprovante/$id" params={{ id: venda.id }}>
+              <Printer />
+              Imprimir comprovante
+            </Link>
+          </Button>
+        ) : (
+          <p className="text-sm text-muted-foreground">Feita sem internet: o comprovante fica disponível em Vendas quando ela subir.</p>
+        )}
         <Button className="h-12" onClick={onNova}>
           Nova venda
         </Button>

@@ -1,4 +1,4 @@
-import { Archive, BadgePercent, Barcode, Calculator, ChartColumn, ListChecks, Settings, Factory, FileUp, Landmark, House, LayoutDashboard, Package, Receipt, ScanBarcode, ShoppingBasket, ShoppingCart, Store, Tag, Truck, UsersRound, Wallet } from 'lucide-react';
+import { Archive, BadgePercent, Barcode, Calculator, ChartColumn, ListChecks, Settings, Factory, FileUp, Landmark, House, LayoutDashboard, Package, Receipt, ScanBarcode, ShoppingBasket, ShoppingCart, Store, Tag, Truck, UsersRound, Wallet, ShieldCheck } from 'lucide-react';
 
 // A barra de baixo do celular tem 4 destes (escolhidos em Ajustes); o resto fica em "Mais".
 export const nav = [
@@ -23,6 +23,7 @@ export const nav = [
   { to: '/exportar', label: 'Exportar e backup', icon: Archive, descricao: 'Pacote do contador e cópia de tudo' },
   { to: '/importar', label: 'Importar planilha', icon: FileUp, descricao: 'Trazer produtos e clientes do Excel' },
   { to: '/checklist', label: 'Checklist da loja', icon: ListChecks, descricao: 'Tarefas de abrir, fechar e da semana' },
+  { to: '/equipe', label: 'Equipe', icon: ShieldCheck, descricao: 'Caixas, convites, limite de desconto e quem fez o quê' },
   { to: '/lojas', label: 'Lojas', icon: Store, descricao: 'Suas lojas, vitrine na internet e a loja deste aparelho' },
   { to: '/ajustes', label: 'Ajustes', icon: Settings, descricao: 'Cores, logo, barra de baixo, letra, PIN e balança' },
 ] as const;

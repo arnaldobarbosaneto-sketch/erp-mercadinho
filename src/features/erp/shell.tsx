@@ -1,4 +1,7 @@
-import { Outlet, Link, useLocation, useNavigate } from '@tanstack/react-router';
+import { Navigate, Outlet, Link, useLocation, useNavigate } from '@tanstack/react-router';
+import { AcessoProvider, barraDoCaixa, caixaPode, useAcesso } from './acesso';
+import { enviarFila } from './fila';
+import { FilaAviso } from './fila-aviso';
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -16,12 +19,21 @@ import { erro } from './shared';
 export function Shell({ user }: { user: User }) {
   return (
     <TravaPin userId={user.id}>
-      <AparenciaProvider user={user} rotas={rotasNav}>
-        <LojaProvider userId={user.id}>
-          <Layout />
-        </LojaProvider>
-      </AparenciaProvider>
+      <AcessoProvider>
+        <ComAparencia user={user} />
+      </AcessoProvider>
     </TravaPin>
+  );
+}
+
+function ComAparencia({ user }: { user: User }) {
+  const acesso = useAcesso();
+  return (
+    <AparenciaProvider user={user} rotas={rotasNav} doDono={acesso.papel === 'caixa' ? (acesso.aparencia ?? null) : undefined}>
+      <LojaProvider userId={user.id}>
+        <Layout />
+      </LojaProvider>
+    </AparenciaProvider>
   );
 }
 
@@ -46,20 +58,41 @@ function SeletorLoja({ className = '' }: { className?: string }) {
 
 function Layout() {
   const qc = useQueryClient();
+  const acesso = useAcesso();
+  const dono = acesso.papel === 'dono';
   // lança as contas fixas do mês (o banco não duplica, então pode rodar em todo aparelho)
   useEffect(() => {
+    if (!dono) return;
     void gerarContasFixas().then(async (n) => {
       if (n <= 0) return;
       toast.info(`${n} conta(s) fixa(s) do mês lançada(s) no Financeiro`);
       await qc.invalidateQueries({ queryKey: ['erp'] });
     });
+  }, [qc, dono]);
+  // vendas feitas sem internet sobem quando ela volta (e de tempos em tempos)
+  useEffect(() => {
+    const subir = () =>
+      void enviarFila().then(async (n) => {
+        if (n <= 0) return;
+        toast.success(`${n} venda(s) feita(s) sem internet enviada(s)`);
+        await qc.invalidateQueries({ queryKey: ['erp'] });
+      });
+    subir();
+    window.addEventListener('online', subir);
+    const t = setInterval(subir, 30_000);
+    return () => {
+      window.removeEventListener('online', subir);
+      clearInterval(t);
+    };
   }, [qc]);
   const path = useLocation({ select: (s) => s.pathname });
   const navigate = useNavigate();
   const ativo = (to: string) => path === to || path.startsWith(`${to}/`);
   const atual = nav.find((n) => ativo(n.to));
   const { aparencia } = useAparencia();
-  const barra = aparencia.barra.map((to) => nav.find((n) => n.to === to)!).filter(Boolean);
+  const permitidos = dono ? nav : nav.filter((n) => caixaPode(n.to));
+  const rotasBarra = dono ? aparencia.barra : barraDoCaixa(aparencia.barra);
+  const barra = rotasBarra.map((to) => nav.find((n) => n.to === to)!).filter(Boolean);
   const emMais = path === '/mais' || !barra.some((n) => ativo(n.to));
 
   async function sair() {
@@ -92,7 +125,7 @@ function Layout() {
           </div>
         </div>
         <nav className="grid gap-1 overflow-y-auto">
-          {nav.map((n) => (
+          {permitidos.map((n) => (
             <Button
               asChild
               variant="ghost"
@@ -121,9 +154,8 @@ function Layout() {
             Sair
           </Button>
         </header>
-        <main className="main-content">
-          <Outlet />
-        </main>
+        <FilaAviso />
+        <main className="main-content">{dono || caixaPode(path) ? <Outlet /> : <Navigate to="/vender" />}</main>
       </div>
       <nav className="bottom-nav no-print">
         {[...barra, { to: '/mais' as const, label: 'Mais', icon: Menu }].map((n) => {

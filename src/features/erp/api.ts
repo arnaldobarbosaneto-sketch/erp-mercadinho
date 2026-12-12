@@ -289,6 +289,41 @@ export async function definirTabelaCliente({ data }: { data: { clienteId: string
   return comoEscrita(await supabase.from('clientes').update({ tabela_id: data.tabelaId }).eq('id', data.clienteId).select().single());
 }
 
+// ---- equipe
+export type Acesso = { papel: 'dono' | 'caixa'; nome: string; aparencia: unknown };
+export async function meuAcesso() {
+  return ou(await supabase.rpc('meu_acesso')) as unknown as Acesso;
+}
+export async function getEquipe() {
+  const [membros, convites] = await Promise.all([
+    supabase.from('equipe').select('*').order('nome').then(ou),
+    supabase.from('convites').select('*').is('usado_em', null).order('criado_em', { ascending: false }).then(ou),
+  ]);
+  return { membros, convites };
+}
+export async function criarConvite({ data: nome }: { data: string }) {
+  return comoEscrita(await supabase.rpc('criar_convite', { p_nome: nome }));
+}
+export async function apagarConvite({ data: codigo }: { data: string }) {
+  return comoEscrita(await supabase.from('convites').delete().eq('codigo', codigo).select().single());
+}
+export async function entrarEquipe({ data: codigo }: { data: string }) {
+  return comoEscrita(await supabase.rpc('entrar_equipe', { p_codigo: codigo }));
+}
+export async function mudarMembro({ data }: { data: { usuarioId: string; ativo?: boolean; nome?: string } }) {
+  const { usuarioId, ...campos } = data;
+  return comoEscrita(await supabase.from('equipe').update(campos).eq('usuario_id', usuarioId).select().single());
+}
+export async function removerMembro({ data: usuarioId }: { data: string }) {
+  return comoEscrita(await supabase.from('equipe').delete().eq('usuario_id', usuarioId).select().single());
+}
+export async function salvarDescontoCaixa({ data }: { data: { lojaId: string; desconto: number } }) {
+  return comoEscrita(await supabase.from('lojas').update({ desconto_caixa: data.desconto }).eq('id', data.lojaId).select().single());
+}
+export async function getAuditoria({ data: desde }: { data: string }) {
+  return ou(await supabase.from('auditoria').select('*').gte('criado_em', desde).order('criado_em', { ascending: false }).limit(500));
+}
+
 // ---- avaliações
 export async function pedirAvaliacao({ data }: { data: { lojaId: string; vendaId: string | null; clienteId: string | null } }) {
   return comoEscrita(await supabase.from('avaliacoes').insert({ loja_id: data.lojaId, venda_id: data.vendaId, cliente_id: data.clienteId }).select('id').single());

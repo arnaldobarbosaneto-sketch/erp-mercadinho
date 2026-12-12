@@ -92,3 +92,25 @@ describe('preço de atacado', () => {
     expect(totalCarrinho([{ produto: comTabela(arroz, tabela), quantidade: 2 }] as never, [promo] as never)).toBe(9.98);
   });
 });
+
+import { ehErroDeRede } from './fila';
+describe('fila sem internet', () => {
+  it('reconhece falha de rede e não confunde com erro do banco', () => {
+    expect(ehErroDeRede('TypeError: Failed to fetch')).toBe(true);
+    expect(ehErroDeRede('Load failed')).toBe(true);
+    expect(ehErroDeRede('NetworkError when attempting to fetch resource.')).toBe(true);
+    expect(ehErroDeRede('Limite de fiado excedido: deve R$ 10, limite R$ 5')).toBe(false);
+    expect(ehErroDeRede('Abra o caixa antes de vender')).toBe(false);
+  });
+});
+
+import { resumoAuditoria as resumo } from './auditoria';
+describe('histórico da equipe', () => {
+  it('escreve o detalhe para gente', () => {
+    const resumoAuditoria = (d: Record<string, unknown>) => resumo(d).replace(/\u00a0/g, ' ');
+    expect(resumoAuditoria({ esperado: 100, contado: 95, diferenca: -5 })).toBe('esperado R$ 100,00, contado R$ 95,00 (falta R$ 5,00)');
+    expect(resumoAuditoria({ produto: 'Arroz', de: 5, para: 6.5 })).toBe('Arroz · R$ 5,00 → R$ 6,50');
+    expect(resumoAuditoria({ venda_id: 'x', desconto: 2, subtotal: 20 })).toBe('R$ 2,00 de R$ 20,00');
+    expect(resumoAuditoria({ cliente: 'Zé', deve: 40, compra: 20, limite: 50 })).toBe('Zé · devia R$ 40,00 + R$ 20,00, limite R$ 50,00');
+  });
+});

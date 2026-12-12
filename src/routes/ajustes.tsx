@@ -11,11 +11,17 @@ import { AparenciaLoja, BarraDeBaixo } from '@/features/erp/ajustes-loja';
 import { LayoutGrid, List } from 'lucide-react';
 import { Field, PageHeading } from '@/features/erp/shared';
 import { appRoute } from './root';
+import { useAcesso } from '@/features/erp/acesso';
+import { useQueryClient } from '@tanstack/react-query';
+import { entrarEquipe } from '@/features/erp/api';
+import { rodar } from '@/features/erp/acoes';
 
 export const ajustesRoute = createRoute({ getParentRoute: () => appRoute, path: 'ajustes', component: Ajustes });
 
 function Ajustes() {
   const { user } = ajustesRoute.useRouteContext();
+  const acesso = useAcesso();
+  const dono = acesso.papel === 'dono';
   const [tema, setTema] = useState<Tema>(temaAtual);
   const [temPin, setTemPin] = useState(pinLigado);
   const [pin, setPin] = useState('');
@@ -27,8 +33,17 @@ function Ajustes() {
   return (
     <>
       <PageHeading title="Ajustes" description="Deixe o sistema com a cara da sua loja." />
-      <AparenciaLoja />
-      <BarraDeBaixo />
+      {dono ? (
+        <>
+          <AparenciaLoja />
+          <BarraDeBaixo />
+          <EntrarEquipe />
+        </>
+      ) : (
+        <p className="metric-card mb-4 max-w-xl text-sm">
+          Você está na equipe como <b>caixa</b> ({acesso.nome}). As cores e a barra de baixo são as que o dono escolheu.
+        </p>
+      )}
 
       <h2 className="mt-8 mb-3 text-lg font-semibold">Neste aparelho</h2>
       <AjustesComputador />
@@ -142,5 +157,38 @@ function Ajustes() {
         )}
       </section>
     </>
+  );
+}
+
+// quem vai trabalhar no caixa de outra loja digita aqui o código que o dono mandou
+function EntrarEquipe() {
+  const qc = useQueryClient();
+  const [codigo, setCodigo] = useState('');
+  const [busy, setBusy] = useState(false);
+  return (
+    <form
+      className="metric-card mb-4 grid max-w-xl gap-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!confirm('Entrar na equipe de outra loja? Esta conta passa a trabalhar como caixa daquela loja.')) return;
+        setBusy(true);
+        const r = await rodar(() => entrarEquipe({ data: codigo.trim().toUpperCase() }));
+        setBusy(false);
+        if (!r.ok) return;
+        toast.success('Pronto! Agora você está no caixa da loja.');
+        localStorage.removeItem('erp:cache');
+        qc.clear();
+        location.reload();
+      }}
+    >
+      <h2 className="font-semibold">Entrar numa equipe</h2>
+      <p className="text-sm text-muted-foreground">Vai trabalhar no caixa de alguém? Digite o código que o dono da loja mandou.</p>
+      <div className="flex gap-2">
+        <Input className="font-mono uppercase tracking-widest" maxLength={8} value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="CÓDIGO" aria-label="Código do convite" />
+        <Button type="submit" disabled={busy || codigo.trim().length < 8}>
+          Entrar
+        </Button>
+      </div>
+    </form>
   );
 }

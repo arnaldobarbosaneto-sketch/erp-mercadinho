@@ -22,6 +22,7 @@ export type Database = {
           valor_abertura: number;
           valor_contado: number | null;
           valor_esperado: number | null;
+          operador_id: string;
         };
         Insert: never;
         Update: never;
@@ -175,6 +176,8 @@ export type Database = {
           user_id: string;
           valor_recebido: number | null;
           comprador: string | null;
+          vendedor_id: string | null;
+          chave: string | null;
         };
         Insert: never;
         Update: never;
@@ -196,9 +199,9 @@ export type Database = {
         ];
       };
       lojas: {
-        Row: { id: string; user_id: string; nome: string; ativo: boolean; criado_em: string; balanca_digitos: number; balanca_valor: string; pix_chave: string | null; pix_nome: string | null; pix_cidade: string | null; taxa_debito: number; taxa_credito: number; taxa_pix: number; vitrine: boolean; whatsapp: string | null; endereco: string | null };
-        Insert: { id?: string; nome: string; ativo?: boolean; balanca_digitos?: number; balanca_valor?: string; pix_chave?: string | null; pix_nome?: string | null; pix_cidade?: string | null; taxa_debito?: number; taxa_credito?: number; taxa_pix?: number; vitrine?: boolean; whatsapp?: string | null; endereco?: string | null };
-        Update: { nome?: string; ativo?: boolean; balanca_digitos?: number; balanca_valor?: string; pix_chave?: string | null; pix_nome?: string | null; pix_cidade?: string | null; taxa_debito?: number; taxa_credito?: number; taxa_pix?: number; vitrine?: boolean; whatsapp?: string | null; endereco?: string | null };
+        Row: { id: string; user_id: string; nome: string; ativo: boolean; criado_em: string; balanca_digitos: number; balanca_valor: string; pix_chave: string | null; pix_nome: string | null; pix_cidade: string | null; taxa_debito: number; taxa_credito: number; taxa_pix: number; vitrine: boolean; whatsapp: string | null; endereco: string | null; desconto_caixa: number };
+        Insert: { id?: string; nome: string; ativo?: boolean; balanca_digitos?: number; balanca_valor?: string; pix_chave?: string | null; pix_nome?: string | null; pix_cidade?: string | null; taxa_debito?: number; taxa_credito?: number; taxa_pix?: number; vitrine?: boolean; whatsapp?: string | null; endereco?: string | null; desconto_caixa?: number };
+        Update: { nome?: string; ativo?: boolean; balanca_digitos?: number; balanca_valor?: string; pix_chave?: string | null; pix_nome?: string | null; pix_cidade?: string | null; taxa_debito?: number; taxa_credito?: number; taxa_pix?: number; vitrine?: boolean; whatsapp?: string | null; endereco?: string | null; desconto_caixa?: number };
         Relationships: [];
       };
       estoques: {
@@ -518,6 +521,24 @@ export type Database = {
         Update: never;
         Relationships: [{ foreignKeyName: 'avaliacoes_cliente_id_fkey'; columns: ['cliente_id']; isOneToOne: false; referencedRelation: 'clientes'; referencedColumns: ['id'] }];
       };
+      equipe: {
+        Row: { usuario_id: string; dono_id: string; nome: string; papel: string; ativo: boolean; criado_em: string };
+        Insert: never;
+        Update: { nome?: string; ativo?: boolean };
+        Relationships: [];
+      };
+      convites: {
+        Row: { codigo: string; dono_id: string; nome: string; criado_em: string; usado_em: string | null; usado_por: string | null };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      auditoria: {
+        Row: { id: number; dono_id: string; usuario_id: string | null; quem: string; loja_id: string | null; acao: string; detalhe: Json; criado_em: string };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       extrato: {
         Row: { id: string; user_id: string; fitid: string; data: string; valor: number; descricao: string | null; conta_id: string | null; ignorado: boolean; criado_em: string };
         Insert: { fitid: string; data: string; valor: number; descricao?: string | null; conta_id?: string | null; ignorado?: boolean };
@@ -616,6 +637,16 @@ export type Database = {
       gerar_contas_fixas: { Args: Record<string, never>; Returns: number };
       avaliacao_publica: { Args: { p_id: string }; Returns: Json };
       avaliar: { Args: { p_id: string; p_nota: number; p_comentario?: string }; Returns: undefined };
+      criar_convite: { Args: { p_nome: string }; Returns: string };
+      entrar_equipe: { Args: { p_codigo: string }; Returns: Json };
+      meu_acesso: { Args: Record<string, never>; Returns: Json };
+      finalizar_venda_chave: {
+        Args: {
+          p_chave: string; p_quando: string; p_offline: boolean; p_loja_id: string; p_itens: Json; p_pagamentos: Json;
+          p_desconto?: number; p_cliente_id?: string; p_comprador?: string;
+        };
+        Returns: string;
+      };
       vitrine: { Args: { p_loja_id: string }; Returns: Json };
       reajustar_precos: { Args: { p_produtos: string[]; p_modo: string; p_valor: number; p_final99?: boolean }; Returns: number };
       relatorio: { Args: { p_tipo: string; p_loja_id?: string; p_inicio?: string; p_fim?: string }; Returns: Json };
