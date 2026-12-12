@@ -1,4 +1,5 @@
 import { createRoute, useNavigate } from '@tanstack/react-router';
+import { imprimirComprovante } from '@/features/erp/desktop';
 import { PedirAvaliacao } from '@/features/erp/avaliacao';
 import { appRoute } from './root';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -49,7 +50,7 @@ function Comprovante() {
   return (
     <>
       <div className="no-print mb-4 flex flex-wrap justify-center gap-2">
-        <Button className="h-12" onClick={() => window.print()}>
+        <Button className="h-12" onClick={() => void imprimirComprovante()}>
           <Printer />
           Imprimir
         </Button>

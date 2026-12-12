@@ -24,6 +24,16 @@ Sistema de gestão para mercadinho, feito para usar no celular:
 App: **https://arnaldobarbosaneto-sketch.github.io/erp-mercadinho/**
 No celular, abra o link e use "Adicionar à tela inicial" para ele virar um app.
 
+## Programa para Windows
+
+Instalador em **https://github.com/arnaldobarbosaneto-sketch/erp-mercadinho/releases/latest** (arquivo `ERP-Mercadinho-Setup-*.exe`).
+O programa abre o mesmo sistema do site (os dados continuam no Supabase) e libera: comprovante direto na impressora térmica,
+balança no cabo serial sem pedir permissão, câmera e abrir ao ligar o computador (escolhidos em Ajustes → Este computador).
+Atualizações do sistema chegam sozinhas; atualizações do próprio programa são baixadas e instaladas ao fechar.
+O código fica em [`desktop/`](desktop) (Electron) e o instalador é gerado pelo GitHub Actions (`.github/workflows/desktop.yml`)
+sempre que a pasta `desktop/` muda; para lançar versão nova do programa, aumente `version` em `desktop/package.json`.
+Sem certificado de assinatura, o Windows avisa "editor desconhecido" na primeira instalação: "Mais informações" → "Executar assim mesmo".
+
 ## Como funciona
 
 - **Banco de dados**: PostgreSQL no Supabase (projeto `tqdwveirghuvjivlstje`). As mudanças estão em [`db/migrations/`](db/migrations), em ordem: `001_inicial.sql`, `002_lojas_estoque_compras.sql`, `003_financeiro.sql`, `004_vendas_avancadas.sql`, `005_vender_e_cobrar.sql`, `006_comprar_e_estocar.sql`, `007_dinheiro_e_relatorios.sql`, `008_divulgacao_e_extras.sql`, `009_fixas_atacado_avaliacao.sql`. Cada arquivo é rodado uma vez no SQL Editor do Supabase.

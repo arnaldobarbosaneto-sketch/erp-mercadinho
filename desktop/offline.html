@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
+<title>ERP Mercadinho — sem internet</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, sans-serif; background: #faf7f8; color: #2b1d22; text-align: center; }
+  main { max-width: 420px; padding: 24px; }
+  h1 { font-size: 22px; }
+  button { margin-top: 16px; font: inherit; font-weight: 600; color: #fff; background: #7a1f3d; border: 0; border-radius: 8px; padding: 12px 28px; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sem conexão com a internet</h1>
+  <p>O sistema precisa de internet para buscar vendas, estoque e clientes. Confira o Wi-Fi ou o cabo.</p>
+  <p id="espera">Tentando de novo em <b id="seg">15</b> segundos…</p>
+  <button onclick="tentar()">Tentar agora</button>
+</main>
+<script>
+  let s = 15;
+  const tentar = () => window.erpDesktop ? window.erpDesktop.tentarDeNovo() : location.reload();
+  setInterval(() => { s -= 1; document.getElementById('seg').textContent = s; if (s <= 0) tentar(); }, 1000);
+</script>
+</body>
+</html>
