@@ -14,6 +14,7 @@ import type { ItemEstoque } from '@/features/erp/model';
 import { lerValor, rodar } from '@/features/erp/acoes';
 import { useLoja } from '@/features/erp/loja';
 import { KitForm } from '@/features/erp/kit-form';
+import { SugestoesCatalogo } from '@/features/erp/sugestoes-catalogo';
 import { AjusteForm, Historico, TransferenciaForm } from '@/features/erp/estoque-acoes';
 import { ProdutoForm, texto } from '@/features/erp/produto-form';
 import { Empty, Loading, Modal, PageHeading, SearchField } from '@/features/erp/shared';
@@ -40,11 +41,13 @@ function Produtos() {
   const [filtro, setFiltro] = useState<Filtro>('Todos');
   const [inativos, setInativos] = useState(false);
   const [novoAberto, setNovoAberto] = useState(novo !== undefined);
+  const [codigoNovo, setCodigoNovo] = useState<string | undefined>(novo);
   const [abertoId, setAbertoId] = useState<string | null>(null);
   const aberto = data?.find((p) => p.produto_id === abertoId) ?? null;
 
   const fecharNovo = () => {
     setNovoAberto(false);
+    setCodigoNovo(undefined);
     if (novo !== undefined) void navigate({ search: {} });
   };
 
@@ -82,7 +85,17 @@ function Produtos() {
       ) : error ? (
         <Empty title="Não foi possível carregar os produtos" description={error.message} />
       ) : lista.length === 0 ? (
-        <Empty title={termo || filtro !== 'Todos' ? 'Nenhum produto encontrado' : 'Nenhum produto cadastrado'} />
+        <>
+          <Empty title={termo || filtro !== 'Todos' ? 'Nenhum produto encontrado' : 'Nenhum produto cadastrado'} />
+          <SugestoesCatalogo
+            termo={busca}
+            acao="Cadastrar"
+            onEscolher={(c) => {
+              setCodigoNovo(c.codigo);
+              setNovoAberto(true);
+            }}
+          />
+        </>
       ) : (
         <div className="mt-2">
           {lista.map((p) => (
@@ -107,7 +120,7 @@ function Produtos() {
       )}
 
       <Modal open={novoAberto} onClose={fecharNovo} title="Novo produto">
-        {novoAberto && <ProdutoForm key="novo" codigoInicial={novo} onSalvo={fecharNovo} />}
+        {novoAberto && <ProdutoForm key={codigoNovo ?? 'novo'} codigoInicial={codigoNovo} onSalvo={fecharNovo} />}
       </Modal>
       <Modal open={aberto !== null} onClose={() => setAbertoId(null)} title={aberto?.nome ?? ''}>
         {aberto && <ProdutoDetalhe key={aberto.produto_id} item={aberto} onFechar={() => setAbertoId(null)} />}

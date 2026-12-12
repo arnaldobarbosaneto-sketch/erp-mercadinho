@@ -25,9 +25,11 @@ export function procurarNoCatalogo(itens: ItemCatalogo[], termo: string, max = 8
   if (palavras.length === 0) return [];
   const achados: ItemCatalogo[] = [];
   for (const i of itens) {
-    if (palavras.every((p) => i.busca.includes(p)) && achados.push(i) >= max) break;
+    if (palavras.every((p) => i.busca.includes(p)) && achados.push(i) >= 500) break;
   }
-  return achados;
+  // primeiro o que começa com a palavra digitada, depois código brasileiro (789/790), depois o nome mais curto
+  const nota = (i: ItemCatalogo) => (i.busca.startsWith(palavras[0]) ? 0 : 2) + (/^(789|790)/.test(i.codigo) ? 0 : 1);
+  return achados.sort((a, b) => nota(a) - nota(b) || a.nome.length - b.nome.length).slice(0, max);
 }
 
 export const nomeDoItem = (i: ItemCatalogo) => montarNome({ product_name: i.nome, brands: i.marca, quantity: i.qtd }) ?? i.nome;

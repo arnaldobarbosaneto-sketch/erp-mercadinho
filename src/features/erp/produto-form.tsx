@@ -6,7 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { operar, saveProduto } from './api';
 import { lerValor, rodar } from './acoes';
-import { buscarNomeNoCatalogo, carregarCatalogo, nomeDoItem, procurarNoCatalogo, type ItemCatalogo } from './catalogo';
+import { buscarNomeNoCatalogo, nomeDoItem } from './catalogo';
+import { SugestoesCatalogo } from './sugestoes-catalogo';
 import { margem, numero } from './format';
 import { useLoja } from './loja';
 import type { ItemEstoque, Produto } from './model';
@@ -44,15 +45,6 @@ export function ProdutoForm({
   const [buscando, setBuscando] = useState(false);
   const [sugerido, setSugerido] = useState(false);
   const [buscaCatalogo, setBuscaCatalogo] = useState('');
-  const [catalogo, setCatalogo] = useState<ItemCatalogo[] | 'carregando' | 'erro' | null>(null);
-  const achados = Array.isArray(catalogo) && buscaCatalogo.trim().length >= 3 ? procurarNoCatalogo(catalogo, buscaCatalogo) : [];
-
-  function procurar(t: string) {
-    setBuscaCatalogo(t);
-    if (catalogo !== null && catalogo !== 'erro') return;
-    setCatalogo('carregando');
-    carregarCatalogo().then(setCatalogo, () => setCatalogo('erro'));
-  }
 
   const m = margem(numero(custo || '0'), numero(venda || '0'));
 
@@ -113,28 +105,17 @@ export function ProdutoForm({
     <form className="grid gap-4" onSubmit={salvar}>
       {!item && (
         <div className="grid min-w-0 gap-2">
-          <SearchField value={buscaCatalogo} onChange={procurar} placeholder="Procurar no catálogo (nome, marca ou código)" />
-          {catalogo === 'carregando' && <p className="text-xs text-muted-foreground">Baixando o catálogo de produtos brasileiros…</p>}
-          {catalogo === 'erro' && <p className="text-xs text-destructive">Não deu para baixar o catálogo agora. Cadastre na mão ou tente de novo.</p>}
-          {achados.map((c) => (
-            <button
-              key={c.codigo}
-              type="button"
-              className="flex min-w-0 items-center justify-between gap-3 rounded-lg border p-3 text-left text-sm hover:bg-muted"
-              onClick={() => {
-                setCodigo(c.codigo);
-                setNome(nomeDoItem(c));
-                setSugerido(true);
-                setBuscaCatalogo('');
-              }}
-            >
-              <span className="min-w-0 truncate">{nomeDoItem(c)}</span>
-              <span className="shrink-0 text-xs text-muted-foreground">{c.codigo}</span>
-            </button>
-          ))}
-          {Array.isArray(catalogo) && buscaCatalogo.trim().length >= 3 && achados.length === 0 && (
-            <p className="text-xs text-muted-foreground">Nada no catálogo com esse nome.</p>
-          )}
+          <SearchField value={buscaCatalogo} onChange={setBuscaCatalogo} placeholder="Procurar no catálogo (nome, marca ou código)" />
+          <SugestoesCatalogo
+            termo={buscaCatalogo}
+            acao="Usar"
+            onEscolher={(c) => {
+              setCodigo(c.codigo);
+              setNome(nomeDoItem(c));
+              setSugerido(true);
+              setBuscaCatalogo('');
+            }}
+          />
         </div>
       )}
       <Field label="Código de barras">

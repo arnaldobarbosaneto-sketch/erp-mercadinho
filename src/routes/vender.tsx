@@ -17,6 +17,7 @@ import { cartKey, centavos, dataHora, dinheiro, itensRPC, lerCarrinho, numero, q
 import { formas, type CartItem, type Forma, type Produto, type Promocao } from '@/features/erp/model';
 import { descricaoPromocao, precoItem, quantidadePelaEtiqueta, totalCarrinho } from '@/features/erp/promocao';
 import { lerEtiqueta, semZeros } from '@/features/erp/balanca';
+import { SugestoesCatalogo } from '@/features/erp/sugestoes-catalogo';
 import { lerValor, rodar } from '@/features/erp/acoes';
 import { Scanner } from '@/features/erp/scanner';
 import { ClienteForm } from '@/features/erp/cliente-form';
@@ -236,7 +237,10 @@ function Pdv({
       {termo && (
         <div className="mt-2 rounded-lg border bg-card">
           {resultados.length === 0 ? (
-            <p className="p-4 text-sm text-muted-foreground">Nenhum produto encontrado.</p>
+            <div className="grid gap-2 p-4">
+              <p className="text-sm text-muted-foreground">Nenhum produto cadastrado com esse nome.</p>
+              <SugestoesCatalogo termo={busca} acao="Cadastrar" onEscolher={(c) => void navigate({ to: '/produtos', search: { novo: c.codigo } })} />
+            </div>
           ) : (
             resultados.map((p) => (
               <button key={p.id} type="button" className="flex w-full items-center gap-3 border-b px-4 py-3 text-left last:border-0 hover:bg-muted" onClick={() => adicionar(p)}>
