@@ -99,7 +99,7 @@ export async function getComprovante({ data: id }: { data: string }) {
   const venda = ou(
     await supabase
       .from('vendas')
-      .select('*, clientes(nome, telefone), lojas(nome), venda_pagamentos(forma, valor), devolucoes(id, valor, forma, motivo, criado_em)')
+      .select('*, clientes(nome, telefone), lojas(nome), venda_pagamentos(forma, valor), devolucoes!devolucoes_venda_id_fkey(id, valor, forma, motivo, criado_em)')
       .eq('id', id)
       .single(),
   );
@@ -116,7 +116,7 @@ export async function getVendas({ data }: { data: { lojaId: string; dia: string 
   return todas((de, ate) =>
     supabase
       .from('vendas')
-      .select('*, clientes(nome), devolucoes(valor)')
+      .select('*, clientes(nome), devolucoes!devolucoes_venda_id_fkey(valor)')
       .eq('loja_id', data.lojaId)
       .gte('criado_em', `${data.dia}T00:00:00-03:00`)
       .lt('criado_em', `${fim.toISOString().slice(0, 10)}T00:00:00-03:00`)
