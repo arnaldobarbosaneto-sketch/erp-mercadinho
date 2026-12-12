@@ -20,6 +20,7 @@ import {
   getCadastrosCliente,
   getFicha,
   getKit,
+  getTabelasPreco,
   getCustos,
   getEmbalagens,
   getSugestao,
@@ -50,6 +51,7 @@ export const cadastrosClienteQuery = (id: string) =>
   queryOptions({ queryKey: ['erp', 'cadastros-cliente', id], queryFn: () => getCadastrosCliente({ data: id }) });
 export const avisosProntosQuery = () => queryOptions({ queryKey: ['erp', 'avisos-prontos'], queryFn: () => getAvisosProntos() });
 export const kitQuery = (id: string) => queryOptions({ queryKey: ['erp', 'kit', id], queryFn: () => getKit({ data: id }) });
+export const tabelasPrecoQuery = () => queryOptions({ queryKey: ['erp', 'tabelas-preco'], queryFn: () => getTabelasPreco() });
 export const embalagensQuery = () => queryOptions({ queryKey: ['erp', 'embalagens'], queryFn: () => getEmbalagens() });
 export const custosQuery = (id: string) => queryOptions({ queryKey: ['erp', 'custos', id], queryFn: () => getCustos({ data: id }) });
 export const sugestaoQuery = (lojaId: string, dias: number) =>

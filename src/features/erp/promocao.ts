@@ -46,3 +46,13 @@ export function descricaoPromocao(p: Pick<Promocao, 'tipo' | 'preco' | 'a_partir
   const un = unidade === 'KG' ? 'kg' : 'un';
   return p.a_partir_de > 1 ? `${preco}/${un} a partir de ${p.a_partir_de} ${un}` : `${preco}/${un}`;
 }
+
+// Preço de atacado do cliente (igual ao _preco_cliente do banco): preço próprio da tabela,
+// senão o desconto geral dela, senão o normal. As promoções continuam valendo por cima.
+export type TabelaCliente = { desconto: number; precos: Map<string, number> } | null;
+export function comTabela<P extends ProdutoPreco>(produto: P, tabela: TabelaCliente): P {
+  if (!tabela) return produto;
+  const proprio = tabela.precos.get(produto.id);
+  const preco = proprio ?? (tabela.desconto > 0 ? centavos(produto.preco_venda * (1 - tabela.desconto / 100)) : produto.preco_venda);
+  return { ...produto, preco_venda: preco };
+}

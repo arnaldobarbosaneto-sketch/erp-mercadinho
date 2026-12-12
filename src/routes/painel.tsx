@@ -1,4 +1,5 @@
 import { createRoute, Link } from '@tanstack/react-router';
+import { Satisfacao } from '@/features/erp/avaliacao';
 import { corDoTema } from '@/features/erp/aparencia';
 import { appRoute } from './root';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -88,6 +89,7 @@ function Painel() {
         </Link>
       )}
       <AvisosProntos loja={loja.nome} />
+      <Satisfacao />
       {ativas.length > 1 && (
         <div className="mb-3 flex flex-wrap gap-2">
           <Button variant={todas ? 'outline' : 'default'} onClick={() => setTodas(false)}>

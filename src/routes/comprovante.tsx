@@ -1,4 +1,5 @@
 import { createRoute, useNavigate } from '@tanstack/react-router';
+import { PedirAvaliacao } from '@/features/erp/avaliacao';
 import { appRoute } from './root';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAparencia } from '@/features/erp/aparencia';
@@ -58,6 +59,7 @@ function Comprovante() {
             WhatsApp
           </a>
         </Button>
+        {!venda.cancelada_em && <PedirAvaliacao venda={venda} loja={venda.lojas?.nome ?? ''} telefone={venda.clientes?.telefone} />}
         {podeDevolver && (
           <>
             <Button variant="outline" className="h-12" onClick={() => setDevolvendo('devolver')}>

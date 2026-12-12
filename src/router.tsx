@@ -27,6 +27,8 @@ import { etiquetasRoute } from './routes/etiquetas';
 import { checklistRoute } from './routes/checklist';
 import { ajustesRoute } from './routes/ajustes';
 import { inicioRoute } from './routes/inicio';
+import { atacadoRoute } from './routes/atacado';
+import { avaliarRoute } from './routes/avaliar';
 import { consultaRoute, tvRoute, vitrineRoute } from './routes/vitrine';
 
 export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000 } } });
@@ -36,6 +38,7 @@ const routeTree = rootRoute.addChildren([
   vitrineRoute,
   consultaRoute,
   tvRoute,
+  avaliarRoute,
   appRoute.addChildren([
     indexRoute,
     painelRoute,
@@ -65,6 +68,7 @@ const routeTree = rootRoute.addChildren([
     checklistRoute,
     ajustesRoute,
     inicioRoute,
+    atacadoRoute,
   ]),
 ]);
 

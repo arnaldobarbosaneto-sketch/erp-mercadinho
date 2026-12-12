@@ -38,10 +38,12 @@ export type Database = {
           telefone: string | null;
           user_id: string;
           convenio: boolean;
+          tabela_id: string | null;
         };
         Insert: {
           ativo?: boolean;
           convenio?: boolean;
+          tabela_id?: string | null;
           id?: string;
           limite_fiado?: number | null;
           nome: string;
@@ -51,6 +53,7 @@ export type Database = {
         Update: {
           ativo?: boolean;
           convenio?: boolean;
+          tabela_id?: string | null;
           limite_fiado?: number | null;
           nome?: string;
           observacao?: string | null;
@@ -491,6 +494,30 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      contas_fixas: {
+        Row: { id: string; user_id: string; loja_id: string; tipo: string; descricao: string; categoria: string; valor: number; dia: number; fornecedor_id: string | null; ativo: boolean; proximo: string; criado_em: string };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      tabelas_preco: {
+        Row: { id: string; user_id: string; nome: string; desconto: number; criado_em: string };
+        Insert: { nome: string; desconto?: number };
+        Update: { nome?: string; desconto?: number };
+        Relationships: [];
+      };
+      tabela_preco_itens: {
+        Row: { tabela_id: string; produto_id: string; user_id: string; preco: number };
+        Insert: { tabela_id: string; produto_id: string; preco: number };
+        Update: { preco?: number };
+        Relationships: [];
+      };
+      avaliacoes: {
+        Row: { id: string; user_id: string; loja_id: string; venda_id: string | null; cliente_id: string | null; nota: number | null; comentario: string | null; criado_em: string; respondida_em: string | null };
+        Insert: { loja_id: string; venda_id?: string | null; cliente_id?: string | null };
+        Update: never;
+        Relationships: [{ foreignKeyName: 'avaliacoes_cliente_id_fkey'; columns: ['cliente_id']; isOneToOne: false; referencedRelation: 'clientes'; referencedColumns: ['id'] }];
+      };
       extrato: {
         Row: { id: string; user_id: string; fitid: string; data: string; valor: number; descricao: string | null; conta_id: string | null; ignorado: boolean; criado_em: string };
         Insert: { fitid: string; data: string; valor: number; descricao?: string | null; conta_id?: string | null; ignorado?: boolean };
@@ -538,7 +565,8 @@ export type Database = {
           ultimo_pagamento: string | null;
           convenio: boolean | null;
           ultima_venda: string | null;
-        };
+          tabela_id: string | null;
+          };
         Relationships: [];
       };
       vw_custos: {
@@ -581,6 +609,13 @@ export type Database = {
         Args: { p_loja_id: string; p_produto_id: string; p_quantidade: number; p_fornecedor_id: string; p_motivo?: string; p_credito?: boolean };
         Returns: undefined;
       };
+      salvar_conta_fixa: {
+        Args: { p_id: string | null; p_loja_id: string; p_tipo: string; p_descricao: string; p_categoria: string; p_valor: number; p_dia: number; p_fornecedor_id?: string | null; p_ativo?: boolean };
+        Returns: string;
+      };
+      gerar_contas_fixas: { Args: Record<string, never>; Returns: number };
+      avaliacao_publica: { Args: { p_id: string }; Returns: Json };
+      avaliar: { Args: { p_id: string; p_nota: number; p_comentario?: string }; Returns: undefined };
       vitrine: { Args: { p_loja_id: string }; Returns: Json };
       reajustar_precos: { Args: { p_produtos: string[]; p_modo: string; p_valor: number; p_final99?: boolean }; Returns: number };
       relatorio: { Args: { p_tipo: string; p_loja_id?: string; p_inicio?: string; p_fim?: string }; Returns: Json };

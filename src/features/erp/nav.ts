@@ -1,4 +1,4 @@
-import { Archive, Barcode, Calculator, ChartColumn, ListChecks, Settings, Factory, FileUp, Landmark, House, LayoutDashboard, Package, Receipt, ScanBarcode, ShoppingBasket, ShoppingCart, Store, Tag, Truck, UsersRound, Wallet } from 'lucide-react';
+import { Archive, BadgePercent, Barcode, Calculator, ChartColumn, ListChecks, Settings, Factory, FileUp, Landmark, House, LayoutDashboard, Package, Receipt, ScanBarcode, ShoppingBasket, ShoppingCart, Store, Tag, Truck, UsersRound, Wallet } from 'lucide-react';
 
 // A barra de baixo do celular tem 4 destes (escolhidos em Ajustes); o resto fica em "Mais".
 export const nav = [
@@ -14,6 +14,7 @@ export const nav = [
   { to: '/extrato', label: 'Extrato do banco', icon: Landmark, descricao: 'Importar o .ofx e conferir com as contas' },
   { to: '/precos', label: 'Preços', icon: Calculator, descricao: 'Reajuste em massa e calculadora de preço' },
   { to: '/etiquetas', label: 'Etiquetas de gôndola', icon: Barcode, descricao: 'Imprimir preço com código de barras' },
+  { to: '/atacado', label: 'Preço de atacado', icon: BadgePercent, descricao: 'Tabelas especiais para lanchonetes e revendedores' },
   { to: '/promocoes', label: 'Promoções', icon: Tag, descricao: 'Preço promocional, atacado e leve X pague Y' },
   { to: '/compras', label: 'Compras', icon: Truck, descricao: 'Entrada de mercadoria e validade' },
   { to: '/sugestao', label: 'O que comprar', icon: ShoppingCart, descricao: 'Sugestão de compra e pedido pelo WhatsApp' },

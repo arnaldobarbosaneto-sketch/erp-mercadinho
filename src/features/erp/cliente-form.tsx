@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { tabelasPrecoQuery } from './queries';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
@@ -25,6 +26,8 @@ export function ClienteForm({
   const [observacao, setObservacao] = useState(cliente?.observacao ?? '');
   const [ativo, setAtivo] = useState(cliente?.ativo ?? true);
   const [convenio, setConvenio] = useState(cliente?.convenio ?? false);
+  const [tabelaId, setTabelaId] = useState(cliente?.tabela_id ?? '');
+  const tabelas = useQuery(tabelasPrecoQuery());
   const [busy, setBusy] = useState(false);
 
   async function salvar(e: React.FormEvent) {
@@ -43,6 +46,7 @@ export function ClienteForm({
           observacao: observacao.trim() || null,
           ativo,
           convenio,
+          tabela_id: tabelaId || null,
         },
       }),
     );
@@ -69,6 +73,18 @@ export function ClienteForm({
           <Field label="Observação">
             <Textarea value={observacao} onChange={(e) => setObservacao(e.target.value)} />
           </Field>
+          {(tabelas.data?.tabelas.length ?? 0) > 0 && (
+            <Field label="Preço de atacado">
+              <select value={tabelaId} onChange={(e) => setTabelaId(e.target.value)}>
+                <option value="">Preço normal</option>
+                {tabelas.data!.tabelas.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.nome}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
           <label className="flex items-center justify-between gap-3 text-sm font-medium">
             Convênio: empresa que paga as compras dos funcionários
             <Switch checked={convenio} onCheckedChange={setConvenio} />

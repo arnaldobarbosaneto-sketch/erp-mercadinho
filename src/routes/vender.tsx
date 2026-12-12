@@ -8,7 +8,7 @@ import QRCode from 'qrcode';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { cadastrosClienteQuery, caixaQuery, clientesQuery, embalagensQuery, produtosQuery, promocoesQuery } from '@/features/erp/queries';
+import { cadastrosClienteQuery, caixaQuery, clientesQuery, embalagensQuery, produtosQuery, promocoesQuery, tabelasPrecoQuery } from '@/features/erp/queries';
 import { pesar } from '@/features/erp/balanca-serial';
 import { baudBalanca, visaoPdv } from '@/features/erp/preferencias';
 import { GradeProdutos } from '@/features/erp/grade-produtos';
@@ -18,7 +18,7 @@ import { clienteDaVendaKey } from '@/features/erp/cliente-extras';
 import { operar, type PagamentoVenda } from '@/features/erp/api';
 import { cartKey, centavos, dataHora, dinheiro, itensRPC, lerCarrinho, numero, quantidade } from '@/features/erp/format';
 import { formas, type CartItem, type Forma, type Produto, type Promocao } from '@/features/erp/model';
-import { descricaoPromocao, precoItem, quantidadePelaEtiqueta, totalCarrinho } from '@/features/erp/promocao';
+import { comTabela, descricaoPromocao, precoItem, quantidadePelaEtiqueta, totalCarrinho } from '@/features/erp/promocao';
 import { lerEtiqueta, semZeros } from '@/features/erp/balanca';
 import { SugestoesCatalogo } from '@/features/erp/sugestoes-catalogo';
 import { lerValor, rodar } from '@/features/erp/acoes';
@@ -391,6 +391,7 @@ function Pdv({
         onClose={() => setFinalizando(false)}
         itens={itens}
         subtotal={total}
+        promocoes={promocoes}
         troca={troca}
         clienteInicial={clienteInicial}
         onConcluida={(v) => {
@@ -410,7 +411,8 @@ function Finalizar({
   open,
   onClose,
   itens,
-  subtotal,
+  subtotal: subtotalNormal,
+  promocoes,
   troca,
   clienteInicial,
   onConcluida,
@@ -419,6 +421,7 @@ function Finalizar({
   onClose: () => void;
   itens: CartItem[];
   subtotal: number;
+  promocoes: Promocao[];
   troca: Troca | null;
   clienteInicial: string | null;
   onConcluida: (v: { id: string; total: number; troco: number }) => void;
@@ -440,6 +443,15 @@ function Finalizar({
   const [novoCliente, setNovoCliente] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  const cliente = clientes.data?.find((c) => c.cliente_id === clienteId);
+  // cliente com tabela de atacado: mesmos preços que o banco vai cobrar
+  const tabelas = useQuery({ ...tabelasPrecoQuery(), enabled: open && !!cliente?.tabela_id });
+  const tabela = tabelas.data?.tabelas.find((t) => t.id === cliente?.tabela_id) ?? null;
+  const regra = tabela
+    ? { desconto: Number(tabela.desconto), precos: new Map(tabelas.data!.itens.filter((i) => i.tabela_id === tabela.id).map((i) => [i.produto_id, Number(i.preco)])) }
+    : null;
+  const subtotal = regra ? totalCarrinho(itens.map((i) => ({ ...i, produto: comTabela(i.produto, regra) })), promocoes) : subtotalNormal;
+
   const desconto = descontoTxt.trim() ? numero(descontoTxt) : 0;
   const total = centavos(subtotal - (Number.isFinite(desconto) ? desconto : 0));
   const digitado = (p: Parte) => (Number.isFinite(numero(p.valor)) ? numero(p.valor) : 0);
@@ -452,7 +464,6 @@ function Finalizar({
   const troco = recebido !== null && Number.isFinite(recebido) ? centavos(recebido - emDinheiro) : 0;
   const temFiado = partes.some((p) => p.forma === 'fiado');
   const iPix = partes.findIndex((p) => p.forma === 'pix');
-  const cliente = clientes.data?.find((c) => c.cliente_id === clienteId);
   const listaClientes = (clientes.data ?? [])
     .filter((c) => c.ativo && (c.nome ?? '').toLowerCase().includes(buscaCliente.trim().toLowerCase()))
     .slice(0, 8);
@@ -515,6 +526,7 @@ function Finalizar({
           <SheetTitle>Finalizar venda</SheetTitle>
           <SheetDescription>
             Total: {dinheiro(total)}
+            {tabela && subtotal < subtotalNormal && ` · preço de atacado (${tabela.nome}): −${dinheiro(centavos(subtotalNormal - subtotal))}`}
             {troca && ` · troca −${dinheiro(credito)} · a pagar ${dinheiro(Math.max(centavos(total - credito), 0))}`}
           </SheetDescription>
         </SheetHeader>

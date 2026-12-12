@@ -242,6 +242,69 @@ export async function removerChecklist({ data: id }: { data: string }) {
   return comoEscrita(await supabase.from('checklist_itens').update({ ativo: false }).eq('id', id).select().single());
 }
 
+// ---- contas fixas
+export function getContasFixas() {
+  return todas((de, ate) => supabase.from('contas_fixas').select('*').order('dia').order('descricao').range(de, ate));
+}
+export type ContaFixaForm = { id: string | null; lojaId: string; tipo: 'pagar' | 'receber'; descricao: string; categoria: string; valor: number; dia: number; ativo: boolean };
+export async function salvarContaFixa({ data: f }: { data: ContaFixaForm }) {
+  return comoEscrita(
+    await supabase.rpc('salvar_conta_fixa', {
+      p_id: f.id, p_loja_id: f.lojaId, p_tipo: f.tipo, p_descricao: f.descricao, p_categoria: f.categoria, p_valor: f.valor, p_dia: f.dia, p_ativo: f.ativo,
+    }),
+  );
+}
+export async function excluirContaFixa({ data: id }: { data: string }) {
+  return comoEscrita(await supabase.from('contas_fixas').delete().eq('id', id).select().single());
+}
+export async function gerarContasFixas() {
+  const r = await supabase.rpc('gerar_contas_fixas');
+  return r.error ? 0 : (r.data ?? 0);
+}
+
+// ---- preço de atacado
+export async function getTabelasPreco() {
+  const [tabelas, itens] = await Promise.all([
+    supabase.from('tabelas_preco').select('*').order('nome').then(ou),
+    todas((de, ate) => supabase.from('tabela_preco_itens').select('*').order('tabela_id').order('produto_id').range(de, ate)),
+  ]);
+  return { tabelas, itens };
+}
+export async function salvarTabelaPreco({ data }: { data: { id?: string; nome: string; desconto: number } }) {
+  const { id, ...campos } = data;
+  return comoEscrita(
+    id ? await supabase.from('tabelas_preco').update(campos).eq('id', id).select().single() : await supabase.from('tabelas_preco').insert(campos).select().single(),
+  );
+}
+export async function excluirTabelaPreco({ data: id }: { data: string }) {
+  return comoEscrita(await supabase.from('tabelas_preco').delete().eq('id', id).select().single());
+}
+export async function salvarPrecoTabela({ data }: { data: { tabela_id: string; produto_id: string; preco: number | null } }) {
+  if (data.preco === null)
+    return comoEscrita(await supabase.from('tabela_preco_itens').delete().eq('tabela_id', data.tabela_id).eq('produto_id', data.produto_id).select().single());
+  return comoEscrita(await supabase.from('tabela_preco_itens').upsert({ tabela_id: data.tabela_id, produto_id: data.produto_id, preco: data.preco }).select().single());
+}
+
+export async function definirTabelaCliente({ data }: { data: { clienteId: string; tabelaId: string | null } }) {
+  return comoEscrita(await supabase.from('clientes').update({ tabela_id: data.tabelaId }).eq('id', data.clienteId).select().single());
+}
+
+// ---- avaliações
+export async function pedirAvaliacao({ data }: { data: { lojaId: string; vendaId: string | null; clienteId: string | null } }) {
+  return comoEscrita(await supabase.from('avaliacoes').insert({ loja_id: data.lojaId, venda_id: data.vendaId, cliente_id: data.clienteId }).select('id').single());
+}
+export async function getAvaliacoes({ data: desde }: { data: string }) {
+  return ou(
+    await supabase.from('avaliacoes').select('nota, comentario, respondida_em, clientes(nome)').not('nota', 'is', null).gte('respondida_em', desde).order('respondida_em', { ascending: false }),
+  );
+}
+export async function getAvaliacaoPublica(id: string) {
+  return ou(await supabase.rpc('avaliacao_publica', { p_id: id })) as unknown as { loja: string; respondida: boolean; vencida: boolean } | null;
+}
+export async function avaliar({ data }: { data: { id: string; nota: number; comentario: string } }) {
+  return comoEscrita(await supabase.rpc('avaliar', { p_id: data.id, p_nota: data.nota, p_comentario: data.comentario }));
+}
+
 export function getEmbalagens() {
   return todas((de, ate) => supabase.from('embalagens').select('*').order('codigo_barras').range(de, ate));
 }
@@ -347,7 +410,7 @@ export async function saveProduto({ data }: { data: ProdutoForm }) {
   return comoEscrita(r);
 }
 
-type ClienteForm = Pick<Cliente, 'nome' | 'telefone' | 'limite_fiado' | 'observacao' | 'ativo' | 'convenio'> & { id?: string };
+type ClienteForm = Pick<Cliente, 'nome' | 'telefone' | 'limite_fiado' | 'observacao' | 'ativo' | 'convenio'> & { id?: string; tabela_id?: string | null };
 
 export async function saveCliente({ data }: { data: ClienteForm }) {
   const { id, ...campos } = data;

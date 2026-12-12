@@ -1,4 +1,8 @@
 import { Outlet, Link, useLocation, useNavigate } from '@tanstack/react-router';
+import { useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { gerarContasFixas } from './api';
 import { TravaPin } from './preferencias';
 import { ChevronRight, LogOut, Menu, Store } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -41,6 +45,15 @@ function SeletorLoja({ className = '' }: { className?: string }) {
 }
 
 function Layout() {
+  const qc = useQueryClient();
+  // lança as contas fixas do mês (o banco não duplica, então pode rodar em todo aparelho)
+  useEffect(() => {
+    void gerarContasFixas().then(async (n) => {
+      if (n <= 0) return;
+      toast.info(`${n} conta(s) fixa(s) do mês lançada(s) no Financeiro`);
+      await qc.invalidateQueries({ queryKey: ['erp'] });
+    });
+  }, [qc]);
   const path = useLocation({ select: (s) => s.pathname });
   const navigate = useNavigate();
   const ativo = (to: string) => path === to || path.startsWith(`${to}/`);

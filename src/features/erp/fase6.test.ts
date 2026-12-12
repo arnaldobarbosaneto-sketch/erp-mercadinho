@@ -76,3 +76,19 @@ describe('caixa', () => {
     expect(entradasPorForma({ por_forma: { dinheiro: 10 } })).toEqual({ dinheiro: 10 });
   });
 });
+
+import { comTabela, totalCarrinho } from './promocao';
+describe('preço de atacado', () => {
+  const arroz = { id: 'a', preco_venda: 6.49, unidade: 'UN' } as const;
+  const sabao = { id: 's', preco_venda: 2.35, unidade: 'UN' } as const;
+  const tabela = { desconto: 10, precos: new Map([['a', 5.5]]) };
+  it('preço próprio, desconto geral e sem tabela', () => {
+    expect(comTabela(arroz, tabela).preco_venda).toBe(5.5);
+    expect(comTabela(sabao, tabela).preco_venda).toBe(2.12); // 2,115 arredonda para cima, como o banco
+    expect(comTabela(sabao, null)).toBe(sabao);
+  });
+  it('promoção mais barata ainda ganha', () => {
+    const promo = { id: 'p', produto_id: 'a', tipo: 'preco', preco: 4.99, a_partir_de: 1, leve: null, pague: null, inicio: '2000-01-01', fim: null, ativo: true };
+    expect(totalCarrinho([{ produto: comTabela(arroz, tabela), quantidade: 2 }] as never, [promo] as never)).toBe(9.98);
+  });
+});

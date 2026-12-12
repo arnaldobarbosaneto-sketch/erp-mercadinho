@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Camera, Plus } from 'lucide-react';
+import { ContasFixas } from '@/features/erp/contas-fixas';
 import { lerBoleto } from '@/features/erp/boleto';
 import { Scanner } from '@/features/erp/scanner';
 import { Button } from '@/components/ui/button';
@@ -40,7 +41,7 @@ type ContaComNomes = Conta & { fornecedores: { nome: string } | null; lojas: { n
 function Financeiro() {
   const { loja, ativas } = useLoja();
   const [todas, setTodas] = useState(false);
-  const [aba, setAba] = useState<'contas' | 'fluxo' | 'resultado'>('contas');
+  const [aba, setAba] = useState<'contas' | 'fixas' | 'fluxo' | 'resultado'>('contas');
   const lojaId = todas ? null : loja.id;
 
   return (
@@ -56,20 +57,22 @@ function Financeiro() {
           </Button>
         </div>
       )}
-      <div className="mb-5 flex gap-2 border-b pb-3">
+      <div className="mb-5 flex gap-2 overflow-x-auto border-b pb-3">
         {(
           [
             ['contas', 'Contas'],
+            ['fixas', 'Contas fixas'],
             ['fluxo', 'Fluxo de caixa'],
             ['resultado', 'Resultado'],
           ] as const
         ).map(([id, label]) => (
-          <Button key={id} variant={aba === id ? 'default' : 'ghost'} onClick={() => setAba(id)}>
+          <Button key={id} className="shrink-0" variant={aba === id ? 'default' : 'ghost'} onClick={() => setAba(id)}>
             {label}
           </Button>
         ))}
       </div>
       {aba === 'contas' && <Contas lojaId={lojaId} />}
+      {aba === 'fixas' && <ContasFixas />}
       {aba === 'fluxo' && <FluxoCaixa lojaId={lojaId} />}
       {aba === 'resultado' && <Resultado lojaId={lojaId} />}
     </>
