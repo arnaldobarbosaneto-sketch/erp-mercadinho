@@ -4,7 +4,7 @@ import { BarcodeFormat, DecodeHintType } from '@zxing/library';
 import { Modal } from './shared';
 
 const hints = new Map([
-  [DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.CODE_128]],
+  [DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.CODE_128, BarcodeFormat.ITF]],
 ]);
 
 export function Scanner({

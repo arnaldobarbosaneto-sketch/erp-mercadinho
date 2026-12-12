@@ -193,9 +193,9 @@ export type Database = {
         ];
       };
       lojas: {
-        Row: { id: string; user_id: string; nome: string; ativo: boolean; criado_em: string; balanca_digitos: number; balanca_valor: string; pix_chave: string | null; pix_nome: string | null; pix_cidade: string | null };
-        Insert: { id?: string; nome: string; ativo?: boolean; balanca_digitos?: number; balanca_valor?: string; pix_chave?: string | null; pix_nome?: string | null; pix_cidade?: string | null };
-        Update: { nome?: string; ativo?: boolean; balanca_digitos?: number; balanca_valor?: string; pix_chave?: string | null; pix_nome?: string | null; pix_cidade?: string | null };
+        Row: { id: string; user_id: string; nome: string; ativo: boolean; criado_em: string; balanca_digitos: number; balanca_valor: string; pix_chave: string | null; pix_nome: string | null; pix_cidade: string | null; taxa_debito: number; taxa_credito: number; taxa_pix: number };
+        Insert: { id?: string; nome: string; ativo?: boolean; balanca_digitos?: number; balanca_valor?: string; pix_chave?: string | null; pix_nome?: string | null; pix_cidade?: string | null; taxa_debito?: number; taxa_credito?: number; taxa_pix?: number };
+        Update: { nome?: string; ativo?: boolean; balanca_digitos?: number; balanca_valor?: string; pix_chave?: string | null; pix_nome?: string | null; pix_cidade?: string | null; taxa_debito?: number; taxa_credito?: number; taxa_pix?: number };
         Relationships: [];
       };
       estoques: {
@@ -479,6 +479,12 @@ export type Database = {
           { foreignKeyName: 'avisos_produto_id_fkey'; columns: ['produto_id']; isOneToOne: false; referencedRelation: 'produtos'; referencedColumns: ['id'] },
         ];
       };
+      extrato: {
+        Row: { id: string; user_id: string; fitid: string; data: string; valor: number; descricao: string | null; conta_id: string | null; ignorado: boolean; criado_em: string };
+        Insert: { fitid: string; data: string; valor: number; descricao?: string | null; conta_id?: string | null; ignorado?: boolean };
+        Update: { conta_id?: string | null; ignorado?: boolean };
+        Relationships: [];
+      };
       embalagens: {
         Row: { user_id: string; codigo_barras: string; produto_id: string; fator: number; descricao: string | null };
         Insert: { codigo_barras: string; produto_id: string; fator: number; descricao?: string | null };
@@ -563,6 +569,7 @@ export type Database = {
         Args: { p_loja_id: string; p_produto_id: string; p_quantidade: number; p_fornecedor_id: string; p_motivo?: string; p_credito?: boolean };
         Returns: undefined;
       };
+      relatorio: { Args: { p_tipo: string; p_loja_id?: string; p_inicio?: string; p_fim?: string }; Returns: Json };
       sugestao_compra: { Args: { p_loja_id: string; p_dias?: number }; Returns: Json };
       ficha_cliente: { Args: { p_cliente_id: string }; Returns: Json };
       importar_produtos: { Args: { p_loja_id: string; p_linhas: Json }; Returns: Json };

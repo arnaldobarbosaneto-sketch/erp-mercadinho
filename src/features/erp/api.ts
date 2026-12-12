@@ -147,6 +147,57 @@ export async function getKit({ data: id }: { data: string }) {
   return ou(await supabase.from('kit_itens').select('*, produtos(nome, unidade)').eq('kit_id', id));
 }
 
+export async function getRelatorio<T>({ data }: { data: { tipo: string; lojaId: string | null; inicio?: string; fim?: string } }) {
+  return ou(
+    await supabase.rpc('relatorio', {
+      p_tipo: data.tipo,
+      ...(data.lojaId ? { p_loja_id: data.lojaId } : {}),
+      ...(data.inicio ? { p_inicio: data.inicio } : {}),
+      ...(data.fim ? { p_fim: data.fim } : {}),
+    }),
+  ) as unknown as T;
+}
+export function getExtrato() {
+  return todas((de, ate) => supabase.from('extrato').select('*').order('data', { ascending: false }).range(de, ate));
+}
+// importar de novo o mesmo arquivo não duplica (fitid único)
+export async function importarExtrato({ data }: { data: { fitid: string; data: string; valor: number; descricao: string }[] }) {
+  return comoEscrita(await supabase.from('extrato').upsert(data, { onConflict: 'user_id,fitid', ignoreDuplicates: true }).select());
+}
+export async function marcarExtrato({ data }: { data: { id: string; conta_id?: string | null; ignorado?: boolean } }) {
+  const { id, ...campos } = data;
+  return comoEscrita(await supabase.from('extrato').update(campos).eq('id', id).select().single());
+}
+export async function lancarDoExtrato({ data }: { data: { id: string; lojaId: string; descricao: string; categoria: string; valor: number; dia: string; tipo: 'pagar' | 'receber' } }) {
+  const r = await supabase.rpc('lancar_contas', {
+    p_loja_id: data.lojaId,
+    p_tipo: data.tipo,
+    p_descricao: data.descricao,
+    p_valor_total: data.valor,
+    p_vencimento: data.dia,
+    p_parcelas: 1,
+    p_categoria: data.categoria,
+    p_pago: true,
+    p_forma: 'transferencia',
+  });
+  if (r.error) return { data: null, error: r.error.message };
+  return marcarExtrato({ data: { id: data.id, conta_id: (r.data as string[])[0] } });
+}
+// tudo o que é seu, tabela por tabela (para backup ou para o contador)
+export const tabelasBackup = [
+  'lojas', 'produtos', 'estoques', 'estoque_movimentos', 'embalagens', 'kit_itens', 'promocoes', 'clientes', 'autorizados', 'rancho_itens',
+  'avisos', 'fiado_lancamentos', 'vendas', 'venda_itens', 'venda_pagamentos', 'devolucoes', 'devolucao_itens', 'caixas', 'caixa_movimentos',
+  'fornecedores', 'entradas', 'entrada_itens', 'contas', 'extrato',
+] as const;
+// shortcut: páginas de 1000 sem ORDER BY; o Postgres devolve na mesma ordem se nada mudar durante o backup. Ordenar por chave se der diferença.
+export function getTabela(nome: (typeof tabelasBackup)[number], filtro?: { coluna: string; de: string; ate: string }) {
+  return todas((de, ate) => {
+    let q = supabase.from(nome).select('*');
+    if (filtro) q = q.gte(filtro.coluna, filtro.de).lte(filtro.coluna, filtro.ate);
+    return q.range(de, ate);
+  }) as Promise<Record<string, unknown>[]>;
+}
+
 export function getEmbalagens() {
   return todas((de, ate) => supabase.from('embalagens').select('*').order('codigo_barras').range(de, ate));
 }
@@ -331,7 +382,7 @@ export async function importar({ data }: { data: { tipo: 'produtos' | 'clientes'
   return comoEscrita(await supabase.rpc(fn, { p_loja_id: data.lojaId, p_linhas: data.linhas }));
 }
 
-type LojaForm = { id?: string; nome: string; ativo: boolean; balanca_digitos?: number; balanca_valor?: string; pix_chave?: string | null; pix_nome?: string | null; pix_cidade?: string | null };
+type LojaForm = { id?: string; nome: string; ativo: boolean; balanca_digitos?: number; balanca_valor?: string; pix_chave?: string | null; pix_nome?: string | null; pix_cidade?: string | null; taxa_debito?: number; taxa_credito?: number; taxa_pix?: number };
 export async function saveLoja({ data }: { data: LojaForm }) {
   const { id, ...campos } = data;
   const r = id
@@ -395,6 +446,7 @@ export type Operacao =
       fornecedorId: string | null;
       pago: boolean;
       forma: string | null;
+      observacao?: string | null;
     }
   | { action: 'pagar'; contaId: string; forma: string; valor: number; data: string; doCaixa: boolean }
   | { action: 'estornar'; contaId: string }
@@ -499,6 +551,7 @@ export async function operar({ data: op }: { data: Operacao }): Promise<{ data: 
           ...(op.fornecedorId ? { p_fornecedor_id: op.fornecedorId } : {}),
           p_pago: op.pago,
           ...(op.forma ? { p_forma: op.forma } : {}),
+          ...(op.observacao ? { p_observacao: op.observacao } : {}),
         }),
       );
     case 'pagar':

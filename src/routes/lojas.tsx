@@ -9,7 +9,8 @@ import { Switch } from '@/components/ui/switch';
 import { saveLoja } from '@/features/erp/api';
 import { rodar } from '@/features/erp/acoes';
 import { lerEtiqueta } from '@/features/erp/balanca';
-import { dinheiro, quantidade } from '@/features/erp/format';
+import { dinheiro, numero, quantidade } from '@/features/erp/format';
+import { texto } from '@/features/erp/produto-form';
 import { useLoja } from '@/features/erp/loja';
 import type { Loja } from '@/features/erp/model';
 import { Field, Modal, PageHeading, Submit } from '@/features/erp/shared';
@@ -67,6 +68,11 @@ function LojaForm({ loja, onSalvo }: { loja?: Loja; onSalvo: () => void }) {
   const [pixChave, setPixChave] = useState(loja?.pix_chave ?? '');
   const [pixNome, setPixNome] = useState(loja?.pix_nome ?? '');
   const [pixCidade, setPixCidade] = useState(loja?.pix_cidade ?? '');
+  const [taxas, setTaxas] = useState({
+    debito: texto(loja?.taxa_debito),
+    credito: texto(loja?.taxa_credito),
+    pix: texto(loja?.taxa_pix),
+  });
   const [busy, setBusy] = useState(false);
   const lida = teste.trim() ? lerEtiqueta(teste, { balanca_digitos: digitos, balanca_valor: valor }) : null;
 
@@ -74,8 +80,18 @@ function LojaForm({ loja, onSalvo }: { loja?: Loja; onSalvo: () => void }) {
     e.preventDefault();
     if (busy) return;
     if (loja && !ativo && ativas.length === 1 && ativas[0].id === loja.id) return void toast.error('Precisa haver ao menos uma loja ativa');
+    const t = { debito: numero(taxas.debito || '0'), credito: numero(taxas.credito || '0'), pix: numero(taxas.pix || '0') };
+    if (Object.values(t).some((x) => !Number.isFinite(x) || x < 0 || x > 30)) return void toast.error('Taxa da maquininha entre 0 e 30%');
     setBusy(true);
-    const r = await rodar(() => saveLoja({ data: { id: loja?.id, nome: nome.trim(), ativo, balanca_digitos: digitos, balanca_valor: valor, pix_chave: pixChave.trim() || null, pix_nome: pixNome.trim() || null, pix_cidade: pixCidade.trim() || null } }));
+    const r = await rodar(() =>
+      saveLoja({
+        data: {
+          id: loja?.id, nome: nome.trim(), ativo, balanca_digitos: digitos, balanca_valor: valor,
+          pix_chave: pixChave.trim() || null, pix_nome: pixNome.trim() || null, pix_cidade: pixCidade.trim() || null,
+          taxa_debito: t.debito, taxa_credito: t.credito, taxa_pix: t.pix,
+        },
+      }),
+    );
     setBusy(false);
     if (r.ok) {
       await qc.invalidateQueries({ queryKey: ['erp'] });
@@ -125,6 +141,17 @@ function LojaForm({ loja, onSalvo }: { loja?: Loja; onSalvo: () => void }) {
               : 'Não é uma etiqueta de balança válida (precisa ter 13 números, começar com 2 e o último dígito conferir).'}
           </p>
         )}
+      </fieldset>
+      <fieldset className="grid gap-3 rounded-lg border p-3">
+        <legend className="px-1 text-sm font-medium">Taxas da maquininha (%)</legend>
+        <p className="text-xs text-muted-foreground">Entram no resultado do mês e no ponto de equilíbrio. Use a taxa média do seu plano.</p>
+        <div className="grid grid-cols-3 gap-3">
+          {(['debito', 'credito', 'pix'] as const).map((f) => (
+            <Field key={f} label={f === 'debito' ? 'Débito' : f === 'credito' ? 'Crédito' : 'Pix'}>
+              <Input inputMode="decimal" value={taxas[f]} onChange={(e) => setTaxas((x) => ({ ...x, [f]: e.target.value }))} placeholder="0" />
+            </Field>
+          ))}
+        </div>
       </fieldset>
       <fieldset className="grid gap-3 rounded-lg border p-3">
         <legend className="px-1 text-sm font-medium">Pix da loja</legend>

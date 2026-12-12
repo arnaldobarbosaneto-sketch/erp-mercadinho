@@ -2,7 +2,9 @@ import { createRoute } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Plus } from 'lucide-react';
+import { Camera, Plus } from 'lucide-react';
+import { lerBoleto } from '@/features/erp/boleto';
+import { Scanner } from '@/features/erp/scanner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -172,6 +174,8 @@ function ContaForm({ tipo, onFeito }: { tipo: 'pagar' | 'receber'; onFeito: () =
   const [pago, setPago] = useState(false);
   const [forma, setForma] = useState<FormaConta>('pix');
   const [busy, setBusy] = useState(false);
+  const [lendo, setLendo] = useState(false);
+  const [codigoBoleto, setCodigoBoleto] = useState('');
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
@@ -194,6 +198,7 @@ function ContaForm({ tipo, onFeito }: { tipo: 'pagar' | 'receber'; onFeito: () =
           vencimento,
           parcelas: pago ? 1 : n,
           intervaloDias: dias,
+          observacao: codigoBoleto ? `Código do boleto: ${codigoBoleto}` : null,
           categoria,
           fornecedorId: fornecedorId || null,
           pago,
@@ -208,8 +213,34 @@ function ContaForm({ tipo, onFeito }: { tipo: 'pagar' | 'receber'; onFeito: () =
     onFeito();
   }
 
+  function usarBoleto(codigo: string) {
+    try {
+      const b = lerBoleto(codigo);
+      setValor(String(b.valor).replace('.', ','));
+      if (b.vencimento) setVencimento(b.vencimento);
+      if (!descricao.trim()) setDescricao(b.tipo === 'convenio' ? 'Conta de consumo' : 'Boleto');
+      setCodigoBoleto(b.codigo);
+      toast.success(`Boleto lido: ${dinheiro(b.valor)}${b.vencimento ? `, vence ${dataBR(b.vencimento)}` : ' (confira o vencimento)'}`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Boleto ilegível');
+    }
+  }
+
   return (
     <form className="grid gap-4" onSubmit={salvar}>
+      {tipo === 'pagar' && (
+        <div className="flex gap-2">
+          <Input
+            inputMode="numeric"
+            aria-label="Linha digitável do boleto"
+            placeholder="Cole a linha digitável do boleto"
+            onChange={(e) => e.target.value.replace(/\D/g, '').length >= 44 && usarBoleto(e.target.value)}
+          />
+          <Button type="button" variant="outline" size="icon" className="size-11 shrink-0" aria-label="Ler boleto pela câmera" onClick={() => setLendo(true)}>
+            <Camera />
+          </Button>
+        </div>
+      )}
       <Field label="Descrição *">
         <Input required autoFocus value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder={tipo === 'pagar' ? 'Ex.: Conta de luz' : 'Ex.: Aluguel da sala'} />
       </Field>
@@ -270,6 +301,7 @@ function ContaForm({ tipo, onFeito }: { tipo: 'pagar' | 'receber'; onFeito: () =
         </div>
       )}
       <Submit busy={busy}>Lançar</Submit>
+      <Scanner open={lendo} onClose={() => setLendo(false)} onRead={(c) => (setLendo(false), usarBoleto(c))} />
     </form>
   );
 }
@@ -552,6 +584,8 @@ function Resultado({ lojaId }: { lojaId: string | null }) {
           {linha('Receita líquida', data.receita_liquida, 'total')}
           {linha('Custo das mercadorias vendidas', data.cmv, 'menos')}
           {linha('Lucro bruto', data.lucro_bruto, 'total')}
+          {data.taxas > 0 && linha('Taxas da maquininha', data.taxas, 'menos')}
+          {data.perdas > 0 && linha('Perdas (vencido, quebrado)', data.perdas, 'menos')}
           {data.despesas_por_categoria.map((d) => (
             <div key={d.categoria}>{linha(d.categoria, d.total, 'menos')}</div>
           ))}
@@ -564,6 +598,15 @@ function Resultado({ lojaId }: { lojaId: string | null }) {
             <p className="mt-2 text-sm text-muted-foreground">
               Margem: {((data.resultado / data.receita_liquida) * 100).toFixed(1).replace('.', ',')}% do que foi vendido
             </p>
+          )}
+          {data.retiradas > 0 && (
+            <>
+              {linha('Retiradas do dono', data.retiradas, 'menos')}
+              <div className={`flex justify-between border-t pt-2 font-semibold ${data.sobra < 0 ? 'text-destructive' : ''}`}>
+                <span>Sobrou na empresa</span>
+                <span>{dinheiro(data.sobra)}</span>
+              </div>
+            </>
           )}
           <p className="mt-4 text-xs text-muted-foreground">
             Despesas contam pelo mês do vencimento. Compras de mercadoria não entram aqui: já estão no custo das vendas.

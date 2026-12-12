@@ -33,6 +33,10 @@ export type Dre = {
   despesas_por_categoria: { categoria: string; total: number }[];
   outras_receitas: number;
   resultado: number;
+  taxas: number;
+  perdas: number;
+  retiradas: number;
+  sobra: number;
 };
 export const formasConta = [
   { value: 'dinheiro', label: 'Dinheiro' },
@@ -43,7 +47,7 @@ export const formasConta = [
   { value: 'credito', label: 'Crédito' },
 ] as const;
 export type FormaConta = (typeof formasConta)[number]['value'];
-export const categoriasPagar = ['Mercadoria', 'Aluguel', 'Energia', 'Água', 'Internet e telefone', 'Salários', 'Impostos', 'Manutenção', 'Embalagens', 'Outras'];
+export const categoriasPagar = ['Mercadoria', 'Aluguel', 'Energia', 'Água', 'Internet e telefone', 'Salários', 'Impostos', 'Manutenção', 'Embalagens', 'Retirada do dono', 'Outras'];
 export const categoriasReceber = ['Outras receitas', 'Aluguel recebido', 'Serviços'];
 export type CartItem = { produto: Produto; quantidade: number };
 export type Ficha = {
