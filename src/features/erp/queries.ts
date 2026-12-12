@@ -15,6 +15,8 @@ import {
   getMovimentos,
   getPainel,
   getProdutos,
+  getPromocoes,
+  getVendas,
 } from './api';
 
 export const lojasQuery = () => queryOptions({ queryKey: ['erp', 'lojas'], queryFn: getLojas, staleTime: Infinity });
@@ -35,5 +37,8 @@ export const entradaQuery = (id: string) => queryOptions({ queryKey: ['erp', 'en
 export const contasQuery = (lojaId: string | null) => queryOptions({ queryKey: ['erp', 'contas', lojaId], queryFn: () => getContas({ data: lojaId }) });
 export const fluxoQuery = (inicio: string, fim: string, lojaId: string | null) =>
   queryOptions({ queryKey: ['erp', 'fluxo', inicio, fim, lojaId], queryFn: () => getFluxo({ data: { inicio, fim, lojaId } }) });
+export const promocoesQuery = () => queryOptions({ queryKey: ['erp', 'promocoes'], queryFn: () => getPromocoes() });
+export const vendasQuery = (lojaId: string, dia: string) =>
+  queryOptions({ queryKey: ['erp', 'vendas', lojaId, dia], queryFn: () => getVendas({ data: { lojaId, dia } }) });
 export const dreQuery = (inicio: string, fim: string, lojaId: string | null) =>
   queryOptions({ queryKey: ['erp', 'dre', inicio, fim, lojaId], queryFn: () => getDre({ data: { inicio, fim, lojaId } }) });

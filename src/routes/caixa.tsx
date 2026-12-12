@@ -178,6 +178,7 @@ function CaixaAberto({ resumo, vendas }: { resumo: Resumo; vendas: Venda[] }) {
           {linha('Suprimentos', resumo.suprimentos)}
           {linha('Sangrias', resumo.sangrias)}
           {linha('Fiado recebido', resumo.fiado_recebido)}
+          {resumo.devolucoes > 0 && linha('Devoluções em dinheiro (saíram)', resumo.devolucoes)}
           {linha('Dinheiro esperado na gaveta', resumo.dinheiro_esperado, true)}
         </div>
         <div className="grid content-start gap-3">

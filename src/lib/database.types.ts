@@ -62,7 +62,7 @@ export type Database = {
           criado_em: string;
           forma_pagamento: string | null;
           id: string;
-          loja_id: string | null;
+          loja_id: string;
           observacao: string | null;
           tipo: string;
           user_id: string;
@@ -114,6 +114,7 @@ export type Database = {
           id: string;
           preco_unitario: number;
           produto_id: string;
+          promocao_id: string | null;
           quantidade: number;
           total: number;
           user_id: string;
@@ -121,7 +122,22 @@ export type Database = {
         };
         Insert: never;
         Update: never;
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'venda_itens_venda_id_fkey';
+            columns: ['venda_id'];
+            isOneToOne: false;
+            referencedRelation: 'vendas';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'venda_itens_produto_id_fkey';
+            columns: ['produto_id'];
+            isOneToOne: false;
+            referencedRelation: 'produtos';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       vendas: {
         Row: {
@@ -159,9 +175,9 @@ export type Database = {
         ];
       };
       lojas: {
-        Row: { id: string; user_id: string; nome: string; ativo: boolean; criado_em: string };
-        Insert: { id?: string; nome: string; ativo?: boolean };
-        Update: { nome?: string; ativo?: boolean };
+        Row: { id: string; user_id: string; nome: string; ativo: boolean; criado_em: string; balanca_digitos: number; balanca_valor: string };
+        Insert: { id?: string; nome: string; ativo?: boolean; balanca_digitos?: number; balanca_valor?: string };
+        Update: { nome?: string; ativo?: boolean; balanca_digitos?: number; balanca_valor?: string };
         Relationships: [];
       };
       estoques: {
@@ -192,7 +208,101 @@ export type Database = {
         Row: { id: string; user_id: string; venda_id: string; forma: string; valor: number };
         Insert: never;
         Update: never;
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'venda_pagamentos_venda_id_fkey';
+            columns: ['venda_id'];
+            isOneToOne: false;
+            referencedRelation: 'vendas';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      promocoes: {
+        Row: {
+          id: string;
+          user_id: string;
+          produto_id: string;
+          tipo: string;
+          preco: number | null;
+          a_partir_de: number;
+          leve: number | null;
+          pague: number | null;
+          inicio: string;
+          fim: string | null;
+          ativo: boolean;
+          criado_em: string;
+        };
+        Insert: {
+          produto_id: string;
+          tipo: string;
+          preco?: number | null;
+          a_partir_de?: number;
+          leve?: number | null;
+          pague?: number | null;
+          inicio?: string;
+          fim?: string | null;
+          ativo?: boolean;
+        };
+        Update: {
+          produto_id?: string;
+          tipo?: string;
+          preco?: number | null;
+          a_partir_de?: number;
+          leve?: number | null;
+          pague?: number | null;
+          inicio?: string;
+          fim?: string | null;
+          ativo?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'promocoes_produto_id_fkey';
+            columns: ['produto_id'];
+            isOneToOne: false;
+            referencedRelation: 'produtos';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      devolucoes: {
+        Row: {
+          id: string;
+          user_id: string;
+          venda_id: string;
+          loja_id: string;
+          caixa_id: string | null;
+          forma: string;
+          valor: number;
+          custo: number;
+          motivo: string | null;
+          criado_em: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: 'devolucoes_venda_id_fkey';
+            columns: ['venda_id'];
+            isOneToOne: false;
+            referencedRelation: 'vendas';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      devolucao_itens: {
+        Row: { id: string; user_id: string; devolucao_id: string; venda_item_id: string; quantidade: number; valor: number; custo: number };
+        Insert: never;
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: 'devolucao_itens_venda_item_id_fkey';
+            columns: ['venda_item_id'];
+            isOneToOne: false;
+            referencedRelation: 'venda_itens';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       fornecedores: {
         Row: {
@@ -357,14 +467,11 @@ export type Database = {
       cancelar_venda: { Args: { p_venda_id: string }; Returns: undefined };
       fechar_caixa: { Args: { p_loja_id: string; p_observacao?: string; p_valor_contado: number }; Returns: Json };
       finalizar_venda: {
-        Args: {
-          p_loja_id: string;
-          p_cliente_id?: string;
-          p_desconto?: number;
-          p_forma_pagamento: string;
-          p_itens: Json;
-          p_valor_recebido?: number;
-        };
+        Args: { p_loja_id: string; p_itens: Json; p_pagamentos: Json; p_desconto?: number; p_cliente_id?: string };
+        Returns: string;
+      };
+      devolver_itens: {
+        Args: { p_loja_id: string; p_venda_id: string; p_itens: Json; p_forma: string; p_motivo?: string };
         Returns: string;
       };
       movimentar_caixa: { Args: { p_loja_id: string; p_motivo?: string; p_tipo: string; p_valor: number }; Returns: string };

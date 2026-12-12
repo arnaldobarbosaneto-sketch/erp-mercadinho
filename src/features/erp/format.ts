@@ -10,6 +10,8 @@ export function numero(value: string): number {
 }
 export const dataHora = (value: string) =>
   new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Fortaleza' }).format(new Date(value));
+// '2026-12-11' -> '11/12/2026'
+export const dataBR = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 export const hora = (value: string) =>
   new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Fortaleza' }).format(new Date(value));
 export function hoje(date = new Date()) {
@@ -22,9 +24,8 @@ export function periodo(mode: string, date = new Date()): { inicio: string; fim:
   if (mode === 'Este mês') start.setUTCDate(1);
   return { inicio: hoje(start), fim };
 }
-export function totalCarrinho(items: CartItem[]) {
-  return Math.round(items.reduce((sum, item) => sum + Math.round(item.produto.preco_venda * item.quantidade * 100), 0)) / 100;
-}
+// arredonda em centavos como o banco (round do numeric), sem o erro de ponto flutuante de 0,285 * 100 = 28,4999...
+export const centavos = (v: number) => Math.round(Number((v * 100).toFixed(6))) / 100;
 export function itensRPC(items: CartItem[]) {
   return items.map((item) => ({ produto_id: item.produto.id, quantidade: item.quantidade }));
 }

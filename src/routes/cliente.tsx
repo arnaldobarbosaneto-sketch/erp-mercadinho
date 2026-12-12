@@ -3,7 +3,7 @@ import { appRoute } from './root';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowLeft, HandCoins, Pencil } from 'lucide-react';
+import { ArrowLeft, HandCoins, MessageCircle, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { clienteQuery } from '@/features/erp/queries';
@@ -14,6 +14,7 @@ import { lerValor, rodar } from '@/features/erp/acoes';
 import { ClienteForm } from '@/features/erp/cliente-form';
 import { Back, Empty, Field, Loading, Modal, PageHeading, Submit } from '@/features/erp/shared';
 import { useLoja } from '@/features/erp/loja';
+import { linkWhatsApp, textoCobranca } from '@/features/erp/whatsapp';
 
 export const clienteRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -84,10 +85,20 @@ function ClienteDetalhe() {
           <p className="metric-value">{cliente.limite_fiado == null ? 'Sem limite' : dinheiro(cliente.limite_fiado)}</p>
         </div>
       </div>
-      <Button className="mt-4 h-12 w-full sm:w-auto" disabled={deve <= 0} onClick={() => setRecebendo(true)}>
-        <HandCoins />
-        Receber pagamento
-      </Button>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button className="h-12 flex-1 sm:flex-none" disabled={deve <= 0} onClick={() => setRecebendo(true)}>
+          <HandCoins />
+          Receber pagamento
+        </Button>
+        {deve > 0 && (
+          <Button asChild variant="outline" className="h-12 flex-1 sm:flex-none">
+            <a href={linkWhatsApp(cliente.telefone, textoCobranca(cliente.nome, deve, loja.nome))} target="_blank" rel="noreferrer">
+              <MessageCircle />
+              Cobrar no WhatsApp
+            </a>
+          </Button>
+        )}
+      </div>
       {cliente.observacao && <p className="mt-4 text-sm text-muted-foreground">{cliente.observacao}</p>}
 
       <section className="section-band">
@@ -99,14 +110,14 @@ function ClienteDetalhe() {
             <div key={l.id} className="list-row">
               <span className="min-w-0 flex-1">
                 <span className="block font-medium">
-                  {l.tipo === 'compra' ? 'Compra' : `Pagamento · ${formaLabel(l.forma_pagamento ?? '')}`}
+                  {l.tipo === 'compra' ? 'Compra' : l.tipo === 'devolucao' ? 'Devolução (crédito)' : `Pagamento · ${formaLabel(l.forma_pagamento ?? '')}`}
                 </span>
                 <span className="block text-xs text-muted-foreground">
                   {dataHora(l.criado_em)}
                   {l.observacao && ` · ${l.observacao}`}
                 </span>
               </span>
-              {l.tipo === 'compra' && l.venda_id && (
+              {l.tipo !== 'pagamento' && l.venda_id && (
                 <Link to="/comprovante/$id" params={{ id: l.venda_id }} className="text-sm text-primary underline-offset-4 hover:underline">
                   Ver venda
                 </Link>

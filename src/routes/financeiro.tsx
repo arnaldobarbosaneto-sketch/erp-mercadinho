@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { contasQuery, dreQuery, fluxoQuery, fornecedoresQuery } from '@/features/erp/queries';
 import { excluirConta, operar, saveConta } from '@/features/erp/api';
-import { dinheiro, hoje } from '@/features/erp/format';
+import { dataBR, dinheiro, hoje } from '@/features/erp/format';
 import { categoriasPagar, categoriasReceber, formaLabel, formasConta, type Conta, type FormaConta } from '@/features/erp/model';
 import { lerValor, rodar } from '@/features/erp/acoes';
 import { useLoja } from '@/features/erp/loja';
@@ -19,7 +19,6 @@ export const financeiroRoute = createRoute({ getParentRoute: () => appRoute, pat
 
 const valorTexto = (n: number) => n.toFixed(2).replace('.', ',');
 const contasTxt = (n: number) => `${n} ${n === 1 ? 'conta' : 'contas'}`;
-const dataBR = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 // "2026-12" -> 01/12 a 31/12
 function doMes(mes: string) {
   const [a, m] = mes.split('-').map(Number);
@@ -31,7 +30,9 @@ const origens: Record<string, string> = {
   fiado: 'Fiado recebido',
   contas_recebidas: 'Contas recebidas',
   contas_pagas: 'Contas pagas',
+  devolucoes: 'Devoluções a clientes',
 };
+const saidas = ['contas_pagas', 'devolucoes'];
 type ContaComNomes = Conta & { fornecedores: { nome: string } | null; lojas: { nome: string } | null };
 
 function Financeiro() {
@@ -485,8 +486,8 @@ function FluxoCaixa({ lojaId }: { lojaId: string | null }) {
             {Object.entries(data.por_origem).map(([o, v]) => (
               <div key={o} className="list-row">
                 <span className="flex-1">{origens[o] ?? o}</span>
-                <span className={`font-medium ${o === 'contas_pagas' ? 'text-destructive' : ''}`}>
-                  {o === 'contas_pagas' ? '−' : '+'} {dinheiro(v)}
+                <span className={`font-medium ${saidas.includes(o) ? 'text-destructive' : ''}`}>
+                  {saidas.includes(o) ? '−' : '+'} {dinheiro(v)}
                 </span>
               </div>
             ))}
@@ -547,6 +548,7 @@ function Resultado({ lojaId }: { lojaId: string | null }) {
         <div className="metric-card max-w-xl">
           {linha('Vendas', data.receita_bruta)}
           {linha('Descontos', data.descontos, 'menos')}
+          {data.devolucoes > 0 && linha('Devoluções', data.devolucoes, 'menos')}
           {linha('Receita líquida', data.receita_liquida, 'total')}
           {linha('Custo das mercadorias vendidas', data.cmv, 'menos')}
           {linha('Lucro bruto', data.lucro_bruto, 'total')}

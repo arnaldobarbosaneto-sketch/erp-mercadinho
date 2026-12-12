@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { entradaQuery, entradasQuery, fornecedoresQuery, produtosQuery } from '@/features/erp/queries';
 import { operar, type ItemEntrada, type PagamentoCompra } from '@/features/erp/api';
-import { dinheiro, hoje, numero, quantidade } from '@/features/erp/format';
+import { dataBR, dinheiro, hoje, numero, quantidade } from '@/features/erp/format';
 import { formasConta, type FormaConta, type Produto } from '@/features/erp/model';
 import { lerValor, rodar } from '@/features/erp/acoes';
 import { useLoja } from '@/features/erp/loja';
@@ -17,7 +17,6 @@ import { ProdutoForm, texto } from '@/features/erp/produto-form';
 import { Back, Empty, Field, Loading, Modal, PageHeading, SearchField } from '@/features/erp/shared';
 import { appRoute } from './root';
 
-const dataBR = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 
 export const comprasRoute = createRoute({ getParentRoute: () => appRoute, path: 'compras', component: Compras });
 

@@ -10,6 +10,7 @@ export type Movimento = Database['public']['Tables']['estoque_movimentos']['Row'
 export type Fornecedor = Database['public']['Tables']['fornecedores']['Row'];
 export type Entrada = Database['public']['Tables']['entradas']['Row'];
 export type Conta = Database['public']['Tables']['contas']['Row'];
+export type Promocao = Database['public']['Tables']['promocoes']['Row'];
 export type Fluxo = {
   entradas: number;
   saidas: number;
@@ -24,6 +25,7 @@ export type Fluxo = {
 export type Dre = {
   receita_bruta: number;
   descontos: number;
+  devolucoes: number;
   receita_liquida: number;
   cmv: number;
   lucro_bruto: number;
@@ -53,12 +55,13 @@ export const formas: { value: Forma; label: string }[] = [
   { value: 'fiado', label: 'Fiado' },
 ];
 export const formaLabel = (value: string) =>
-  [...formas, ...formasConta].find((f) => f.value === value)?.label ?? value;
+  [...formas, ...formasConta, { value: 'misto', label: 'Dividido' }].find((f) => f.value === value)?.label ?? value;
 export type Painel = {
   faturamento: number;
   qtd_vendas: number;
   ticket_medio: number;
   descontos: number;
+  devolucoes: number;
   lucro_bruto: number;
   fiado_a_receber: number;
   clientes_devendo: number;
@@ -79,6 +82,7 @@ export type Resumo = {
   suprimentos: number;
   sangrias: number;
   fiado_recebido: number;
+  devolucoes: number;
   dinheiro_esperado: number;
 };
 

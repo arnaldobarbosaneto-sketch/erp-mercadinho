@@ -83,7 +83,7 @@ function Painel() {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-            <Metric titulo="Faturamento" valor={dinheiro(data.faturamento)} />
+            <Metric titulo="Faturamento" valor={dinheiro(data.faturamento)} detalhe={data.devolucoes > 0 ? `${dinheiro(data.devolucoes)} em devoluções` : undefined} />
             <Metric titulo="Nº de vendas" valor={String(data.qtd_vendas)} />
             <Metric titulo="Ticket médio" valor={dinheiro(data.ticket_medio)} />
             <Metric titulo="Lucro bruto" valor={dinheiro(data.lucro_bruto)} />

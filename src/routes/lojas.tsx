@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { saveLoja } from '@/features/erp/api';
 import { rodar } from '@/features/erp/acoes';
+import { lerEtiqueta } from '@/features/erp/balanca';
+import { dinheiro, quantidade } from '@/features/erp/format';
 import { useLoja } from '@/features/erp/loja';
 import type { Loja } from '@/features/erp/model';
 import { Field, Modal, PageHeading, Submit } from '@/features/erp/shared';
@@ -59,14 +61,18 @@ function LojaForm({ loja, onSalvo }: { loja?: Loja; onSalvo: () => void }) {
   const { ativas } = useLoja();
   const [nome, setNome] = useState(loja?.nome ?? '');
   const [ativo, setAtivo] = useState(loja?.ativo ?? true);
+  const [digitos, setDigitos] = useState(loja?.balanca_digitos ?? 4);
+  const [valor, setValor] = useState(loja?.balanca_valor ?? 'preco');
+  const [teste, setTeste] = useState('');
   const [busy, setBusy] = useState(false);
+  const lida = teste.trim() ? lerEtiqueta(teste, { balanca_digitos: digitos, balanca_valor: valor }) : null;
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
     if (loja && !ativo && ativas.length === 1 && ativas[0].id === loja.id) return void toast.error('Precisa haver ao menos uma loja ativa');
     setBusy(true);
-    const r = await rodar(() => saveLoja({ data: { id: loja?.id, nome: nome.trim(), ativo } }));
+    const r = await rodar(() => saveLoja({ data: { id: loja?.id, nome: nome.trim(), ativo, balanca_digitos: digitos, balanca_valor: valor } }));
     setBusy(false);
     if (r.ok) {
       await qc.invalidateQueries({ queryKey: ['erp'] });
@@ -85,6 +91,38 @@ function LojaForm({ loja, onSalvo }: { loja?: Loja; onSalvo: () => void }) {
           <Switch checked={ativo} onCheckedChange={setAtivo} />
         </label>
       )}
+      <fieldset className="grid gap-3 rounded-lg border p-3">
+        <legend className="px-1 text-sm font-medium">Etiqueta da balança</legend>
+        <p className="text-xs text-muted-foreground">
+          Para vender pela etiqueta, cadastre o produto por kg com o código da balança no campo "código de barras". Veja na
+          configuração da balança quantos dígitos tem o código e se a etiqueta traz o preço ou o peso.
+        </p>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Código do produto">
+            <select value={digitos} onChange={(e) => setDigitos(Number(e.target.value))}>
+              <option value={4}>4 dígitos</option>
+              <option value={5}>5 dígitos</option>
+              <option value={6}>6 dígitos</option>
+            </select>
+          </Field>
+          <Field label="A etiqueta traz">
+            <select value={valor} onChange={(e) => setValor(e.target.value)}>
+              <option value="preco">Preço total</option>
+              <option value="peso">Peso</option>
+            </select>
+          </Field>
+        </div>
+        <Field label="Testar com uma etiqueta">
+          <Input inputMode="numeric" value={teste} onChange={(e) => setTeste(e.target.value)} placeholder="Digite os 13 números" />
+        </Field>
+        {teste.trim() && (
+          <p className={`text-sm ${lida ? '' : 'text-destructive'}`}>
+            {lida
+              ? `Produto de código ${lida.codigo} · ${lida.tipo === 'peso' ? `${quantidade(lida.valor)} kg` : dinheiro(lida.valor)}`
+              : 'Não é uma etiqueta de balança válida (precisa ter 13 números, começar com 2 e o último dígito conferir).'}
+          </p>
+        )}
+      </fieldset>
       <Submit busy={busy}>Salvar loja</Submit>
     </form>
   );

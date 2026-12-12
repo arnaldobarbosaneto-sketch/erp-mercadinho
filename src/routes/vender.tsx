@@ -3,14 +3,16 @@ import { appRoute } from './root';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Camera, CheckCircle2, LoaderCircle, Minus, Plus, Printer, Trash2, UserPlus } from 'lucide-react';
+import { Camera, CheckCircle2, LoaderCircle, Minus, Plus, Printer, Split, Trash2, UserPlus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { caixaQuery, clientesQuery, produtosQuery } from '@/features/erp/queries';
-import { operar } from '@/features/erp/api';
-import { cartKey, dinheiro, itensRPC, lerCarrinho, numero, quantidade, totalCarrinho } from '@/features/erp/format';
-import { formas, type CartItem, type Forma, type Produto } from '@/features/erp/model';
+import { caixaQuery, clientesQuery, produtosQuery, promocoesQuery } from '@/features/erp/queries';
+import { operar, type PagamentoVenda } from '@/features/erp/api';
+import { cartKey, centavos, dinheiro, itensRPC, lerCarrinho, numero, quantidade } from '@/features/erp/format';
+import { formas, type CartItem, type Forma, type Produto, type Promocao } from '@/features/erp/model';
+import { descricaoPromocao, precoItem, quantidadePelaEtiqueta, totalCarrinho } from '@/features/erp/promocao';
+import { lerEtiqueta, semZeros } from '@/features/erp/balanca';
 import { lerValor, rodar } from '@/features/erp/acoes';
 import { Scanner } from '@/features/erp/scanner';
 import { ClienteForm } from '@/features/erp/cliente-form';
@@ -28,6 +30,7 @@ function Vender() {
   const { loja } = useLoja();
   const caixa = useQuery(caixaQuery(loja.id));
   const produtos = useQuery(produtosQuery());
+  const promocoes = useQuery(promocoesQuery());
   const [concluida, setConcluida] = useState<{ id: string; total: number; troco: number } | null>(null);
 
   if (caixa.isPending || produtos.isPending) return <Loading />;
@@ -36,7 +39,8 @@ function Vender() {
   }
   if (concluida) return <VendaConcluida venda={concluida} onNova={() => setConcluida(null)} />;
   if (!caixa.data.resumo) return <CaixaFechado />;
-  return <Pdv userId={user.id} produtos={produtos.data} onConcluida={setConcluida} />;
+  // sem promoções carregadas o carrinho mostra o preço normal; o banco aplica a promoção na venda do mesmo jeito
+  return <Pdv userId={user.id} produtos={produtos.data} promocoes={promocoes.data ?? []} onConcluida={setConcluida} />;
 }
 
 function CaixaFechado() {
@@ -79,13 +83,16 @@ function CaixaFechado() {
 function Pdv({
   userId,
   produtos,
+  promocoes,
   onConcluida,
 }: {
   userId: string;
   produtos: Produto[];
+  promocoes: Promocao[];
   onConcluida: (v: { id: string; total: number; troco: number }) => void;
 }) {
   const navigate = useNavigate();
+  const { loja } = useLoja();
   const chave = cartKey(userId);
   const [carrinho, setCarrinho] = useState<CartItem[]>(() =>
     typeof window === 'undefined' ? [] : lerCarrinho(localStorage.getItem(chave)),
@@ -106,7 +113,7 @@ function Pdv({
   // preço sempre do cadastro atual (o banco também recalcula na venda)
   const porId = useMemo(() => new Map(produtos.map((p) => [p.id, p])), [produtos]);
   const itens = carrinho.map((i) => ({ ...i, produto: porId.get(i.produto.id) ?? i.produto }));
-  const total = totalCarrinho(itens);
+  const total = totalCarrinho(itens, promocoes);
 
   const ativos = produtos.filter((p) => p.ativo);
   const termo = busca.trim().toLowerCase();
@@ -120,7 +127,7 @@ function Pdv({
     setCarrinho((c) => {
       const i = c.findIndex((x) => x.produto.id === produto.id);
       if (i < 0) return [...c, { produto, quantidade: qtd }];
-      return c.map((x, j) => (j === i ? { ...x, quantidade: Math.round((x.quantidade + qtd) * 1000) / 1000 } : x));
+      return c.map((x, j) => (j === i ? { ...x, quantidade: Math.round((x.quantidade + qtd) * 1e6) / 1e6 } : x));
     });
   }
 
@@ -133,6 +140,15 @@ function Pdv({
   function porCodigo(codigo: string) {
     const p = ativos.find((x) => x.codigo_barras === codigo.trim());
     if (p) return adicionar(p);
+    const etiqueta = lerEtiqueta(codigo, loja);
+    if (etiqueta) {
+      const prod = ativos.find((x) => x.unidade === 'KG' && x.codigo_barras && semZeros(x.codigo_barras) === etiqueta.codigo);
+      if (!prod) return void toast.error(`Etiqueta da balança: nenhum produto por kg com o código ${etiqueta.codigo}`);
+      const q = etiqueta.tipo === 'peso' ? etiqueta.valor : quantidadePelaEtiqueta(prod, etiqueta.valor, promocoes);
+      setBusca('');
+      somar(prod, q);
+      return void toast.success(`${prod.nome}: ${quantidade(q)} kg`);
+    }
     toast.error('Produto não cadastrado', {
       action: { label: 'Cadastrar', onClick: () => void navigate({ to: '/produtos', search: { novo: codigo.trim() } }) },
     });
@@ -172,6 +188,7 @@ function Pdv({
           const exato = ativos.find((p) => p.codigo_barras === busca.trim());
           if (exato) adicionar(exato);
           else if (resultados.length === 1) adicionar(resultados[0]);
+          else if (/^\d{8,14}$/.test(busca.trim())) porCodigo(busca.trim()); // leitor USB: etiqueta da balança ou código não cadastrado
         }}
       >
         {/* foco automático: leitor de código USB/Bluetooth "digita" o código + Enter aqui */}
@@ -202,12 +219,15 @@ function Pdv({
         {itens.length === 0 ? (
           <Empty title="Carrinho vazio" description="Adicione produtos pela busca, pelo leitor ou pela câmera." />
         ) : (
-          itens.map((item, i) => (
+          itens.map((item, i) => {
+            const preco = precoItem(item.produto, item.quantidade, promocoes);
+            return (
             <div key={item.produto.id} className="list-row flex-wrap gap-y-2">
               <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
                 <p className="truncate font-medium">{item.produto.nome}</p>
                 <p className="text-sm text-muted-foreground">
                   {dinheiro(item.produto.preco_venda)} / {item.produto.unidade === 'KG' ? 'kg' : 'un'}
+                  {preco.promocao && <span className="font-medium text-success"> · {descricaoPromocao(preco.promocao, item.produto.unidade)}</span>}
                 </p>
               </div>
               {item.produto.unidade === 'KG' ? (
@@ -225,12 +245,16 @@ function Pdv({
                   </Button>
                 </div>
               )}
-              <span className="ml-auto w-24 text-right font-medium">{dinheiro(Math.round(item.produto.preco_venda * item.quantidade * 100) / 100)}</span>
+              <span className="ml-auto w-24 text-right font-medium">
+                {preco.promocao && <span className="block text-xs font-normal text-muted-foreground line-through">{dinheiro(preco.normal)}</span>}
+                {dinheiro(preco.total)}
+              </span>
               <Button variant="ghost" size="icon" className="size-11" aria-label="Remover" onClick={() => setCarrinho((c) => c.filter((_, j) => j !== i))}>
                 <Trash2 />
               </Button>
             </div>
-          ))
+            );
+          })
         )}
       </section>
 
@@ -290,6 +314,8 @@ function Pdv({
   );
 }
 
+type Parte = { forma: Forma; valor: string };
+
 function Finalizar({
   open,
   onClose,
@@ -306,7 +332,8 @@ function Finalizar({
   const qc = useQueryClient();
   const { loja } = useLoja();
   const clientes = useQuery({ ...clientesQuery(), enabled: open });
-  const [forma, setForma] = useState<Forma>('dinheiro');
+  // a última parte fica com o restante; as outras têm valor digitado
+  const [partes, setPartes] = useState<Parte[]>([{ forma: 'dinheiro', valor: '' }]);
   const [descontoTxt, setDescontoTxt] = useState('');
   const [recebidoTxt, setRecebidoTxt] = useState('');
   const [clienteId, setClienteId] = useState<string | null>(null);
@@ -315,33 +342,47 @@ function Finalizar({
   const [busy, setBusy] = useState(false);
 
   const desconto = descontoTxt.trim() ? numero(descontoTxt) : 0;
-  const total = Math.round((subtotal - (Number.isFinite(desconto) ? desconto : 0)) * 100) / 100;
+  const total = centavos(subtotal - (Number.isFinite(desconto) ? desconto : 0));
+  const digitado = (p: Parte) => (Number.isFinite(numero(p.valor)) ? numero(p.valor) : 0);
+  const restante = centavos(total - partes.slice(0, -1).reduce((s, p) => s + digitado(p), 0));
+  const valorDe = (i: number) => (i === partes.length - 1 ? restante : digitado(partes[i]));
+  const iDinheiro = partes.findIndex((p) => p.forma === 'dinheiro');
+  const emDinheiro = iDinheiro >= 0 ? valorDe(iDinheiro) : 0;
   const recebido = recebidoTxt.trim() ? numero(recebidoTxt) : null;
-  const troco = recebido !== null && Number.isFinite(recebido) ? Math.round((recebido - total) * 100) / 100 : 0;
+  const troco = recebido !== null && Number.isFinite(recebido) ? centavos(recebido - emDinheiro) : 0;
+  const temFiado = partes.some((p) => p.forma === 'fiado');
   const cliente = clientes.data?.find((c) => c.cliente_id === clienteId);
   const listaClientes = (clientes.data ?? [])
     .filter((c) => c.ativo && (c.nome ?? '').toLowerCase().includes(buscaCliente.trim().toLowerCase()))
     .slice(0, 8);
 
+  const mudar = (i: number, p: Partial<Parte>) => setPartes((ps) => ps.map((x, j) => (j === i ? { ...x, ...p } : x)));
+  function dividir() {
+    const livre = formas.find((f) => !partes.some((p) => p.forma === f.value));
+    if (livre) setPartes((ps) => [...ps, { forma: livre.value, valor: '' }]);
+  }
+  const tirar = (i: number) => setPartes((ps) => ps.filter((_, j) => j !== i).map((p, j, arr) => (j === arr.length - 1 ? { ...p, valor: '' } : p)));
+
   async function confirmar() {
     if (busy) return;
     const d = lerValor(descontoTxt || '0', 'Desconto');
     if (d === null) return;
-    const rec = forma === 'dinheiro' && recebidoTxt.trim() ? lerValor(recebidoTxt, 'Valor recebido') : null;
-    if (forma === 'dinheiro' && recebidoTxt.trim() && rec === null) return;
-    if (forma === 'fiado' && !clienteId) return toast.error('Escolha o cliente para vender fiado');
+    const pagamentos: PagamentoVenda[] = [];
+    for (const [i, p] of partes.entries()) {
+      const ultima = i === partes.length - 1;
+      const v = ultima ? null : lerValor(p.valor, `Valor em ${formaLabelCurta(p.forma)}`);
+      if (!ultima && v === null) return;
+      pagamentos.push({ forma: p.forma, ...(v !== null ? { valor: v } : {}) });
+    }
+    if (restante < 0) return void toast.error(`Os valores passam do total em ${dinheiro(-restante)}`);
+    const rec = iDinheiro >= 0 && recebidoTxt.trim() ? lerValor(recebidoTxt, 'Valor recebido') : null;
+    if (iDinheiro >= 0 && recebidoTxt.trim() && rec === null) return;
+    if (rec !== null) pagamentos[iDinheiro].recebido = rec;
+    if (temFiado && !clienteId) return void toast.error('Escolha o cliente para vender fiado');
     setBusy(true);
     const r = await rodar(() =>
       operar({
-        data: {
-          action: 'vender',
-          lojaId: loja.id,
-          itens: itensRPC(itens),
-          forma,
-          desconto: d,
-          clienteId: forma === 'fiado' ? clienteId : null,
-          recebido: rec,
-        },
+        data: { action: 'vender', lojaId: loja.id, itens: itensRPC(itens), pagamentos, desconto: d, clienteId: temFiado ? clienteId : null },
       }),
     );
     setBusy(false);
@@ -350,8 +391,8 @@ function Finalizar({
     setDescontoTxt('');
     setRecebidoTxt('');
     setClienteId(null);
-    setForma('dinheiro');
-    onConcluida({ id: String(r.data), total, troco: forma === 'dinheiro' && rec !== null ? Math.round((rec - total) * 100) / 100 : 0 });
+    setPartes([{ forma: 'dinheiro', valor: '' }]);
+    onConcluida({ id: String(r.data), total, troco: rec !== null ? centavos(rec - emDinheiro) : 0 });
   }
 
   return (
@@ -362,22 +403,62 @@ function Finalizar({
           <SheetDescription>Total: {dinheiro(total)}</SheetDescription>
         </SheetHeader>
         <div className="mx-auto grid w-full max-w-lg gap-5 px-4 pb-6">
-          <div className="payment-grid">
-            {formas.map((f) => (
-              <Button key={f.value} type="button" className="h-14" variant={forma === f.value ? 'default' : 'outline'} onClick={() => setForma(f.value)}>
-                {f.label}
+          {partes.length === 1 ? (
+            <div className="grid gap-2">
+              <div className="payment-grid">
+                {formas.map((f) => (
+                  <Button key={f.value} type="button" className="h-14" variant={partes[0].forma === f.value ? 'default' : 'outline'} onClick={() => mudar(0, { forma: f.value })}>
+                    {f.label}
+                  </Button>
+                ))}
+              </div>
+              <Button type="button" variant="ghost" className="justify-self-start" onClick={dividir}>
+                <Split />
+                Dividir em mais de uma forma
               </Button>
-            ))}
-          </div>
+            </div>
+          ) : (
+            <div className="grid gap-2">
+              <p className="text-sm font-medium">Pagamento dividido</p>
+              {partes.map((p, i) => (
+                <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2">
+                  <select aria-label="Forma" value={p.forma} onChange={(e) => mudar(i, { forma: e.target.value as Forma })}>
+                    {formas.map((f) => (
+                      <option key={f.value} value={f.value} disabled={partes.some((x, j) => j !== i && x.forma === f.value)}>
+                        {f.label}
+                      </option>
+                    ))}
+                  </select>
+                  {i < partes.length - 1 ? (
+                    <Input aria-label={`Valor em ${formaLabelCurta(p.forma)}`} inputMode="decimal" value={p.valor} onChange={(e) => mudar(i, { valor: e.target.value })} placeholder="0,00" />
+                  ) : (
+                    <p className={`px-1 text-right text-sm ${restante < 0 ? 'text-destructive' : ''}`}>
+                      <span className="block font-semibold">{dinheiro(restante)}</span>
+                      <span className="text-xs text-muted-foreground">o restante</span>
+                    </p>
+                  )}
+                  <Button type="button" variant="ghost" size="icon" className="size-11" aria-label="Tirar esta forma" onClick={() => tirar(i)}>
+                    <X />
+                  </Button>
+                </div>
+              ))}
+              {partes.length < formas.length && (
+                <Button type="button" variant="outline" className="justify-self-start" onClick={dividir}>
+                  <Plus />
+                  Outra forma
+                </Button>
+              )}
+            </div>
+          )}
 
           <Field label="Desconto (R$)">
             <Input inputMode="decimal" value={descontoTxt} onChange={(e) => setDescontoTxt(e.target.value)} placeholder="0,00" />
           </Field>
 
-          {forma === 'dinheiro' && (
+          {iDinheiro >= 0 && (
             <div className="grid grid-cols-2 items-end gap-3">
-              <Field label="Valor recebido">
-                <Input inputMode="decimal" value={recebidoTxt} onChange={(e) => setRecebidoTxt(e.target.value)} placeholder={dinheiro(total)} />
+              <Field label={partes.length > 1 ? 'Recebido em dinheiro' : 'Valor recebido'}>
+                <Input inputMode="decimal" value={recebidoTxt} onChange={(e) => setRecebidoTxt(e.target.value)} placeholder={dinheiro(emDinheiro)} />
               </Field>
               <div className="pb-2">
                 <p className="text-sm text-muted-foreground">Troco</p>
@@ -386,7 +467,7 @@ function Finalizar({
             </div>
           )}
 
-          {forma === 'fiado' && (
+          {temFiado && (
             <div className="grid gap-3">
               {cliente ? (
                 <div className="flex items-center justify-between rounded-lg border p-3">
@@ -403,7 +484,7 @@ function Finalizar({
                 </div>
               ) : (
                 <>
-                  <SearchField value={buscaCliente} onChange={setBuscaCliente} placeholder="Buscar cliente">
+                  <SearchField value={buscaCliente} onChange={setBuscaCliente} placeholder="Buscar cliente do fiado">
                     <Button type="button" variant="outline" size="icon" className="size-12 shrink-0" aria-label="Novo cliente" onClick={() => setNovoCliente(true)}>
                       <UserPlus />
                     </Button>
@@ -442,6 +523,8 @@ function Finalizar({
     </Sheet>
   );
 }
+
+const formaLabelCurta = (f: Forma) => formas.find((x) => x.value === f)?.label.toLowerCase() ?? f;
 
 function VendaConcluida({ venda, onNova }: { venda: { id: string; total: number; troco: number }; onNova: () => void }) {
   return (

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { itensRPC, lerCarrinho, margem, numero, periodo, totalCarrinho } from './format';
+import { centavos, itensRPC, lerCarrinho, margem, numero, periodo } from './format';
+import { totalCarrinho } from './promocao';
 import type { CartItem, Produto } from './model';
 
 const produto = (id: string, preco: number, unidade = 'UN') => ({ id, preco_venda: preco, unidade }) as Produto;
