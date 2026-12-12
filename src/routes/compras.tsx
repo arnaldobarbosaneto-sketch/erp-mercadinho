@@ -6,9 +6,9 @@ import { ArrowLeft, Camera, LoaderCircle, Plus, Trash2, Truck } from 'lucide-rea
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { entradaQuery, entradasQuery, fornecedoresQuery, produtosQuery } from '@/features/erp/queries';
-import { operar, type ItemEntrada } from '@/features/erp/api';
+import { operar, type ItemEntrada, type PagamentoCompra } from '@/features/erp/api';
 import { dinheiro, hoje, numero, quantidade } from '@/features/erp/format';
-import type { Produto } from '@/features/erp/model';
+import { formasConta, type FormaConta, type Produto } from '@/features/erp/model';
 import { lerValor, rodar } from '@/features/erp/acoes';
 import { useLoja } from '@/features/erp/loja';
 import { Scanner } from '@/features/erp/scanner';
@@ -124,6 +124,16 @@ function CompraNova() {
   const [novoProduto, setNovoProduto] = useState<string | null>(null); // código do produto a cadastrar
   const [novoFornecedor, setNovoFornecedor] = useState(false);
   const [busy, setBusy] = useState(false);
+  // pagamento da nota: vira conta a pagar no financeiro
+  const [modoPag, setModoPag] = useState<'aprazo' | 'avista' | 'nenhum'>('aprazo');
+  const [formaPag, setFormaPag] = useState<FormaConta>('pix');
+  const [parcelas, setParcelas] = useState('1');
+  const [primeiroVenc, setPrimeiroVenc] = useState(() => {
+    const d = new Date(`${hoje()}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + 30);
+    return d.toISOString().slice(0, 10);
+  });
+  const [intervalo, setIntervalo] = useState('');
 
   const ativos = useMemo(() => (produtos.data ?? []).filter((p) => p.ativo), [produtos.data]);
   const termo = busca.trim().toLowerCase();
@@ -152,9 +162,17 @@ function CompraNova() {
       if (q === null || c === null) return;
       itens.push({ produto_id: l.produto.id, quantidade: q, custo_unitario: c, validade: l.validade || null });
     }
+    const n = Number(parcelas);
+    const dias = intervalo.trim() ? Number(intervalo) : null;
+    if (modoPag === 'aprazo' && (!Number.isInteger(n) || n < 1)) return void toast.error('Número de parcelas inválido');
+    if (modoPag === 'aprazo' && dias !== null && (!Number.isInteger(dias) || dias < 1)) return void toast.error('Intervalo inválido');
+    const pagamento: PagamentoCompra =
+      modoPag === 'avista' ? { pago: true, forma: formaPag } : modoPag === 'aprazo' ? { parcelas: n, primeiro_vencimento: primeiroVenc, intervalo_dias: dias } : null;
     setBusy(true);
     const r = await rodar(() =>
-      operar({ data: { action: 'entrada', lojaId: loja.id, itens, fornecedorId: fornecedorId || null, numeroNota: nota.trim(), data, observacao: obs.trim() } }),
+      operar({
+        data: { action: 'entrada', lojaId: loja.id, itens, fornecedorId: fornecedorId || null, numeroNota: nota.trim(), data, observacao: obs.trim(), pagamento },
+      }),
     );
     setBusy(false);
     if (!r.ok) return;
@@ -259,6 +277,47 @@ function CompraNova() {
               </Button>
             </div>
           ))
+        )}
+      </section>
+
+      <section className="section-band grid gap-4">
+        <h2 className="section-title">Pagamento da nota</h2>
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              ['aprazo', 'A prazo (boleto)'],
+              ['avista', 'À vista (já paguei)'],
+              ['nenhum', 'Não lançar no financeiro'],
+            ] as const
+          ).map(([id, label]) => (
+            <Button key={id} type="button" size="sm" variant={modoPag === id ? 'default' : 'outline'} onClick={() => setModoPag(id)}>
+              {label}
+            </Button>
+          ))}
+        </div>
+        {modoPag === 'avista' && (
+          <Field label="Forma">
+            <select value={formaPag} onChange={(e) => setFormaPag(e.target.value as FormaConta)}>
+              {formasConta.map((f) => (
+                <option key={f.value} value={f.value}>
+                  {f.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+        {modoPag === 'aprazo' && (
+          <div className="grid grid-cols-3 gap-3">
+            <Field label="Parcelas">
+              <Input inputMode="numeric" value={parcelas} onChange={(e) => setParcelas(e.target.value)} />
+            </Field>
+            <Field label="1º vencimento">
+              <Input type="date" value={primeiroVenc} onChange={(e) => setPrimeiroVenc(e.target.value)} />
+            </Field>
+            <Field label="A cada (dias)">
+              <Input inputMode="numeric" value={intervalo} onChange={(e) => setIntervalo(e.target.value)} placeholder="mês" />
+            </Field>
+          </div>
         )}
       </section>
 

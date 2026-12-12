@@ -4,6 +4,9 @@ import {
   getCliente,
   getClientes,
   getComprovante,
+  getContas,
+  getDre,
+  getFluxo,
   getEntrada,
   getEntradas,
   getEstoque,
@@ -29,3 +32,8 @@ export const comprovanteQuery = (id: string) =>
 export const fornecedoresQuery = () => queryOptions({ queryKey: ['erp', 'fornecedores'], queryFn: () => getFornecedores() });
 export const entradasQuery = (lojaId: string) => queryOptions({ queryKey: ['erp', 'entradas', lojaId], queryFn: () => getEntradas({ data: lojaId }) });
 export const entradaQuery = (id: string) => queryOptions({ queryKey: ['erp', 'entrada', id], queryFn: () => getEntrada({ data: id }) });
+export const contasQuery = (lojaId: string | null) => queryOptions({ queryKey: ['erp', 'contas', lojaId], queryFn: () => getContas({ data: lojaId }) });
+export const fluxoQuery = (inicio: string, fim: string, lojaId: string | null) =>
+  queryOptions({ queryKey: ['erp', 'fluxo', inicio, fim, lojaId], queryFn: () => getFluxo({ data: { inicio, fim, lojaId } }) });
+export const dreQuery = (inicio: string, fim: string, lojaId: string | null) =>
+  queryOptions({ queryKey: ['erp', 'dre', inicio, fim, lojaId], queryFn: () => getDre({ data: { inicio, fim, lojaId } }) });

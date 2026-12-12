@@ -9,6 +9,40 @@ export type ItemEstoque = Database['public']['Views']['vw_estoque']['Row'];
 export type Movimento = Database['public']['Tables']['estoque_movimentos']['Row'];
 export type Fornecedor = Database['public']['Tables']['fornecedores']['Row'];
 export type Entrada = Database['public']['Tables']['entradas']['Row'];
+export type Conta = Database['public']['Tables']['contas']['Row'];
+export type Fluxo = {
+  entradas: number;
+  saidas: number;
+  por_origem: Record<string, number>;
+  por_dia: { dia: string; entradas: number; saidas: number }[];
+  a_pagar: number;
+  a_receber: number;
+  vencidas_pagar: { qtd: number; total: number };
+  vencidas_receber: { qtd: number; total: number };
+  fiado_a_receber: number;
+};
+export type Dre = {
+  receita_bruta: number;
+  descontos: number;
+  receita_liquida: number;
+  cmv: number;
+  lucro_bruto: number;
+  despesas: number;
+  despesas_por_categoria: { categoria: string; total: number }[];
+  outras_receitas: number;
+  resultado: number;
+};
+export const formasConta = [
+  { value: 'dinheiro', label: 'Dinheiro' },
+  { value: 'pix', label: 'Pix' },
+  { value: 'boleto', label: 'Boleto' },
+  { value: 'transferencia', label: 'Transferência' },
+  { value: 'debito', label: 'Débito' },
+  { value: 'credito', label: 'Crédito' },
+] as const;
+export type FormaConta = (typeof formasConta)[number]['value'];
+export const categoriasPagar = ['Mercadoria', 'Aluguel', 'Energia', 'Água', 'Internet e telefone', 'Salários', 'Impostos', 'Manutenção', 'Embalagens', 'Outras'];
+export const categoriasReceber = ['Outras receitas', 'Aluguel recebido', 'Serviços'];
 export type CartItem = { produto: Produto; quantidade: number };
 export type Forma = 'dinheiro' | 'pix' | 'debito' | 'credito' | 'fiado';
 export const formas: { value: Forma; label: string }[] = [
@@ -18,7 +52,8 @@ export const formas: { value: Forma; label: string }[] = [
   { value: 'credito', label: 'Crédito' },
   { value: 'fiado', label: 'Fiado' },
 ];
-export const formaLabel = (value: string) => formas.find((f) => f.value === value)?.label ?? value;
+export const formaLabel = (value: string) =>
+  [...formas, ...formasConta].find((f) => f.value === value)?.label ?? value;
 export type Painel = {
   faturamento: number;
   qtd_vendas: number;

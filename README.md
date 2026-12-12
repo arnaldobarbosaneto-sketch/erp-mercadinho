@@ -9,6 +9,7 @@ Sistema de gestão para mercadinho, feito para usar no celular:
 - **Caixa**: abertura, sangria, suprimento, fechamento com conferência e cancelamento de venda.
 - **Lojas**: várias lojas, cada uma com seu estoque e seu caixa (produtos, preços e clientes valem para todas).
 - **Estoque e compras**: entrada de mercadoria com fornecedor e validade (atualiza o custo médio), inventário/ajuste, transferência entre lojas, estoque mínimo, histórico de cada produto e alertas de estoque baixo e de vencimento no painel.
+- **Financeiro**: contas a pagar e a receber (com parcelas; a nota de compra já gera a conta), pagamento pela gaveta do caixa, fluxo de caixa do mês e resultado do mês (vendas − descontos − custo das mercadorias − despesas).
 - **Catálogo aberto**: ao cadastrar um código novo, o nome é sugerido pelo [Open Food Facts](https://world.openfoodfacts.org) (mais de 3 milhões de produtos; dados sob licença ODbL; confira antes de salvar).
 
 App: **https://arnaldobarbosaneto-sketch.github.io/erp-mercadinho/**
@@ -16,7 +17,7 @@ No celular, abra o link e use "Adicionar à tela inicial" para ele virar um app.
 
 ## Como funciona
 
-- **Banco de dados**: PostgreSQL no Supabase (projeto `tqdwveirghuvjivlstje`). As mudanças estão em [`db/migrations/`](db/migrations), em ordem: `001_inicial.sql`, `002_lojas_estoque_compras.sql`. Cada arquivo é rodado uma vez no SQL Editor do Supabase.
+- **Banco de dados**: PostgreSQL no Supabase (projeto `tqdwveirghuvjivlstje`). As mudanças estão em [`db/migrations/`](db/migrations), em ordem: `001_inicial.sql`, `002_lojas_estoque_compras.sql`, `003_financeiro.sql`. Cada arquivo é rodado uma vez no SQL Editor do Supabase.
 - **Segurança**: cada conta só vê os próprios dados (RLS). Vendas, caixa e fiado só mudam pelas funções do banco (`finalizar_venda`, `cancelar_venda`, `abrir_caixa`, `fechar_caixa`, `receber_fiado`...), que conferem preço, estoque, limite de fiado e caixa aberto. A chave que está no código é a chave pública do Supabase; ela não dá acesso a nada sem login.
 - **Site**: React + Vite, publicado pelo GitHub Pages a partir da pasta `docs/`.
 
@@ -42,6 +43,7 @@ O BI lê só as visões do schema `bi`, com um usuário que **só pode ler**:
 | `bi.movimentos_estoque` | todas as entradas e saídas de estoque (vendas, compras, ajustes, transferências) |
 | `bi.compras` | itens de cada entrada de mercadoria, com fornecedor e validade |
 | `bi.lojas` | as lojas |
+| `bi.contas` | contas a pagar e a receber, com situação (em aberto, vencida, paga) |
 | `bi.fiado_saldos` / `bi.fiado_lancamentos` | quanto cada cliente deve e o histórico |
 | `bi.caixas` | aberturas e fechamentos, com diferença |
 
@@ -66,6 +68,6 @@ npm test         # testes das contas (dinheiro, kg, carrinho, períodos)
 npm run build    # confere os tipos e gera docs/ (o que vai para o ar)
 ```
 
-Testes do banco (precisa de um PostgreSQL local), nesta ordem: `db/teste/supabase_stub.sql`, `db/migrations/001_inicial.sql`, `db/teste/teste.sql`, `db/migrations/002_lojas_estoque_compras.sql`, `db/teste/teste_002.sql`.
+Testes do banco (precisa de um PostgreSQL local), nesta ordem: `db/teste/supabase_stub.sql`, `db/migrations/001_inicial.sql`, `db/teste/teste.sql`, `db/migrations/002_lojas_estoque_compras.sql`, `db/teste/teste_002.sql`, `db/migrations/003_financeiro.sql`, `db/teste/teste_003.sql`.
 
 O nome de cada loja (que aparece no topo e no comprovante) é editado no próprio app, em **Mais → Lojas**.

@@ -13,6 +13,7 @@ import { compraNovaRoute, compraRoute, comprasRoute } from './routes/compras';
 import { fornecedoresRoute } from './routes/fornecedores';
 import { lojasRoute } from './routes/lojas';
 import { maisRoute } from './routes/mais';
+import { financeiroRoute } from './routes/financeiro';
 
 export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000 } } });
 
@@ -33,6 +34,7 @@ const routeTree = rootRoute.addChildren([
     fornecedoresRoute,
     lojasRoute,
     maisRoute,
+    financeiroRoute,
   ]),
 ]);
 

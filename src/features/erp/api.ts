@@ -1,7 +1,7 @@
 // Acesso ao banco direto do navegador. Quem protege os dados é o próprio banco:
 // RLS (cada um só vê o que é seu) e as funções RPC (venda, caixa, estoque e fiado só mudam por elas).
 import { supabase } from '@/lib/supabase';
-import type { Cliente, Fornecedor, Loja, Painel, Produto, Resumo } from './model';
+import type { Cliente, Dre, Fluxo, Fornecedor, Loja, Painel, Produto, Resumo } from './model';
 
 type Resposta = { data: unknown; error: { message: string; code?: string } | null };
 
@@ -123,6 +123,24 @@ export async function getEntrada({ data: id }: { data: string }) {
   return { entrada, itens };
 }
 
+export function getContas({ data: lojaId }: { data: string | null }) {
+  return todas((de, ate) => {
+    let q = supabase.from('contas').select('*, fornecedores(nome), lojas(nome)');
+    if (lojaId) q = q.eq('loja_id', lojaId);
+    return q.order('vencimento').order('id').range(de, ate);
+  });
+}
+
+export async function getFluxo({ data }: { data: { inicio: string; fim: string; lojaId: string | null } }) {
+  const args = { p_inicio: data.inicio, p_fim: data.fim, ...(data.lojaId ? { p_loja_id: data.lojaId } : {}) };
+  return ou(await supabase.rpc('fluxo_caixa', args)) as unknown as Fluxo;
+}
+
+export async function getDre({ data }: { data: { inicio: string; fim: string; lojaId: string | null } }) {
+  const args = { p_inicio: data.inicio, p_fim: data.fim, ...(data.lojaId ? { p_loja_id: data.lojaId } : {}) };
+  return ou(await supabase.rpc('dre', args)) as unknown as Dre;
+}
+
 // ---------- cadastros (gravação direta, protegida pelo RLS) ----------
 
 type ProdutoForm = Pick<Produto, 'codigo_barras' | 'nome' | 'categoria' | 'preco_custo' | 'preco_venda' | 'ativo'> & {
@@ -159,6 +177,16 @@ export async function saveFornecedor({ data }: { data: FornecedorForm }) {
   return comoEscrita(r);
 }
 
+// conta em aberto: corrigir ou apagar direto (o banco recusa se já estiver paga)
+export async function saveConta({ data }: { data: { id: string; descricao: string; categoria: string; valor: number; vencimento: string } }) {
+  const { id, ...campos } = data;
+  return comoEscrita(await supabase.from('contas').update(campos).eq('id', id).select().single());
+}
+
+export async function excluirConta({ data: id }: { data: string }) {
+  return comoEscrita(await supabase.from('contas').delete().eq('id', id).select().single());
+}
+
 export async function saveLoja({ data }: { data: { id?: string; nome: string; ativo: boolean } }) {
   const { id, ...campos } = data;
   const r = id
@@ -171,6 +199,7 @@ export async function saveLoja({ data }: { data: { id?: string; nome: string; at
 
 type FormaPagamento = 'dinheiro' | 'pix' | 'debito' | 'credito';
 export type ItemEntrada = { produto_id: string; quantidade: number; custo_unitario: number; validade: string | null };
+export type PagamentoCompra = null | { pago: true; forma: string } | { parcelas: number; primeiro_vencimento: string; intervalo_dias: number | null };
 
 export type Operacao =
   | { action: 'abrir'; lojaId: string; valor: number }
@@ -195,7 +224,24 @@ export type Operacao =
       numeroNota: string;
       data: string;
       observacao: string;
+      pagamento: PagamentoCompra;
     }
+  | {
+      action: 'lancar';
+      lojaId: string;
+      tipo: 'pagar' | 'receber';
+      descricao: string;
+      valor: number;
+      vencimento: string;
+      parcelas: number;
+      intervaloDias: number | null;
+      categoria: string;
+      fornecedorId: string | null;
+      pago: boolean;
+      forma: string | null;
+    }
+  | { action: 'pagar'; contaId: string; forma: string; valor: number; data: string; doCaixa: boolean }
+  | { action: 'estornar'; contaId: string }
   | { action: 'ajustar'; lojaId: string; produtoId: string; contada: number; motivo: string }
   | { action: 'transferir'; origem: string; destino: string; produtoId: string; quantidade: number; motivo: string }
   | { action: 'minimo'; lojaId: string; produtoId: string; minimo: number };
@@ -238,13 +284,14 @@ export async function operar({ data: op }: { data: Operacao }): Promise<{ data: 
       );
     case 'entrada':
       return comoEscrita(
-        await supabase.rpc('registrar_entrada', {
+        await supabase.rpc('registrar_compra', {
           p_loja_id: op.lojaId,
           p_itens: op.itens,
           ...(op.fornecedorId ? { p_fornecedor_id: op.fornecedorId } : {}),
           p_numero_nota: op.numeroNota,
           p_data: op.data,
           p_observacao: op.observacao,
+          ...(op.pagamento ? { p_pagamento: op.pagamento } : {}),
         }),
       );
     case 'ajustar':
@@ -266,6 +313,28 @@ export async function operar({ data: op }: { data: Operacao }): Promise<{ data: 
           p_motivo: op.motivo,
         }),
       );
+    case 'lancar':
+      return comoEscrita(
+        await supabase.rpc('lancar_contas', {
+          p_loja_id: op.lojaId,
+          p_tipo: op.tipo,
+          p_descricao: op.descricao,
+          p_valor_total: op.valor,
+          p_vencimento: op.vencimento,
+          p_parcelas: op.parcelas,
+          ...(op.intervaloDias ? { p_intervalo_dias: op.intervaloDias } : {}),
+          p_categoria: op.categoria,
+          ...(op.fornecedorId ? { p_fornecedor_id: op.fornecedorId } : {}),
+          p_pago: op.pago,
+          ...(op.forma ? { p_forma: op.forma } : {}),
+        }),
+      );
+    case 'pagar':
+      return comoEscrita(
+        await supabase.rpc('pagar_conta', { p_conta_id: op.contaId, p_forma: op.forma, p_valor: op.valor, p_data: op.data, p_do_caixa: op.doCaixa }),
+      );
+    case 'estornar':
+      return comoEscrita(await supabase.rpc('estornar_conta', { p_conta_id: op.contaId }));
     case 'minimo':
       return comoEscrita(
         await supabase.rpc('definir_estoque_minimo', { p_loja_id: op.lojaId, p_produto_id: op.produtoId, p_minimo: op.minimo }),

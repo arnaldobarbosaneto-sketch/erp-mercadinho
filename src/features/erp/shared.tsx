@@ -88,7 +88,7 @@ export function Modal({
 }
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="grid gap-2 text-sm font-medium">{label}{children}</label>;
+  return <label className="grid min-w-0 gap-2 text-sm font-medium">{label}{children}</label>;
 }
 
 export function Submit({ busy, children }: { busy: boolean; children: ReactNode }) {

@@ -1,4 +1,4 @@
-import { LayoutDashboard, Package, ShoppingBasket, Store, Truck, UsersRound, Wallet, Factory } from 'lucide-react';
+import { Landmark, LayoutDashboard, Package, ShoppingBasket, Store, Truck, UsersRound, Wallet, Factory } from 'lucide-react';
 
 // Os 4 primeiros ficam na barra de baixo do celular; o resto vai para "Mais".
 export const nav = [
@@ -7,6 +7,7 @@ export const nav = [
   { to: '/produtos', label: 'Produtos', descricao: '', icon: Package },
   { to: '/caixa', label: 'Caixa', descricao: '', icon: Wallet },
   { to: '/fiado', label: 'Fiado', icon: UsersRound, descricao: 'Clientes, saldos e recebimentos' },
+  { to: '/financeiro', label: 'Financeiro', icon: Landmark, descricao: 'Contas, fluxo de caixa e resultado do mês' },
   { to: '/compras', label: 'Compras', icon: Truck, descricao: 'Entrada de mercadoria e validade' },
   { to: '/fornecedores', label: 'Fornecedores', icon: Factory, descricao: 'Cadastro de fornecedores' },
   { to: '/lojas', label: 'Lojas', icon: Store, descricao: 'Suas lojas e a loja deste aparelho' },

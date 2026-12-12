@@ -62,6 +62,7 @@ export type Database = {
           criado_em: string;
           forma_pagamento: string | null;
           id: string;
+          loja_id: string | null;
           observacao: string | null;
           tipo: string;
           user_id: string;
@@ -255,6 +256,46 @@ export type Database = {
           },
         ];
       };
+      contas: {
+        Row: {
+          id: string;
+          user_id: string;
+          loja_id: string;
+          tipo: string;
+          descricao: string;
+          categoria: string;
+          valor: number;
+          vencimento: string;
+          parcela: number | null;
+          parcelas: number | null;
+          pago_em: string | null;
+          valor_pago: number | null;
+          forma_pagamento: string | null;
+          caixa_movimento_id: string | null;
+          fornecedor_id: string | null;
+          entrada_id: string | null;
+          observacao: string | null;
+          criado_em: string;
+        };
+        Insert: never;
+        Update: { descricao?: string; categoria?: string; valor?: number; vencimento?: string; observacao?: string | null };
+        Relationships: [
+          {
+            foreignKeyName: 'contas_fornecedor_id_fkey';
+            columns: ['fornecedor_id'];
+            isOneToOne: false;
+            referencedRelation: 'fornecedores';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'contas_loja_id_fkey';
+            columns: ['loja_id'];
+            isOneToOne: false;
+            referencedRelation: 'lojas';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       entrada_itens: {
         Row: {
           id: string;
@@ -343,6 +384,39 @@ export type Database = {
         Returns: undefined;
       };
       definir_estoque_minimo: { Args: { p_loja_id: string; p_produto_id: string; p_minimo: number }; Returns: undefined };
+      lancar_contas: {
+        Args: {
+          p_loja_id: string;
+          p_tipo: string;
+          p_descricao: string;
+          p_valor_total: number;
+          p_vencimento: string;
+          p_parcelas?: number;
+          p_intervalo_dias?: number;
+          p_categoria?: string;
+          p_fornecedor_id?: string;
+          p_observacao?: string;
+          p_pago?: boolean;
+          p_forma?: string;
+        };
+        Returns: string[];
+      };
+      pagar_conta: { Args: { p_conta_id: string; p_forma: string; p_valor?: number; p_data?: string; p_do_caixa?: boolean }; Returns: undefined };
+      estornar_conta: { Args: { p_conta_id: string }; Returns: undefined };
+      registrar_compra: {
+        Args: {
+          p_loja_id: string;
+          p_itens: Json;
+          p_fornecedor_id?: string;
+          p_numero_nota?: string;
+          p_data?: string;
+          p_observacao?: string;
+          p_pagamento?: Json;
+        };
+        Returns: string;
+      };
+      fluxo_caixa: { Args: { p_inicio: string; p_fim: string; p_loja_id?: string }; Returns: Json };
+      dre: { Args: { p_inicio: string; p_fim: string; p_loja_id?: string }; Returns: Json };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };

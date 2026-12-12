@@ -1,11 +1,11 @@
-import { createRoute } from '@tanstack/react-router';
+import { createRoute, Link } from '@tanstack/react-router';
 import { appRoute } from './root';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { painelQuery } from '@/features/erp/queries';
+import { contasQuery, painelQuery } from '@/features/erp/queries';
 import { dinheiro, hoje, periodo, quantidade } from '@/features/erp/format';
 import { useLoja } from '@/features/erp/loja';
 import { formaLabel } from '@/features/erp/model';
@@ -30,10 +30,24 @@ function Painel() {
   const [fimCustom, setFimCustom] = useState(hoje());
   const { inicio, fim } = modo === 'Personalizado' ? { inicio: inicioCustom, fim: fimCustom } : periodo(modo);
   const { data, isPending, error } = useQuery(painelQuery(inicio, fim, todas ? null : loja.id));
+  const contas = useQuery(contasQuery(todas ? null : loja.id));
+  const h = hoje();
+  const daqui7 = periodo('Hoje', new Date(Date.now() + 7 * 86400000)).fim;
+  const aPagar = (contas.data ?? []).filter((c) => c.tipo === 'pagar' && !c.pago_em);
+  const vencidas = aPagar.filter((c) => c.vencimento < h);
+  const proximas = aPagar.filter((c) => c.vencimento >= h && c.vencimento <= daqui7);
+  const soma = (l: { valor: number }[]) => l.reduce((s, c) => s + c.valor, 0);
 
   return (
     <>
       <PageHeading title="Painel" description="Como está o movimento da loja." />
+      {(vencidas.length > 0 || proximas.length > 0) && (
+        <Link to="/financeiro" className="mb-5 block rounded-lg border border-warning/40 bg-warning-soft p-4 text-sm">
+          <strong>Contas a pagar: </strong>
+          {vencidas.length > 0 && <span className="text-destructive">{vencidas.length} vencida(s), {dinheiro(soma(vencidas))}. </span>}
+          {proximas.length > 0 && <span>{proximas.length} vencem nos próximos 7 dias, {dinheiro(soma(proximas))}.</span>}
+        </Link>
+      )}
       {ativas.length > 1 && (
         <div className="mb-3 flex flex-wrap gap-2">
           <Button variant={todas ? 'outline' : 'default'} onClick={() => setTodas(false)}>
