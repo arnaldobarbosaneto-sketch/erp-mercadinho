@@ -3,7 +3,6 @@ import { appRoute } from './root';
 import { useQuery } from '@tanstack/react-query';
 import { Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { NOME_LOJA } from '@/config';
 import { comprovanteQuery } from '@/features/erp/queries';
 import { dataHora, dinheiro, quantidade } from '@/features/erp/format';
 import { formaLabel } from '@/features/erp/model';
@@ -37,7 +36,7 @@ function Comprovante() {
         </Button>
       </div>
       <div className="receipt">
-        <p className="text-center text-sm font-bold">{NOME_LOJA}</p>
+        <p className="text-center text-sm font-bold">{venda.lojas?.nome}</p>
         <p className="text-center">{dataHora(venda.criado_em)}</p>
         {venda.cancelada_em && <p className="my-2 text-center text-base font-bold">*** CANCELADA ***</p>}
         <div className="receipt-divider" />

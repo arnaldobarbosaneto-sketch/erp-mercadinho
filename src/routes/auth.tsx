@@ -4,7 +4,6 @@ import { ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, ShieldCheck, 
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { NOME_LOJA } from '@/config';
 import { supabase } from '@/lib/supabase';
 import { erro, Field } from '@/features/erp/shared';
 import { rootRoute } from './root';
@@ -105,7 +104,7 @@ function Auth() {
           Seus dados, só seus.
         </div>
       </div>
-      <p className="auth-footer">ERP Mercadinho · {NOME_LOJA}</p>
+      <p className="auth-footer">ERP Mercadinho</p>
     </main>
   );
 }

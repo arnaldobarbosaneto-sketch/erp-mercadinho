@@ -39,8 +39,13 @@ export const appRoute = createRoute({
     if (!data.session) throw redirect({ to: '/auth' });
     return { user: data.session.user };
   },
-  component: Shell,
+  component: App,
 });
+
+function App(): React.JSX.Element {
+  const { user } = appRoute.useRouteContext();
+  return <Shell userId={user.id} />;
+}
 
 export const indexRoute = createRoute({
   getParentRoute: () => appRoute,

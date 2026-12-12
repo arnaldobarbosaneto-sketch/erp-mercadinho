@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { painelQuery } from '@/features/erp/queries';
 import { dinheiro, hoje, periodo, quantidade } from '@/features/erp/format';
+import { useLoja } from '@/features/erp/loja';
 import { formaLabel } from '@/features/erp/model';
 import { Empty, Field, Loading, PageHeading } from '@/features/erp/shared';
 
@@ -22,15 +23,27 @@ type Modo = (typeof modos)[number];
 const diaCurto = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
 
 function Painel() {
+  const { loja, ativas } = useLoja();
+  const [todas, setTodas] = useState(false);
   const [modo, setModo] = useState<Modo>('Hoje');
   const [inicioCustom, setInicioCustom] = useState(hoje());
   const [fimCustom, setFimCustom] = useState(hoje());
   const { inicio, fim } = modo === 'Personalizado' ? { inicio: inicioCustom, fim: fimCustom } : periodo(modo);
-  const { data, isPending, error } = useQuery(painelQuery(inicio, fim));
+  const { data, isPending, error } = useQuery(painelQuery(inicio, fim, todas ? null : loja.id));
 
   return (
     <>
       <PageHeading title="Painel" description="Como está o movimento da loja." />
+      {ativas.length > 1 && (
+        <div className="mb-3 flex flex-wrap gap-2">
+          <Button variant={todas ? 'outline' : 'default'} onClick={() => setTodas(false)}>
+            {loja.nome}
+          </Button>
+          <Button variant={todas ? 'default' : 'outline'} onClick={() => setTodas(true)}>
+            Todas as lojas
+          </Button>
+        </div>
+      )}
       <div className="mb-5 flex flex-wrap gap-2">
         {modos.map((m) => (
           <Button key={m} variant={m === modo ? 'default' : 'outline'} onClick={() => setModo(m)}>
@@ -109,6 +122,62 @@ function Painel() {
                   <span className="w-28 text-right font-medium">{dinheiro(p.receita)}</span>
                 </div>
               ))}
+            </section>
+          </div>
+
+          {todas && data.por_loja.length > 0 && (
+            <section className="section-band">
+              <h2 className="section-title mb-2">Por loja</h2>
+              {data.por_loja.map((l) => (
+                <div key={l.loja} className="list-row">
+                  <span className="flex-1">{l.loja}</span>
+                  <span className="text-sm text-muted-foreground">{l.qtd} vendas</span>
+                  <span className="w-28 text-right font-medium">{dinheiro(l.total)}</span>
+                </div>
+              ))}
+            </section>
+          )}
+
+          <div className="grid gap-x-10 lg:grid-cols-2">
+            <section className="section-band">
+              <h2 className="section-title mb-2">Estoque baixo</h2>
+              {data.abaixo_minimo.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nenhum produto abaixo do mínimo.</p>
+              ) : (
+                data.abaixo_minimo.map((p) => (
+                  <div key={`${p.id}-${p.loja}`} className="list-row">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{p.nome}</span>
+                      {todas && <span className="block text-xs text-muted-foreground">{p.loja}</span>}
+                    </span>
+                    <span className="text-right text-sm">
+                      <span className="block font-medium text-destructive">{quantidade(p.estoque)}</span>
+                      <span className="block text-xs text-muted-foreground">mín. {quantidade(p.estoque_minimo)}</span>
+                    </span>
+                  </div>
+                ))
+              )}
+            </section>
+            <section className="section-band">
+              <h2 className="section-title mb-2">Vencendo (próximos 30 dias)</h2>
+              {data.vencendo.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nada vencendo pelas notas de entrada.</p>
+              ) : (
+                data.vencendo.map((v, i) => (
+                  <div key={`${v.nome}-${v.validade}-${i}`} className="list-row">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{v.nome}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {quantidade(v.quantidade)} na entrada{todas ? ` · ${v.loja}` : ''}
+                      </span>
+                    </span>
+                    <span className={`text-sm font-medium ${v.validade < hoje() ? 'text-destructive' : 'text-warning'}`}>
+                      {v.validade < hoje() ? 'venceu ' : ''}
+                      {v.validade.slice(8, 10)}/{v.validade.slice(5, 7)}
+                    </span>
+                  </div>
+                ))
+              )}
             </section>
           </div>
         </>

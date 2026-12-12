@@ -16,6 +16,7 @@ export type Database = {
           aberto_em: string;
           fechado_em: string | null;
           id: string;
+          loja_id: string;
           observacao: string | null;
           user_id: string;
           valor_abertura: number;
@@ -77,8 +78,6 @@ export type Database = {
           categoria: string | null;
           codigo_barras: string | null;
           criado_em: string;
-          estoque: number;
-          estoque_minimo: number;
           id: string;
           nome: string;
           preco_custo: number;
@@ -90,7 +89,6 @@ export type Database = {
           ativo?: boolean;
           categoria?: string | null;
           codigo_barras?: string | null;
-          estoque?: number;
           id?: string;
           nome: string;
           preco_custo?: number;
@@ -101,7 +99,6 @@ export type Database = {
           ativo?: boolean;
           categoria?: string | null;
           codigo_barras?: string | null;
-          estoque?: number;
           nome?: string;
           preco_custo?: number;
           preco_venda?: number;
@@ -134,6 +131,7 @@ export type Database = {
           desconto: number;
           forma_pagamento: string;
           id: string;
+          loja_id: string;
           subtotal: number;
           total: number;
           troco: number;
@@ -150,10 +148,155 @@ export type Database = {
             referencedRelation: 'clientes';
             referencedColumns: ['id'];
           },
+          {
+            foreignKeyName: 'vendas_loja_id_fkey';
+            columns: ['loja_id'];
+            isOneToOne: false;
+            referencedRelation: 'lojas';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      lojas: {
+        Row: { id: string; user_id: string; nome: string; ativo: boolean; criado_em: string };
+        Insert: { id?: string; nome: string; ativo?: boolean };
+        Update: { nome?: string; ativo?: boolean };
+        Relationships: [];
+      };
+      estoques: {
+        Row: { produto_id: string; loja_id: string; user_id: string; quantidade: number; minimo: number };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      estoque_movimentos: {
+        Row: {
+          id: string;
+          user_id: string;
+          produto_id: string;
+          loja_id: string;
+          tipo: string;
+          quantidade: number;
+          custo_unitario: number | null;
+          venda_id: string | null;
+          entrada_id: string | null;
+          motivo: string | null;
+          criado_em: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      venda_pagamentos: {
+        Row: { id: string; user_id: string; venda_id: string; forma: string; valor: number };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      fornecedores: {
+        Row: {
+          id: string;
+          user_id: string;
+          nome: string;
+          documento: string | null;
+          telefone: string | null;
+          contato: string | null;
+          observacao: string | null;
+          ativo: boolean;
+          criado_em: string;
+        };
+        Insert: {
+          id?: string;
+          nome: string;
+          documento?: string | null;
+          telefone?: string | null;
+          contato?: string | null;
+          observacao?: string | null;
+          ativo?: boolean;
+        };
+        Update: {
+          nome?: string;
+          documento?: string | null;
+          telefone?: string | null;
+          contato?: string | null;
+          observacao?: string | null;
+          ativo?: boolean;
+        };
+        Relationships: [];
+      };
+      entradas: {
+        Row: {
+          id: string;
+          user_id: string;
+          loja_id: string;
+          fornecedor_id: string | null;
+          numero_nota: string | null;
+          data: string;
+          total: number;
+          observacao: string | null;
+          criado_em: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: 'entradas_fornecedor_id_fkey';
+            columns: ['fornecedor_id'];
+            isOneToOne: false;
+            referencedRelation: 'fornecedores';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'entradas_loja_id_fkey';
+            columns: ['loja_id'];
+            isOneToOne: false;
+            referencedRelation: 'lojas';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      entrada_itens: {
+        Row: {
+          id: string;
+          user_id: string;
+          entrada_id: string;
+          produto_id: string;
+          quantidade: number;
+          custo_unitario: number;
+          total: number;
+          validade: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: 'entrada_itens_produto_id_fkey';
+            columns: ['produto_id'];
+            isOneToOne: false;
+            referencedRelation: 'produtos';
+            referencedColumns: ['id'];
+          },
         ];
       };
     };
     Views: {
+      vw_estoque: {
+        Row: {
+          produto_id: string;
+          loja_id: string;
+          loja: string;
+          nome: string;
+          codigo_barras: string | null;
+          categoria: string | null;
+          unidade: string;
+          preco_custo: number;
+          preco_venda: number;
+          ativo: boolean;
+          quantidade: number;
+          minimo: number;
+        };
+        Relationships: [];
+      };
       vw_fiado_saldos: {
         Row: {
           ativo: boolean | null;
@@ -169,20 +312,37 @@ export type Database = {
       };
     };
     Functions: {
-      abrir_caixa: { Args: { p_valor_abertura: number }; Returns: string };
+      abrir_caixa: { Args: { p_loja_id: string; p_valor_abertura: number }; Returns: string };
       cancelar_venda: { Args: { p_venda_id: string }; Returns: undefined };
-      fechar_caixa: { Args: { p_observacao?: string; p_valor_contado: number }; Returns: Json };
+      fechar_caixa: { Args: { p_loja_id: string; p_observacao?: string; p_valor_contado: number }; Returns: Json };
       finalizar_venda: {
-        Args: { p_cliente_id?: string; p_desconto?: number; p_forma_pagamento: string; p_itens: Json; p_valor_recebido?: number };
+        Args: {
+          p_loja_id: string;
+          p_cliente_id?: string;
+          p_desconto?: number;
+          p_forma_pagamento: string;
+          p_itens: Json;
+          p_valor_recebido?: number;
+        };
         Returns: string;
       };
-      movimentar_caixa: { Args: { p_motivo?: string; p_tipo: string; p_valor: number }; Returns: string };
-      painel: { Args: { p_fim: string; p_inicio: string }; Returns: Json };
+      movimentar_caixa: { Args: { p_loja_id: string; p_motivo?: string; p_tipo: string; p_valor: number }; Returns: string };
+      painel: { Args: { p_fim: string; p_inicio: string; p_loja_id?: string }; Returns: Json };
       receber_fiado: {
-        Args: { p_cliente_id: string; p_forma_pagamento: string; p_observacao?: string; p_valor: number };
+        Args: { p_loja_id: string; p_cliente_id: string; p_forma_pagamento: string; p_observacao?: string; p_valor: number };
         Returns: string;
       };
-      resumo_caixa: { Args: Record<PropertyKey, never>; Returns: Json };
+      resumo_caixa: { Args: { p_loja_id: string }; Returns: Json };
+      registrar_entrada: {
+        Args: { p_loja_id: string; p_itens: Json; p_fornecedor_id?: string; p_numero_nota?: string; p_data?: string; p_observacao?: string };
+        Returns: string;
+      };
+      ajustar_estoque: { Args: { p_loja_id: string; p_produto_id: string; p_quantidade_contada: number; p_motivo?: string }; Returns: number };
+      transferir_estoque: {
+        Args: { p_origem: string; p_destino: string; p_produto_id: string; p_quantidade: number; p_motivo?: string };
+        Returns: undefined;
+      };
+      definir_estoque_minimo: { Args: { p_loja_id: string; p_produto_id: string; p_minimo: number }; Returns: undefined };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };

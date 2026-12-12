@@ -1,10 +1,31 @@
 import { queryOptions } from '@tanstack/react-query';
-import { getPainel, getProdutos, getClientes, getCaixa, getCliente, getComprovante } from './api';
-export const painelQuery = (inicio: string, fim: string) =>
-  queryOptions({ queryKey: ['erp', 'painel', inicio, fim], queryFn: () => getPainel({ data: { inicio, fim } }) });
+import {
+  getCaixa,
+  getCliente,
+  getClientes,
+  getComprovante,
+  getEntrada,
+  getEntradas,
+  getEstoque,
+  getFornecedores,
+  getLojas,
+  getMovimentos,
+  getPainel,
+  getProdutos,
+} from './api';
+
+export const lojasQuery = () => queryOptions({ queryKey: ['erp', 'lojas'], queryFn: getLojas, staleTime: Infinity });
+export const painelQuery = (inicio: string, fim: string, lojaId: string | null) =>
+  queryOptions({ queryKey: ['erp', 'painel', inicio, fim, lojaId], queryFn: () => getPainel({ data: { inicio, fim, lojaId } }) });
 export const produtosQuery = () => queryOptions({ queryKey: ['erp', 'produtos'], queryFn: () => getProdutos() });
+export const estoqueQuery = (lojaId: string) => queryOptions({ queryKey: ['erp', 'estoque', lojaId], queryFn: () => getEstoque({ data: lojaId }) });
+export const movimentosQuery = (produtoId: string, lojaId: string) =>
+  queryOptions({ queryKey: ['erp', 'movimentos', produtoId, lojaId], queryFn: () => getMovimentos({ data: { produtoId, lojaId } }) });
 export const clientesQuery = () => queryOptions({ queryKey: ['erp', 'clientes'], queryFn: () => getClientes() });
-export const caixaQuery = () => queryOptions({ queryKey: ['erp', 'caixa'], queryFn: () => getCaixa() });
+export const caixaQuery = (lojaId: string) => queryOptions({ queryKey: ['erp', 'caixa', lojaId], queryFn: () => getCaixa({ data: lojaId }) });
 export const clienteQuery = (id: string) => queryOptions({ queryKey: ['erp', 'cliente', id], queryFn: () => getCliente({ data: id }) });
 export const comprovanteQuery = (id: string) =>
   queryOptions({ queryKey: ['erp', 'comprovante', id], queryFn: () => getComprovante({ data: id }) });
+export const fornecedoresQuery = () => queryOptions({ queryKey: ['erp', 'fornecedores'], queryFn: () => getFornecedores() });
+export const entradasQuery = (lojaId: string) => queryOptions({ queryKey: ['erp', 'entradas', lojaId], queryFn: () => getEntradas({ data: lojaId }) });
+export const entradaQuery = (id: string) => queryOptions({ queryKey: ['erp', 'entrada', id], queryFn: () => getEntrada({ data: id }) });

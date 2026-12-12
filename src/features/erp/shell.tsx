@@ -1,22 +1,39 @@
 import { Outlet, Link, useLocation, useNavigate } from '@tanstack/react-router';
-import { LayoutDashboard, ShoppingBasket, Package, UsersRound, Wallet, LogOut, Store, ChevronRight } from 'lucide-react';
+import { ChevronRight, LogOut, Menu, Store } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { NOME_LOJA } from '@/config';
 import { supabase } from '@/lib/supabase';
+import { LojaProvider, useLoja } from './loja';
+import { nav, navMais, navPrincipal } from './nav';
 import { erro } from './shared';
 
-const nav = [
-  { to: '/painel', label: 'Painel', icon: LayoutDashboard },
-  { to: '/vender', label: 'Vender', icon: ShoppingBasket },
-  { to: '/produtos', label: 'Produtos', icon: Package },
-  { to: '/fiado', label: 'Fiado', icon: UsersRound },
-  { to: '/caixa', label: 'Caixa', icon: Wallet },
-] as const;
+export function Shell({ userId }: { userId: string }) {
+  return (
+    <LojaProvider userId={userId}>
+      <Layout />
+    </LojaProvider>
+  );
+}
 
-export function Shell() {
+function SeletorLoja({ className = '' }: { className?: string }) {
+  const { ativas, loja, setLojaId } = useLoja();
+  if (ativas.length < 2) return <span className={`truncate font-medium ${className}`}>{loja.nome}</span>;
+  return (
+    <select aria-label="Loja" className={`h-10 max-w-48 font-medium ${className}`} value={loja.id} onChange={(e) => setLojaId(e.target.value)}>
+      {ativas.map((l) => (
+        <option key={l.id} value={l.id}>
+          {l.nome}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function Layout() {
   const path = useLocation({ select: (s) => s.pathname });
   const navigate = useNavigate();
-  const atual = nav.find((n) => path.startsWith(n.to));
+  const ativo = (to: string) => path === to || path.startsWith(`${to}/`);
+  const atual = nav.find((n) => ativo(n.to));
+  const emMais = path === '/mais' || navMais.some((n) => ativo(n.to));
 
   async function sair() {
     const { error } = await supabase.auth.signOut();
@@ -36,21 +53,23 @@ export function Shell() {
           </span>
         </Link>
         <div className="sidebar-shop">
-          <span className="text-xs text-muted-foreground">SUA LOJA</span>
-          <p className="mt-1 font-medium">{NOME_LOJA}</p>
+          <span className="text-xs text-muted-foreground">LOJA</span>
+          <div className="mt-1">
+            <SeletorLoja className="w-full" />
+          </div>
         </div>
-        <nav className="grid gap-2">
+        <nav className="grid gap-1 overflow-y-auto">
           {nav.map((n) => (
             <Button
               asChild
               variant="ghost"
               key={n.to}
-              className={`h-12 justify-start gap-3 px-5 ${path.startsWith(n.to) ? 'bg-primary/8 text-primary hover:bg-primary/10' : 'text-muted-foreground'}`}
+              className={`h-11 justify-start gap-3 px-5 ${ativo(n.to) ? 'bg-primary/8 text-primary hover:bg-primary/10' : 'text-muted-foreground'}`}
             >
               <Link to={n.to}>
                 <n.icon size={20} />
                 {n.label}
-                {path.startsWith(n.to) && <ChevronRight className="ml-auto" />}
+                {ativo(n.to) && <ChevronRight className="ml-auto" />}
               </Link>
             </Button>
           ))}
@@ -58,11 +77,11 @@ export function Shell() {
       </aside>
       <div className="min-w-0 flex-1">
         <header className="topbar no-print">
-          <div className="flex items-center gap-2 text-sm">
-            <Store className="size-5 text-primary" />
-            <span className="font-medium">{NOME_LOJA}</span>
+          <div className="flex min-w-0 items-center gap-2 text-sm">
+            <Store className="size-5 shrink-0 text-primary" />
+            <SeletorLoja />
             <ChevronRight className="hidden size-4 text-muted-foreground md:block" />
-            <span className="hidden text-muted-foreground md:block">{atual?.label ?? 'Comprovante'}</span>
+            <span className="hidden text-muted-foreground md:block">{atual?.label ?? ''}</span>
           </div>
           <Button variant="ghost" onClick={sair} className="text-muted-foreground">
             <LogOut />
@@ -74,19 +93,17 @@ export function Shell() {
         </main>
       </div>
       <nav className="bottom-nav no-print">
-        {nav.map((n) => (
-          <Button
-            asChild
-            variant="ghost"
-            key={n.to}
-            className={`h-14 flex-col gap-1 px-1 text-[11px] ${path.startsWith(n.to) ? 'text-primary' : 'text-muted-foreground'}`}
-          >
-            <Link to={n.to}>
-              <n.icon className="size-5" />
-              {n.label}
-            </Link>
-          </Button>
-        ))}
+        {[...navPrincipal, { to: '/mais' as const, label: 'Mais', icon: Menu }].map((n) => {
+          const marcado = n.to === '/mais' ? emMais : ativo(n.to);
+          return (
+            <Button asChild variant="ghost" key={n.to} className={`h-14 flex-col gap-1 px-1 text-[11px] ${marcado ? 'text-primary' : 'text-muted-foreground'}`}>
+              <Link to={n.to}>
+                <n.icon className="size-5" />
+                {n.label}
+              </Link>
+            </Button>
+          );
+        })}
       </nav>
     </div>
   );

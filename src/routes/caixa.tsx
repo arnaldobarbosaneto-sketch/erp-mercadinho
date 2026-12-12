@@ -21,6 +21,7 @@ import { dataHora, dinheiro, hora } from '@/features/erp/format';
 import { formaLabel, type Resumo, type Venda } from '@/features/erp/model';
 import { lerValor, rodar } from '@/features/erp/acoes';
 import { Empty, Field, Loading, Modal, PageHeading, Submit } from '@/features/erp/shared';
+import { useLoja } from '@/features/erp/loja';
 
 export const caixaRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -29,7 +30,8 @@ export const caixaRoute = createRoute({
 });
 
 function Caixa() {
-  const { data, isPending, error } = useQuery(caixaQuery());
+  const { loja } = useLoja();
+  const { data, isPending, error } = useQuery(caixaQuery(loja.id));
   if (isPending) return <Loading />;
   if (error) return <Empty title="Não foi possível carregar o caixa" description={error.message} />;
   return data.resumo ? <CaixaAberto resumo={data.resumo} vendas={data.vendas} /> : <CaixaFechado historico={data.historico} />;
@@ -37,6 +39,7 @@ function Caixa() {
 
 function CaixaFechado({ historico }: { historico: { id: string; fechado_em: string | null; valor_abertura: number; valor_esperado: number | null; valor_contado: number | null }[] }) {
   const qc = useQueryClient();
+  const { loja } = useLoja();
   const [valor, setValor] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -45,7 +48,7 @@ function CaixaFechado({ historico }: { historico: { id: string; fechado_em: stri
     const v = lerValor(valor || '0', 'Troco inicial');
     if (v === null || busy) return;
     setBusy(true);
-    const r = await rodar(() => operar({ data: { action: 'abrir', valor: v } }));
+    const r = await rodar(() => operar({ data: { action: 'abrir', lojaId: loja.id, valor: v } }));
     setBusy(false);
     if (r.ok) {
       toast.success('Caixa aberto');
@@ -56,7 +59,7 @@ function CaixaFechado({ historico }: { historico: { id: string; fechado_em: stri
 
   return (
     <>
-      <PageHeading title="Caixa" description="O caixa está fechado.">
+      <PageHeading title="Caixa" description={`O caixa de ${loja.nome} está fechado.`}>
         <span className="badge status-closed">Fechado</span>
       </PageHeading>
       <form className="metric-card grid max-w-md gap-4" onSubmit={abrir}>
@@ -96,6 +99,7 @@ function CaixaFechado({ historico }: { historico: { id: string; fechado_em: stri
 
 function CaixaAberto({ resumo, vendas }: { resumo: Resumo; vendas: Venda[] }) {
   const qc = useQueryClient();
+  const { loja } = useLoja();
   const [movimento, setMovimento] = useState<'sangria' | 'suprimento' | null>(null);
   const [fechando, setFechando] = useState(false);
   const [resultado, setResultado] = useState<{ esperado: number; contado: number; diferenca: number } | null>(null);
@@ -112,7 +116,7 @@ function CaixaAberto({ resumo, vendas }: { resumo: Resumo; vendas: Venda[] }) {
     const v = lerValor(valor);
     if (v === null) return;
     setBusy(true);
-    const r = await rodar(() => operar({ data: { action: 'movimentar', tipo: movimento, valor: v, motivo: motivo.trim() } }));
+    const r = await rodar(() => operar({ data: { action: 'movimentar', lojaId: loja.id, tipo: movimento, valor: v, motivo: motivo.trim() } }));
     setBusy(false);
     if (!r.ok) return;
     toast.success(movimento === 'sangria' ? 'Sangria registrada' : 'Suprimento registrado');
@@ -128,7 +132,7 @@ function CaixaAberto({ resumo, vendas }: { resumo: Resumo; vendas: Venda[] }) {
     const v = lerValor(valor, 'Valor contado');
     if (v === null) return;
     setBusy(true);
-    const r = await rodar(() => operar({ data: { action: 'fechar', valor: v, observacao: motivo.trim() } }));
+    const r = await rodar(() => operar({ data: { action: 'fechar', lojaId: loja.id, valor: v, observacao: motivo.trim() } }));
     setBusy(false);
     if (!r.ok) return;
     setResultado(r.data as { esperado: number; contado: number; diferenca: number });
@@ -156,7 +160,7 @@ function CaixaAberto({ resumo, vendas }: { resumo: Resumo; vendas: Venda[] }) {
 
   return (
     <>
-      <PageHeading title="Caixa" description={`Aberto às ${hora(resumo.aberto_em)}`}>
+      <PageHeading title="Caixa" description={`${loja.nome} · aberto às ${hora(resumo.aberto_em)}`}>
         <span className="badge status-open">Aberto</span>
       </PageHeading>
 

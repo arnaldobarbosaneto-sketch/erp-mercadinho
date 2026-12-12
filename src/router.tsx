@@ -9,12 +9,31 @@ import { fiadoRoute } from './routes/fiado';
 import { clienteRoute } from './routes/cliente';
 import { caixaRoute } from './routes/caixa';
 import { comprovanteRoute } from './routes/comprovante';
+import { compraNovaRoute, compraRoute, comprasRoute } from './routes/compras';
+import { fornecedoresRoute } from './routes/fornecedores';
+import { lojasRoute } from './routes/lojas';
+import { maisRoute } from './routes/mais';
 
 export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000 } } });
 
 const routeTree = rootRoute.addChildren([
   authRoute,
-  appRoute.addChildren([indexRoute, painelRoute, venderRoute, produtosRoute, fiadoRoute, clienteRoute, caixaRoute, comprovanteRoute]),
+  appRoute.addChildren([
+    indexRoute,
+    painelRoute,
+    venderRoute,
+    produtosRoute,
+    fiadoRoute,
+    clienteRoute,
+    caixaRoute,
+    comprovanteRoute,
+    comprasRoute,
+    compraNovaRoute,
+    compraRoute,
+    fornecedoresRoute,
+    lojasRoute,
+    maisRoute,
+  ]),
 ]);
 
 // Rotas no "#" (ex.: .../#/vender): o GitHub Pages só serve arquivos, sem rotas no servidor.

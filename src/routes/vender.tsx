@@ -14,6 +14,7 @@ import { formas, type CartItem, type Forma, type Produto } from '@/features/erp/
 import { lerValor, rodar } from '@/features/erp/acoes';
 import { Scanner } from '@/features/erp/scanner';
 import { ClienteForm } from '@/features/erp/cliente-form';
+import { useLoja } from '@/features/erp/loja';
 import { Empty, Field, Loading, Modal, PageHeading, SearchField } from '@/features/erp/shared';
 
 export const venderRoute = createRoute({
@@ -24,7 +25,8 @@ export const venderRoute = createRoute({
 
 function Vender() {
   const { user } = venderRoute.useRouteContext();
-  const caixa = useQuery(caixaQuery());
+  const { loja } = useLoja();
+  const caixa = useQuery(caixaQuery(loja.id));
   const produtos = useQuery(produtosQuery());
   const [concluida, setConcluida] = useState<{ id: string; total: number; troco: number } | null>(null);
 
@@ -39,11 +41,12 @@ function Vender() {
 
 function CaixaFechado() {
   const qc = useQueryClient();
+  const { loja } = useLoja();
   const [valor, setValor] = useState('');
   const [busy, setBusy] = useState(false);
   return (
     <>
-      <PageHeading title="Vender" description="Abra o caixa para começar a vender." />
+      <PageHeading title="Vender" description={`Abra o caixa de ${loja.nome} para começar a vender.`} />
       <div className="metric-card max-w-md">
         <p className="mb-4 font-medium">Caixa fechado</p>
         <form
@@ -53,7 +56,7 @@ function CaixaFechado() {
             const v = lerValor(valor || '0', 'Troco inicial');
             if (v === null || busy) return;
             setBusy(true);
-            const r = await rodar(() => operar({ data: { action: 'abrir', valor: v } }));
+            const r = await rodar(() => operar({ data: { action: 'abrir', lojaId: loja.id, valor: v } }));
             setBusy(false);
             if (r.ok) {
               toast.success('Caixa aberto');
@@ -301,6 +304,7 @@ function Finalizar({
   onConcluida: (v: { id: string; total: number; troco: number }) => void;
 }) {
   const qc = useQueryClient();
+  const { loja } = useLoja();
   const clientes = useQuery({ ...clientesQuery(), enabled: open });
   const [forma, setForma] = useState<Forma>('dinheiro');
   const [descontoTxt, setDescontoTxt] = useState('');
@@ -331,6 +335,7 @@ function Finalizar({
       operar({
         data: {
           action: 'vender',
+          lojaId: loja.id,
           itens: itensRPC(itens),
           forma,
           desconto: d,

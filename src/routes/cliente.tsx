@@ -13,6 +13,7 @@ import { formaLabel } from '@/features/erp/model';
 import { lerValor, rodar } from '@/features/erp/acoes';
 import { ClienteForm } from '@/features/erp/cliente-form';
 import { Back, Empty, Field, Loading, Modal, PageHeading, Submit } from '@/features/erp/shared';
+import { useLoja } from '@/features/erp/loja';
 
 export const clienteRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -26,6 +27,7 @@ const formasReceber: FormaReceber[] = ['dinheiro', 'pix', 'debito', 'credito'];
 function ClienteDetalhe() {
   const { id } = clienteRoute.useParams();
   const qc = useQueryClient();
+  const { loja } = useLoja();
   const { data, isPending, error } = useQuery(clienteQuery(id));
   const [editando, setEditando] = useState(false);
   const [recebendo, setRecebendo] = useState(false);
@@ -45,7 +47,7 @@ function ClienteDetalhe() {
     const v = lerValor(valor);
     if (v === null) return;
     setBusy(true);
-    const r = await rodar(() => operar({ data: { action: 'receber', clienteId: id, valor: v, forma, observacao: obs.trim() } }));
+    const r = await rodar(() => operar({ data: { action: 'receber', lojaId: loja.id, clienteId: id, valor: v, forma, observacao: obs.trim() } }));
     setBusy(false);
     if (!r.ok) return;
     toast.success('Pagamento registrado');
