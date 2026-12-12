@@ -1,0 +1,27 @@
+import { createHashHistory, createRouter } from '@tanstack/react-router';
+import { QueryClient } from '@tanstack/react-query';
+import { appRoute, indexRoute, rootRoute } from './routes/root';
+import { authRoute } from './routes/auth';
+import { painelRoute } from './routes/painel';
+import { venderRoute } from './routes/vender';
+import { produtosRoute } from './routes/produtos';
+import { fiadoRoute } from './routes/fiado';
+import { clienteRoute } from './routes/cliente';
+import { caixaRoute } from './routes/caixa';
+import { comprovanteRoute } from './routes/comprovante';
+
+export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000 } } });
+
+const routeTree = rootRoute.addChildren([
+  authRoute,
+  appRoute.addChildren([indexRoute, painelRoute, venderRoute, produtosRoute, fiadoRoute, clienteRoute, caixaRoute, comprovanteRoute]),
+]);
+
+// Rotas no "#" (ex.: .../#/vender): o GitHub Pages só serve arquivos, sem rotas no servidor.
+export const router = createRouter({ routeTree, history: createHashHistory(), context: { queryClient } });
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router;
+  }
+}

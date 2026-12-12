@@ -1,0 +1,54 @@
+import type { CartItem } from './model';
+export const dinheiro = (value: number | null | undefined) =>
+  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value ?? 0);
+export const quantidade = (value: number) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 }).format(value);
+// "1.234,56" -> 1234.56; "0,350" -> 0.35; "12.5" -> 12.5; vazio -> 0; lixo -> NaN
+export function numero(value: string): number {
+  const normalized = value.trim().replace(/\s/g, '').replace(/R\$/g, '');
+  if (!normalized) return 0;
+  return Number(normalized.includes(',') ? normalized.replace(/\./g, '').replace(',', '.') : normalized);
+}
+export const dataHora = (value: string) =>
+  new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Fortaleza' }).format(new Date(value));
+export const hora = (value: string) =>
+  new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Fortaleza' }).format(new Date(value));
+export function hoje(date = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Fortaleza', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+}
+export function periodo(mode: string, date = new Date()): { inicio: string; fim: string } {
+  const fim = hoje(date);
+  const start = new Date(`${fim}T12:00:00Z`);
+  if (mode === '7 dias') start.setUTCDate(start.getUTCDate() - 6);
+  if (mode === 'Este mês') start.setUTCDate(1);
+  return { inicio: hoje(start), fim };
+}
+export function totalCarrinho(items: CartItem[]) {
+  return Math.round(items.reduce((sum, item) => sum + Math.round(item.produto.preco_venda * item.quantidade * 100), 0)) / 100;
+}
+export function itensRPC(items: CartItem[]) {
+  return items.map((item) => ({ produto_id: item.produto.id, quantidade: item.quantidade }));
+}
+export function margem(custo: number, venda: number) {
+  return venda > 0 ? ((venda - custo) / venda) * 100 : 0;
+}
+export function cartKey(userId: string) {
+  return `erp-mercadinho:carrinho:${userId}`;
+}
+export function lerCarrinho(raw: string | null): CartItem[] {
+  try {
+    const parsed: unknown = JSON.parse(raw ?? '[]');
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is CartItem =>
+        typeof item === 'object' &&
+        item !== null &&
+        typeof item.quantidade === 'number' &&
+        item.quantidade > 0 &&
+        item.produto &&
+        typeof item.produto.id === 'string' &&
+        typeof item.produto.preco_venda === 'number',
+    );
+  } catch {
+    return [];
+  }
+}

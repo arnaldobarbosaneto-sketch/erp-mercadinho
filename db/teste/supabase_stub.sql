@@ -1,0 +1,13 @@
+-- Imita o mínimo do Supabase pra testar localmente: auth.users, auth.uid(), papéis e permissões padrão.
+create schema auth;
+create table auth.users (id uuid primary key);
+create function auth.uid() returns uuid language sql stable as $$
+  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+$$;
+create role anon nologin;
+create role authenticated nologin;
+grant usage on schema public, auth to anon, authenticated;
+grant execute on function auth.uid() to public;
+-- projeto novo do Supabase: tabelas novas NÃO são liberadas automaticamente; funções sim (padrão do Postgres)
+alter default privileges in schema public grant all on functions to anon, authenticated;
+insert into auth.users values ('11111111-1111-1111-1111-111111111111'), ('22222222-2222-2222-2222-222222222222');
