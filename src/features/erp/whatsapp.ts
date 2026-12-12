@@ -1,5 +1,5 @@
 import { dataHora, dinheiro, quantidade } from './format';
-import { formaLabel, type Painel, type Resumo } from './model';
+import { entradasPorForma, formaLabel, type Painel, type Resumo } from './model';
 
 // Telefone brasileiro com DDD (10 ou 11 dígitos) ganha o 55; sem número válido o WhatsApp abre para escolher o contato.
 export function linkWhatsApp(telefone: string | null | undefined, texto: string) {
@@ -25,6 +25,9 @@ export function textoResumoDia(loja: string, r: Resumo, fechamento: { esperado: 
     `Vendas: ${r.qtd_vendas} · ${dinheiro(r.total_vendas)}`,
     ...Object.entries(r.por_forma).map(([f, v]) => `  ${formaLabel(f)}: ${dinheiro(v)}`),
     ...(r.fiado_recebido > 0 ? [`Fiado recebido: ${dinheiro(r.fiado_recebido)}`] : []),
+    ...Object.entries(r.fiado_por_forma ?? {}).map(([f, v]) => `  ${formaLabel(f)}: ${dinheiro(v)}`),
+    'Entrou no caixa (vendas + fiado):',
+    ...Object.entries(entradasPorForma(r)).map(([f, v]) => `  ${formaLabel(f)}: ${dinheiro(v)}`),
     ...(r.suprimentos > 0 ? [`Suprimentos: ${dinheiro(r.suprimentos)}`] : []),
     ...(r.sangrias > 0 ? [`Sangrias: ${dinheiro(r.sangrias)}`] : []),
     ...(r.devolucoes > 0 ? [`Devoluções em dinheiro: ${dinheiro(r.devolucoes)}`] : []),

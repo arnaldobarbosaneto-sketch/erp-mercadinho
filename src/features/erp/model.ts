@@ -95,9 +95,21 @@ export type Resumo = {
   suprimentos: number;
   sangrias: number;
   fiado_recebido: number;
+  fiado_por_forma?: Record<string, number>;
   devolucoes: number;
   dinheiro_esperado: number;
 };
+
+// o que de fato entrou no caixa em cada forma: vendas pagas na hora + fiado recebido
+// (venda no fiado e troca não são dinheiro entrando)
+export function entradasPorForma(r: Pick<Resumo, 'por_forma' | 'fiado_por_forma'>) {
+  const total: Record<string, number> = {};
+  for (const [f, v] of [...Object.entries(r.por_forma), ...Object.entries(r.fiado_por_forma ?? {})]) {
+    if (f === 'fiado' || f === 'troca') continue;
+    total[f] = Math.round(((total[f] ?? 0) + Number(v)) * 100) / 100;
+  }
+  return total;
+}
 
 export const tiposMovimento: Record<string, string> = {
   saldo_inicial: 'Saldo inicial',

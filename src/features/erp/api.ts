@@ -2,6 +2,7 @@
 // RLS (cada um só vê o que é seu) e as funções RPC (venda, caixa, estoque e fiado só mudam por elas).
 import { supabase } from '@/lib/supabase';
 import type { Cliente, Dre, Ficha, Fluxo, Fornecedor, Loja, Painel, Produto, Promocao, Resumo } from './model';
+import { centavos } from './format';
 
 type Resposta = { data: unknown; error: { message: string; code?: string } | null };
 
@@ -81,6 +82,17 @@ export async function getCaixa({ data: lojaId }: { data: string }) {
         supabase.from('vendas').select('*').eq('caixa_id', resumo.caixa_id).order('criado_em', { ascending: false }).order('id').range(de, ate),
       )
     : [];
+  // o banco só manda o total do fiado recebido; a forma de cada pagamento vem daqui
+  if (resumo) {
+    const pagos = await todas((de, ate) =>
+      supabase.from('fiado_lancamentos').select('forma_pagamento, valor').eq('caixa_id', resumo.caixa_id).eq('tipo', 'pagamento').order('id').range(de, ate),
+    );
+    resumo.fiado_por_forma = {};
+    for (const p of pagos) {
+      const f = p.forma_pagamento ?? 'dinheiro';
+      resumo.fiado_por_forma[f] = centavos((resumo.fiado_por_forma[f] ?? 0) + Number(p.valor));
+    }
+  }
   return { resumo, historico, vendas };
 }
 

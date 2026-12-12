@@ -66,3 +66,13 @@ describe('arquivos', () => {
     expect([...b.slice(0, 4)]).toEqual([0x50, 0x4b, 0x03, 0x04]);
   });
 });
+
+import { entradasPorForma } from './model';
+describe('caixa', () => {
+  it('soma vendas na hora e fiado recebido por forma; venda no fiado e troca não entram', () => {
+    expect(
+      entradasPorForma({ por_forma: { dinheiro: 41, pix: 121.33, fiado: 20, troca: 5 }, fiado_por_forma: { dinheiro: 7, pix: 1, credito: 30.1 } }),
+    ).toEqual({ dinheiro: 48, pix: 122.33, credito: 30.1 });
+    expect(entradasPorForma({ por_forma: { dinheiro: 10 } })).toEqual({ dinheiro: 10 });
+  });
+});

@@ -19,7 +19,7 @@ import { caixaQuery } from '@/features/erp/queries';
 import { operar } from '@/features/erp/api';
 import { dataHora, dinheiro, hora } from '@/features/erp/format';
 import { linkWhatsApp, textoResumoDia } from '@/features/erp/whatsapp';
-import { formaLabel, type Resumo, type Venda } from '@/features/erp/model';
+import { entradasPorForma, formaLabel, type Resumo, type Venda } from '@/features/erp/model';
 import { lerValor, rodar } from '@/features/erp/acoes';
 import { Empty, Field, Loading, Modal, PageHeading, Submit } from '@/features/erp/shared';
 import { useLoja } from '@/features/erp/loja';
@@ -176,11 +176,29 @@ function CaixaAberto({ resumo, vendas }: { resumo: Resumo; vendas: Venda[] }) {
               <span>{dinheiro(v)}</span>
             </div>
           ))}
+          {linha('Fiado recebido', resumo.fiado_recebido)}
+          {Object.entries(resumo.fiado_por_forma ?? {}).map(([f, v]) => (
+            <div key={f} className="flex justify-between py-1 pl-4 text-sm">
+              <span className="text-muted-foreground">{formaLabel(f)}</span>
+              <span>{dinheiro(v)}</span>
+            </div>
+          ))}
           {linha('Suprimentos', resumo.suprimentos)}
           {linha('Sangrias', resumo.sangrias)}
-          {linha('Fiado recebido', resumo.fiado_recebido)}
           {resumo.devolucoes > 0 && linha('Devoluções em dinheiro (saíram)', resumo.devolucoes)}
+          <div className="mt-2 rounded-[var(--radius)] bg-muted p-3">
+            <p className="mb-1 text-sm font-medium">Entrou no caixa (vendas + fiado recebido)</p>
+            {Object.entries(entradasPorForma(resumo)).map(([f, v]) => (
+              <div key={f} className="flex justify-between py-0.5 text-sm">
+                <span>{formaLabel(f)}</span>
+                <span className="font-medium">{dinheiro(v)}</span>
+              </div>
+            ))}
+          </div>
           {linha('Dinheiro esperado na gaveta', resumo.dinheiro_esperado, true)}
+          {(resumo.fiado_por_forma?.dinheiro ?? 0) > 0 && (
+            <p className="text-xs text-muted-foreground">Já inclui {dinheiro(resumo.fiado_por_forma!.dinheiro)} de fiado recebido em dinheiro.</p>
+          )}
         </div>
         <div className="grid content-start gap-3">
           <Button variant="outline" className="h-12" onClick={() => setMovimento('sangria')}>
