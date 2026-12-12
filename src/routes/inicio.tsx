@@ -1,0 +1,129 @@
+import { createRoute, Link } from '@tanstack/react-router';
+import { useState } from 'react';
+import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { coresBloco, padrao, useAparencia, type Bloco } from '@/features/erp/aparencia';
+import { useLoja } from '@/features/erp/loja';
+import { nav } from '@/features/erp/nav';
+import { PageHeading } from '@/features/erp/shared';
+import { appRoute } from './root';
+
+export const inicioRoute = createRoute({ getParentRoute: () => appRoute, path: 'inicio', component: Inicio });
+
+const fundo = (cor: string) => (cor === 'marca' ? undefined : { backgroundColor: cor, color: '#fff' });
+const saudacao = () => {
+  const h = new Date().getHours();
+  return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+};
+
+function Inicio() {
+  const { aparencia, salvar } = useAparencia();
+  const { loja } = useLoja();
+  const [rascunho, setRascunho] = useState<Bloco[] | null>(null); // não nulo = editando
+  const [busy, setBusy] = useState(false);
+  const blocos = rascunho ?? aparencia.inicio;
+  const item = (to: string) => nav.find((n) => n.to === to)!;
+  const mudar = (i: number, b: Partial<Bloco>) => setRascunho((r) => r!.map((x, j) => (j === i ? { ...x, ...b } : x)));
+  const mover = (i: number, d: number) =>
+    setRascunho((r) => {
+      const n = [...r!];
+      [n[i], n[i + d]] = [n[i + d], n[i]];
+      return n;
+    });
+  const faltam = nav.filter((n) => n.to !== '/inicio' && !blocos.some((b) => b.to === n.to));
+
+  return (
+    <>
+      <PageHeading title={`${saudacao()}!`} description={`${loja.nome} · ${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}`}>
+        {rascunho ? (
+          <>
+            <Button variant="ghost" onClick={() => setRascunho(null)}>
+              Cancelar
+            </Button>
+            <Button
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                await salvar({ inicio: rascunho });
+                setBusy(false);
+                setRascunho(null);
+              }}
+            >
+              Salvar
+            </Button>
+          </>
+        ) : (
+          <Button variant="outline" onClick={() => setRascunho(aparencia.inicio)}>
+            Personalizar
+          </Button>
+        )}
+      </PageHeading>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {blocos.map((b, i) => {
+          const n = item(b.to);
+          const corpo = (
+            <>
+              <n.icon className="size-8" />
+              <span className="mt-auto text-lg leading-tight font-semibold">{n.label}</span>
+              {n.descricao && <span className="text-xs leading-snug opacity-85">{n.descricao}</span>}
+            </>
+          );
+          const classe = `flex min-h-36 flex-col gap-2 rounded-[var(--radius)] p-4 text-left shadow-sm ${b.cor === 'marca' ? 'bg-primary text-primary-foreground' : ''}`;
+          if (!rascunho)
+            return (
+              <Link key={b.to} to={n.to} className={`${classe} transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2`} style={fundo(b.cor)}>
+                {corpo}
+              </Link>
+            );
+          return (
+            <div key={b.to} className="grid gap-2">
+              <div className={`${classe} relative`} style={fundo(b.cor)}>
+                <button type="button" aria-label={`Tirar ${n.label}`} className="absolute top-2 right-2 rounded-full bg-black/25 p-1" onClick={() => setRascunho((r) => r!.filter((_, j) => j !== i))}>
+                  <X className="size-4" />
+                </button>
+                {corpo}
+              </div>
+              <div className="flex flex-wrap items-center gap-1">
+                <Button size="icon" variant="outline" className="size-8" aria-label={`Mover ${n.label} para trás`} disabled={i === 0} onClick={() => mover(i, -1)}>
+                  <ChevronLeft />
+                </Button>
+                <Button size="icon" variant="outline" className="size-8" aria-label={`Mover ${n.label} para frente`} disabled={i === blocos.length - 1} onClick={() => mover(i, 1)}>
+                  <ChevronRight />
+                </Button>
+                {coresBloco.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-label={`Cor ${c === 'marca' ? 'principal' : c} para ${n.label}`}
+                    aria-pressed={b.cor === c}
+                    className={`size-6 rounded-full border-2 ${b.cor === c ? 'border-foreground' : 'border-transparent'} ${c === 'marca' ? 'bg-primary' : ''}`}
+                    style={c === 'marca' ? undefined : { backgroundColor: c }}
+                    onClick={() => mudar(i, { cor: c })}
+                  />
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {rascunho && (
+        <section className="mt-6 grid gap-3">
+          <h2 className="section-title">Adicionar bloco</h2>
+          <div className="flex flex-wrap gap-2">
+            {faltam.map((n) => (
+              <Button key={n.to} variant="outline" size="sm" onClick={() => setRascunho((r) => [...r!, { to: n.to, cor: coresBloco[r!.length % coresBloco.length] }])}>
+                <Plus />
+                {n.label}
+              </Button>
+            ))}
+          </div>
+          <Button variant="ghost" className="justify-self-start" onClick={() => setRascunho(padrao.inicio)}>
+            Voltar ao padrão
+          </Button>
+        </section>
+      )}
+    </>
+  );
+}

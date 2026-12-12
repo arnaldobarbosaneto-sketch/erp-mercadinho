@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { corDoTema } from './aparencia';
 import { Download, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { dataBR, dinheiro } from './format';
@@ -15,7 +16,7 @@ function desenhar(canvas: HTMLCanvasElement, loja: Loja, ofertas: Oferta[]) {
   canvas.width = W;
   canvas.height = H;
   const fonte = (peso: number, px: number) => `${peso} ${px}px Poppins, Arial, sans-serif`;
-  ctx.fillStyle = '#7A1F3D';
+  ctx.fillStyle = corDoTema('--marca');
   ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#FFD23F';
   ctx.font = fonte(800, 120);

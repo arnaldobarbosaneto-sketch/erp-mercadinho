@@ -1,4 +1,6 @@
 import { createRootRouteWithContext, createRoute, Link, Outlet, redirect } from '@tanstack/react-router';
+import { lerAparencia } from '@/features/erp/aparencia';
+import { rotasNav } from '@/features/erp/nav';
 import type { QueryClient } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
 import { supabase } from '@/lib/supabase';
@@ -44,13 +46,14 @@ export const appRoute = createRoute({
 
 function App(): React.JSX.Element {
   const { user } = appRoute.useRouteContext();
-  return <Shell userId={user.id} />;
+  return <Shell user={user} />;
 }
 
 export const indexRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/',
-  beforeLoad: () => {
-    throw redirect({ to: '/painel' });
+  // abre na primeira tela da barra de baixo escolhida em Ajustes
+  beforeLoad: ({ context }) => {
+    throw redirect({ to: lerAparencia(context.user.user_metadata?.aparencia, rotasNav).barra[0] as '/painel' });
   },
 });

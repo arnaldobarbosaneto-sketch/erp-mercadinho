@@ -16,14 +16,15 @@ import { Field, Loading, Submit } from './shared';
 const un = (item: ItemEstoque) => (item.unidade === 'KG' ? 'kg' : 'un');
 
 // diminui a foto no próprio aparelho antes de subir (cabe folgado no plano grátis)
-async function comprimir(arquivo: File): Promise<Blob> {
+// png mantém o fundo transparente (logo); jpeg é menor (fotos)
+export async function comprimir(arquivo: File, maximo = 600, tipo: 'image/jpeg' | 'image/png' = 'image/jpeg'): Promise<Blob> {
   const img = await createImageBitmap(arquivo);
-  const escala = Math.min(1, 600 / Math.max(img.width, img.height));
+  const escala = Math.min(1, maximo / Math.max(img.width, img.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(img.width * escala);
   canvas.height = Math.round(img.height * escala);
   canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height);
-  return new Promise((ok, falha) => canvas.toBlob((b) => (b ? ok(b) : falha(new Error('Não deu para ler a foto'))), 'image/jpeg', 0.8));
+  return new Promise((ok, falha) => canvas.toBlob((b) => (b ? ok(b) : falha(new Error('Não deu para ler a foto'))), tipo, 0.8));
 }
 
 export function FotoProduto({ item }: { item: ItemEstoque }) {

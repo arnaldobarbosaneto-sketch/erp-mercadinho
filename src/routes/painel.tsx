@@ -1,4 +1,5 @@
 import { createRoute, Link } from '@tanstack/react-router';
+import { corDoTema } from '@/features/erp/aparencia';
 import { appRoute } from './root';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -145,7 +146,7 @@ function Painel() {
                     <XAxis dataKey="rotulo" tickLine={false} axisLine={false} fontSize={12} />
                     <YAxis tickLine={false} axisLine={false} fontSize={12} width={70} tickFormatter={(v: number) => dinheiro(v)} />
                     <Tooltip formatter={(v: number) => dinheiro(v)} labelFormatter={(l) => `Dia ${l}`} />
-                    <Bar dataKey="total" name="Faturamento" fill="#7A1F3D" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                    <Bar dataKey="total" name="Faturamento" fill={corDoTema()} radius={[4, 4, 0, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

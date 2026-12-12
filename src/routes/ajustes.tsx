@@ -5,7 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { pesar, temSerial } from '@/features/erp/balanca-serial';
 import { quantidade } from '@/features/erp/format';
-import { baudBalanca, definirPin, minutosPin, pinLigado, salvarBaudBalanca, salvarTema, temaAtual, type Tema } from '@/features/erp/preferencias';
+import { baudBalanca, definirPin, letraAtual, minutosPin, pinLigado, salvarBaudBalanca, salvarLetra, salvarTema, salvarVisaoPdv, tamanhosLetra, temaAtual, visaoPdv, type Letra, type Tema } from '@/features/erp/preferencias';
+import { AparenciaLoja, BarraDeBaixo } from '@/features/erp/ajustes-loja';
+import { LayoutGrid, List } from 'lucide-react';
 import { Field, PageHeading } from '@/features/erp/shared';
 import { appRoute } from './root';
 
@@ -18,18 +20,48 @@ function Ajustes() {
   const [pin, setPin] = useState('');
   const [minutos, setMinutos] = useState(String(minutosPin()));
   const [baud, setBaud] = useState(baudBalanca());
+  const [letra, setLetra] = useState(letraAtual);
+  const [visao, setVisao] = useState(visaoPdv);
 
   return (
     <>
-      <PageHeading title="Ajustes deste aparelho" description="Valem só neste celular ou computador." />
-      <section className="metric-card mb-4 grid max-w-xl gap-3">
-        <h2 className="font-semibold">Aparência</h2>
-        <div className="grid grid-cols-3 gap-2">
-          {(['claro', 'escuro', 'sistema'] as const).map((t) => (
-            <Button key={t} variant={t === tema ? 'default' : 'outline'} onClick={() => (salvarTema(t), setTema(t))}>
-              {t === 'claro' ? 'Claro' : t === 'escuro' ? 'Escuro' : 'Igual ao celular'}
-            </Button>
-          ))}
+      <PageHeading title="Ajustes" description="Deixe o sistema com a cara da sua loja." />
+      <AparenciaLoja />
+      <BarraDeBaixo />
+
+      <h2 className="mt-8 mb-3 text-lg font-semibold">Neste aparelho</h2>
+      <section className="metric-card mb-4 grid max-w-xl gap-4">
+        <div className="grid gap-2">
+          <h3 className="font-semibold">Claro ou escuro</h3>
+          <div className="grid grid-cols-3 gap-2">
+            {(['claro', 'escuro', 'sistema'] as const).map((t) => (
+              <Button key={t} variant={t === tema ? 'default' : 'outline'} onClick={() => (salvarTema(t), setTema(t))}>
+                {t === 'claro' ? 'Claro' : t === 'escuro' ? 'Escuro' : 'Igual ao celular'}
+              </Button>
+            ))}
+          </div>
+        </div>
+        <div className="grid gap-2">
+          <h3 className="font-semibold">Tamanho da letra</h3>
+          <div className="grid grid-cols-4 gap-2">
+            {(Object.keys(tamanhosLetra) as Letra[]).map((l) => (
+              <Button key={l} variant={l === letra ? 'default' : 'outline'} aria-label={`Letra ${l}`} onClick={() => (salvarLetra(l), setLetra(l))}>
+                <span style={{ fontSize: tamanhosLetra[l] }}>Aa</span>
+              </Button>
+            ))}
+          </div>
+        </div>
+        <div className="grid gap-2">
+          <h3 className="font-semibold">Produtos no PDV</h3>
+          <div className="grid grid-cols-2 gap-2">
+            {(['lista', 'grade'] as const).map((v) => (
+              <Button key={v} variant={v === visao ? 'default' : 'outline'} onClick={() => (salvarVisaoPdv(v), setVisao(v))}>
+                {v === 'lista' ? <List /> : <LayoutGrid />}
+                {v === 'lista' ? 'Lista compacta' : 'Grade com fotos'}
+              </Button>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">Grade: blocos grandes para tocar, com o carrinho ao lado no computador e no tablet.</p>
         </div>
       </section>
 

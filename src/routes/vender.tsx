@@ -10,7 +10,8 @@ import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { cadastrosClienteQuery, caixaQuery, clientesQuery, embalagensQuery, produtosQuery, promocoesQuery } from '@/features/erp/queries';
 import { pesar } from '@/features/erp/balanca-serial';
-import { baudBalanca } from '@/features/erp/preferencias';
+import { baudBalanca, visaoPdv } from '@/features/erp/preferencias';
+import { GradeProdutos } from '@/features/erp/grade-produtos';
 import { pixCopiaECola } from '@/features/erp/pix';
 import { lerTroca, trocaKey, type Troca } from '@/features/erp/troca';
 import { clienteDaVendaKey } from '@/features/erp/cliente-extras';
@@ -106,6 +107,7 @@ function Pdv({
     typeof window === 'undefined' ? [] : lerCarrinho(localStorage.getItem(chave)),
   );
   const [busca, setBusca] = useState('');
+  const [grade] = useState(() => visaoPdv() === 'grade');
   const [scanner, setScanner] = useState(false);
   const [pesando, setPesando] = useState<{ produto: Produto; texto: string; index?: number } | null>(null);
   const [finalizando, setFinalizando] = useState(false);
@@ -226,6 +228,8 @@ function Pdv({
           </Button>
         </div>
       )}
+      <div className={grade ? 'contents lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-6' : 'contents'}>
+      <div className="contents lg:block lg:min-w-0">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -244,7 +248,9 @@ function Pdv({
         </SearchField>
       </form>
 
-      {termo && (
+      {grade && (termo ? resultados.length > 0 : true) ? (
+        <GradeProdutos produtos={termo ? resultados : ativos} promocoes={promocoes} onEscolher={adicionar} filtrar={!termo} />
+      ) : termo && (
         <div className="mt-2 rounded-lg border bg-card">
           {resultados.length === 0 ? (
             <div className="grid gap-2 p-4">
@@ -263,7 +269,7 @@ function Pdv({
         </div>
       )}
 
-      {!termo && atalhos.length > 0 && (
+      {!grade && !termo && atalhos.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
           {atalhos.map((p) => (
             <Button key={p.id} variant="outline" className="h-12" onClick={() => adicionar(p)}>
@@ -273,7 +279,10 @@ function Pdv({
         </div>
       )}
 
-      <section className="mt-4">
+      </div>
+      <div className={grade ? 'contents lg:sticky lg:top-4 lg:block' : 'contents'}>
+      <section className={grade ? 'mt-4 lg:mt-0 lg:max-h-[calc(100dvh-14rem)] lg:overflow-y-auto' : 'mt-4'}>
+        {grade && <h2 className="section-title mb-1 hidden lg:block">Carrinho {itens.length > 0 && `(${itens.length})`}</h2>}
         {itens.length === 0 ? (
           <Empty title="Carrinho vazio" description="Adicione produtos pela busca, pelo leitor ou pela câmera." />
         ) : (
@@ -324,6 +333,8 @@ function Pdv({
         <Button className="h-14 px-8 text-base" disabled={itens.length === 0} onClick={() => setFinalizando(true)}>
           Finalizar
         </Button>
+      </div>
+      </div>
       </div>
 
       <Scanner

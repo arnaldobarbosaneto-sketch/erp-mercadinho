@@ -26,6 +26,7 @@ import { precosRoute } from './routes/precos';
 import { etiquetasRoute } from './routes/etiquetas';
 import { checklistRoute } from './routes/checklist';
 import { ajustesRoute } from './routes/ajustes';
+import { inicioRoute } from './routes/inicio';
 import { consultaRoute, tvRoute, vitrineRoute } from './routes/vitrine';
 
 export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000 } } });
@@ -63,6 +64,7 @@ const routeTree = rootRoute.addChildren([
     etiquetasRoute,
     checklistRoute,
     ajustesRoute,
+    inicioRoute,
   ]),
 ]);
 

@@ -4,17 +4,26 @@ import { ChevronRight, LogOut, Menu, Store } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase';
 import { LojaProvider, useLoja } from './loja';
-import { nav, navMais, navPrincipal } from './nav';
+import { nav, rotasNav } from './nav';
+import { AparenciaProvider, useAparencia } from './aparencia';
+import type { User } from '@supabase/supabase-js';
 import { erro } from './shared';
 
-export function Shell({ userId }: { userId: string }) {
+export function Shell({ user }: { user: User }) {
   return (
-    <TravaPin userId={userId}>
-      <LojaProvider userId={userId}>
-        <Layout />
-      </LojaProvider>
+    <TravaPin userId={user.id}>
+      <AparenciaProvider user={user} rotas={rotasNav}>
+        <LojaProvider userId={user.id}>
+          <Layout />
+        </LojaProvider>
+      </AparenciaProvider>
     </TravaPin>
   );
+}
+
+function Logo({ className }: { className: string }) {
+  const { aparencia } = useAparencia();
+  return aparencia.logo ? <img src={aparencia.logo} alt="" className={`${className} object-contain`} /> : null;
 }
 
 function SeletorLoja({ className = '' }: { className?: string }) {
@@ -36,7 +45,9 @@ function Layout() {
   const navigate = useNavigate();
   const ativo = (to: string) => path === to || path.startsWith(`${to}/`);
   const atual = nav.find((n) => ativo(n.to));
-  const emMais = path === '/mais' || navMais.some((n) => ativo(n.to));
+  const { aparencia } = useAparencia();
+  const barra = aparencia.barra.map((to) => nav.find((n) => n.to === to)!).filter(Boolean);
+  const emMais = path === '/mais' || !barra.some((n) => ativo(n.to));
 
   async function sair() {
     const { error } = await supabase.auth.signOut();
@@ -47,13 +58,19 @@ function Layout() {
   return (
     <div className="app-layout">
       <aside className="sidebar no-print">
-        <Link to="/painel" className="brand">
-          <span className="brand-icon">
-            <Store size={24} />
-          </span>
-          <span>
-            ERP <strong>Mercadinho</strong>
-          </span>
+        <Link to="/inicio" className="brand">
+          {aparencia.logo ? (
+            <Logo className="h-12 max-w-[180px]" />
+          ) : (
+            <>
+              <span className="brand-icon">
+                <Store size={24} />
+              </span>
+              <span>
+                ERP <strong>Mercadinho</strong>
+              </span>
+            </>
+          )}
         </Link>
         <div className="sidebar-shop">
           <span className="text-xs text-muted-foreground">LOJA</span>
@@ -81,7 +98,7 @@ function Layout() {
       <div className="min-w-0 flex-1">
         <header className="topbar no-print">
           <div className="flex min-w-0 items-center gap-2 text-sm">
-            <Store className="size-5 shrink-0 text-primary" />
+            {aparencia.logo ? <Logo className="h-8 max-w-24 shrink-0 md:hidden" /> : <Store className="size-5 shrink-0 text-primary md:hidden" />}
             <SeletorLoja />
             <ChevronRight className="hidden size-4 text-muted-foreground md:block" />
             <span className="hidden text-muted-foreground md:block">{atual?.label ?? ''}</span>
@@ -96,7 +113,7 @@ function Layout() {
         </main>
       </div>
       <nav className="bottom-nav no-print">
-        {[...navPrincipal, { to: '/mais' as const, label: 'Mais', icon: Menu }].map((n) => {
+        {[...barra, { to: '/mais' as const, label: 'Mais', icon: Menu }].map((n) => {
           const marcado = n.to === '/mais' ? emMais : ativo(n.to);
           return (
             <Button asChild variant="ghost" key={n.to} className={`h-14 flex-col gap-1 px-1 text-[11px] ${marcado ? 'text-primary' : 'text-muted-foreground'}`}>

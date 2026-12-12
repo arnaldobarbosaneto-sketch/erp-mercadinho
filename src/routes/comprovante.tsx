@@ -1,6 +1,7 @@
 import { createRoute, useNavigate } from '@tanstack/react-router';
 import { appRoute } from './root';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAparencia } from '@/features/erp/aparencia';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ArrowLeftRight, MessageCircle, Printer, Undo2 } from 'lucide-react';
@@ -30,6 +31,7 @@ const restanteDe = (i: Dados['itens'][number]) => Math.round((i.quantidade - dev
 function Comprovante() {
   const { id } = comprovanteRoute.useParams();
   const { data, isPending, error } = useQuery(comprovanteQuery(id));
+  const { aparencia } = useAparencia();
   const [devolvendo, setDevolvendo] = useState<'devolver' | 'trocar' | null>(null);
   if (isPending) return <Loading />;
   if (error) return <Empty title="Comprovante não encontrado" description={error.message} />;
@@ -70,6 +72,8 @@ function Comprovante() {
         )}
       </div>
       <div className="receipt">
+        {/* cinza para a impressora térmica, que só imprime preto */}
+        {aparencia.logo && <img src={aparencia.logo} alt="" className="mx-auto mb-2 max-h-16 max-w-[70%] object-contain grayscale" />}
         <p className="text-center text-sm font-bold">{venda.lojas?.nome}</p>
         <p className="text-center">{dataHora(venda.criado_em)}</p>
         {venda.cancelada_em && <p className="my-2 text-center text-base font-bold">*** CANCELADA ***</p>}

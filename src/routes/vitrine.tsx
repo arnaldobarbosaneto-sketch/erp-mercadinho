@@ -252,7 +252,7 @@ function Tv() {
   const telas = Math.max(1, Math.ceil(itens.length / porTela));
   const atual = itens.slice((pagina % telas) * porTela, (pagina % telas) * porTela + porTela);
   return (
-    <div className="flex min-h-dvh flex-col bg-[#7A1F3D] p-[3vh] text-white">
+    <div className="flex min-h-dvh flex-col bg-[var(--marca,#7A1F3D)] p-[3vh] text-white">
       <header className="flex items-baseline justify-between">
         <h1 className="text-[6vh] font-extrabold text-[#FFD23F]">{ofertas.length ? 'OFERTAS' : data.loja.nome}</h1>
         <span className="text-[4vh] font-semibold">

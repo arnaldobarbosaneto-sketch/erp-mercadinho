@@ -121,3 +121,23 @@ export const baudBalanca = () => {
   return b > 0 ? b : null;
 };
 export const salvarBaudBalanca = (b: number | null) => gravar('erp:balanca-baud', b ? String(b) : null);
+
+// tamanho da letra deste aparelho: a interface inteira é em rem, então tudo cresce junto
+export const tamanhosLetra = { pequena: '14px', normal: '16px', grande: '18px', enorme: '20px' } as const;
+export type Letra = keyof typeof tamanhosLetra;
+export const letraAtual = (): Letra => {
+  const l = ler('erp:letra');
+  return l && l in tamanhosLetra ? (l as Letra) : 'normal';
+};
+export function aplicarLetra(l = letraAtual()) {
+  document.documentElement.style.fontSize = tamanhosLetra[l];
+}
+export function salvarLetra(l: Letra) {
+  gravar('erp:letra', l);
+  aplicarLetra(l);
+}
+
+// PDV em lista (compacto) ou grade (blocos com foto) neste aparelho
+export type VisaoPdv = 'lista' | 'grade';
+export const visaoPdv = (): VisaoPdv => (ler('erp:pdv-visao') === 'grade' ? 'grade' : 'lista');
+export const salvarVisaoPdv = (v: VisaoPdv) => gravar('erp:pdv-visao', v);

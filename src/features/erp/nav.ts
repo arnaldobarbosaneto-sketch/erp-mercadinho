@@ -1,11 +1,12 @@
-import { Archive, Barcode, Calculator, ChartColumn, ListChecks, Settings, Factory, FileUp, Landmark, LayoutDashboard, Package, Receipt, ScanBarcode, ShoppingBasket, ShoppingCart, Store, Tag, Truck, UsersRound, Wallet } from 'lucide-react';
+import { Archive, Barcode, Calculator, ChartColumn, ListChecks, Settings, Factory, FileUp, Landmark, House, LayoutDashboard, Package, Receipt, ScanBarcode, ShoppingBasket, ShoppingCart, Store, Tag, Truck, UsersRound, Wallet } from 'lucide-react';
 
-// Os 4 primeiros ficam na barra de baixo do celular; o resto vai para "Mais".
+// A barra de baixo do celular tem 4 destes (escolhidos em Ajustes); o resto fica em "Mais".
 export const nav = [
-  { to: '/painel', label: 'Painel', descricao: '', icon: LayoutDashboard },
-  { to: '/vender', label: 'Vender', descricao: '', icon: ShoppingBasket },
-  { to: '/produtos', label: 'Produtos', descricao: '', icon: Package },
-  { to: '/caixa', label: 'Caixa', descricao: '', icon: Wallet },
+  { to: '/inicio', label: 'Início', descricao: 'Seus atalhos em blocos', icon: House },
+  { to: '/painel', label: 'Painel', descricao: 'Faturamento, vendas e avisos', icon: LayoutDashboard },
+  { to: '/vender', label: 'Vender', descricao: 'PDV: bipe, busque e finalize', icon: ShoppingBasket },
+  { to: '/produtos', label: 'Produtos', descricao: 'Cadastro, preços e estoque', icon: Package },
+  { to: '/caixa', label: 'Caixa', descricao: 'Abrir, sangria e fechar', icon: Wallet },
   { to: '/vendas', label: 'Vendas', icon: Receipt, descricao: 'Vendas do dia, comprovante e devolução' },
   { to: '/fiado', label: 'Fiado', icon: UsersRound, descricao: 'Clientes, saldos e recebimentos' },
   { to: '/financeiro', label: 'Financeiro', icon: Landmark, descricao: 'Contas, fluxo de caixa e resultado do mês' },
@@ -22,8 +23,7 @@ export const nav = [
   { to: '/importar', label: 'Importar planilha', icon: FileUp, descricao: 'Trazer produtos e clientes do Excel' },
   { to: '/checklist', label: 'Checklist da loja', icon: ListChecks, descricao: 'Tarefas de abrir, fechar e da semana' },
   { to: '/lojas', label: 'Lojas', icon: Store, descricao: 'Suas lojas, vitrine na internet e a loja deste aparelho' },
-  { to: '/ajustes', label: 'Ajustes', icon: Settings, descricao: 'Modo escuro, PIN e balança neste aparelho' },
+  { to: '/ajustes', label: 'Ajustes', icon: Settings, descricao: 'Cores, logo, barra de baixo, letra, PIN e balança' },
 ] as const;
 
-export const navPrincipal = nav.slice(0, 4);
-export const navMais = nav.slice(4);
+export const rotasNav = nav.map((n) => n.to);

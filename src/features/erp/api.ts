@@ -255,6 +255,14 @@ export async function excluirEmbalagem({ data: codigo }: { data: string }) {
   return comoEscrita(await supabase.from('embalagens').delete().eq('codigo_barras', codigo).select().single());
 }
 // foto comprimida no aparelho (até 600 px) e guardada na pasta da conta no Storage
+export async function enviarLogo(foto: Blob) {
+  const uid = (await supabase.auth.getSession()).data.session?.user.id;
+  if (!uid) return { data: null, error: 'Faça login de novo' };
+  const caminho = `${uid}/logo-${Date.now()}.png`;
+  const up = await supabase.storage.from('fotos').upload(caminho, foto, { contentType: 'image/png' });
+  if (up.error) return { data: null, error: up.error.message };
+  return { data: supabase.storage.from('fotos').getPublicUrl(caminho).data.publicUrl, error: null };
+}
 export async function salvarFoto({ data }: { data: { produtoId: string; foto: Blob } }) {
   const uid = (await supabase.auth.getSession()).data.session?.user.id;
   if (!uid) return { data: null, error: 'Faça login de novo' };
