@@ -53,3 +53,8 @@ export function textoComprovante(venda: VendaTexto, itens: ItemTexto[], pagament
   ];
   return linhas.join('\n');
 }
+
+export function textoPedido(loja: string, itens: { nome: string; comprar: number; unidade: string }[]) {
+  const linhas = itens.map((i) => `• ${String(i.comprar).replace('.', ',')} ${i.unidade === 'KG' ? 'kg' : 'un'} — ${i.nome}`);
+  return `Olá! Pedido do ${loja}:\n\n${linhas.join('\n')}\n\nPode me passar o valor e o prazo de entrega? Obrigado!`;
+}

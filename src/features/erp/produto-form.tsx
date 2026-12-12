@@ -40,6 +40,8 @@ export function ProdutoForm({
   const [minimo, setMinimo] = useState('');
   const [ativo, setAtivo] = useState(item?.ativo ?? true);
   const [atalho, setAtalho] = useState(item?.atalho ?? false);
+  const [localizacao, setLocalizacao] = useState(item?.localizacao ?? '');
+  const [grupo, setGrupo] = useState(item?.grupo ?? '');
   const [scanner, setScanner] = useState(false);
   const [busy, setBusy] = useState(false);
   const [buscando, setBuscando] = useState(false);
@@ -85,6 +87,8 @@ export function ProdutoForm({
           preco_venda: precoVenda,
           ativo,
           atalho,
+          localizacao: localizacao.trim() || null,
+          grupo: grupo.trim() || null,
         },
       }),
     );
@@ -139,6 +143,14 @@ export function ProdutoForm({
             <option value="UN">Por unidade</option>
             <option value="KG">Por quilo</option>
           </select>
+        </Field>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Onde fica na loja">
+          <Input value={localizacao} onChange={(e) => setLocalizacao(e.target.value)} placeholder="Ex.: corredor 2" />
+        </Field>
+        <Field label="Grupo (variações)">
+          <Input value={grupo} onChange={(e) => setGrupo(e.target.value)} placeholder="Ex.: Refrigerante 2L" />
         </Field>
       </div>
       <div className="grid grid-cols-2 gap-3">

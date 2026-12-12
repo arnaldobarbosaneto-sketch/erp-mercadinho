@@ -147,6 +147,41 @@ export async function getKit({ data: id }: { data: string }) {
   return ou(await supabase.from('kit_itens').select('*, produtos(nome, unidade)').eq('kit_id', id));
 }
 
+export function getEmbalagens() {
+  return todas((de, ate) => supabase.from('embalagens').select('*').order('codigo_barras').range(de, ate));
+}
+export async function getCustos({ data: id }: { data: string }) {
+  return ou(await supabase.from('vw_custos').select('*').eq('produto_id', id).order('data', { ascending: false }).limit(30));
+}
+export type Sugestao = {
+  produto_id: string; nome: string; unidade: string; estoque: number; minimo: number; por_dia: number;
+  fornecedor: string | null; telefone: string | null; custo: number; comprar: number;
+};
+export async function getSugestao({ data }: { data: { lojaId: string; dias: number } }) {
+  return ou(await supabase.rpc('sugestao_compra', { p_loja_id: data.lojaId, p_dias: data.dias })) as unknown as Sugestao[];
+}
+export async function getVencendo({ data: lojaId }: { data: string }) {
+  return ou(await supabase.from('vw_vencendo').select('*').eq('loja_id', lojaId).order('validade'));
+}
+export async function saveEmbalagem({ data }: { data: { codigo_barras: string; produto_id: string; fator: number; descricao: string | null } }) {
+  const r = await supabase.from('embalagens').insert(data).select().single();
+  if (r.error?.code === '23505') return { data: null, error: 'Esse código já está em outra embalagem' };
+  return comoEscrita(r);
+}
+export async function excluirEmbalagem({ data: codigo }: { data: string }) {
+  return comoEscrita(await supabase.from('embalagens').delete().eq('codigo_barras', codigo).select().single());
+}
+// foto comprimida no aparelho (até 600 px) e guardada na pasta da conta no Storage
+export async function salvarFoto({ data }: { data: { produtoId: string; foto: Blob } }) {
+  const uid = (await supabase.auth.getSession()).data.session?.user.id;
+  if (!uid) return { data: null, error: 'Faça login de novo' };
+  const caminho = `${uid}/${data.produtoId}-${Date.now()}.jpg`;
+  const up = await supabase.storage.from('fotos').upload(caminho, data.foto, { contentType: 'image/jpeg' });
+  if (up.error) return { data: null, error: up.error.message };
+  const url = supabase.storage.from('fotos').getPublicUrl(caminho).data.publicUrl;
+  return comoEscrita(await supabase.from('produtos').update({ foto_url: url }).eq('id', data.produtoId).select().single());
+}
+
 export function getPromocoes() {
   return todas((de, ate) =>
     supabase.from('promocoes').select('*, produtos(nome, unidade, preco_venda)').order('criado_em', { ascending: false }).order('id').range(de, ate),
@@ -195,7 +230,7 @@ export async function getDre({ data }: { data: { inicio: string; fim: string; lo
 
 // ---------- cadastros (gravação direta, protegida pelo RLS) ----------
 
-type ProdutoForm = Pick<Produto, 'codigo_barras' | 'nome' | 'categoria' | 'preco_custo' | 'preco_venda' | 'ativo' | 'atalho'> & {
+type ProdutoForm = Pick<Produto, 'codigo_barras' | 'nome' | 'categoria' | 'preco_custo' | 'preco_venda' | 'ativo' | 'atalho' | 'localizacao' | 'grupo'> & {
   id?: string;
   unidade: 'UN' | 'KG';
 };
@@ -365,7 +400,9 @@ export type Operacao =
   | { action: 'estornar'; contaId: string }
   | { action: 'ajustar'; lojaId: string; produtoId: string; contada: number; motivo: string }
   | { action: 'transferir'; origem: string; destino: string; produtoId: string; quantidade: number; motivo: string }
-  | { action: 'minimo'; lojaId: string; produtoId: string; minimo: number };
+  | { action: 'minimo'; lojaId: string; produtoId: string; minimo: number }
+  | { action: 'perda'; lojaId: string; produtoId: string; quantidade: number; motivo: string }
+  | { action: 'devolverFornecedor'; lojaId: string; produtoId: string; quantidade: number; fornecedorId: string; motivo: string; credito: boolean };
 
 // Devolve { data, error } com a mensagem do banco em português.
 export async function operar({ data: op }: { data: Operacao }): Promise<{ data: unknown; error: string | null }> {
@@ -470,6 +507,21 @@ export async function operar({ data: op }: { data: Operacao }): Promise<{ data: 
       );
     case 'estornar':
       return comoEscrita(await supabase.rpc('estornar_conta', { p_conta_id: op.contaId }));
+    case 'perda':
+      return comoEscrita(
+        await supabase.rpc('registrar_perda', { p_loja_id: op.lojaId, p_produto_id: op.produtoId, p_quantidade: op.quantidade, p_motivo: op.motivo }),
+      );
+    case 'devolverFornecedor':
+      return comoEscrita(
+        await supabase.rpc('devolver_ao_fornecedor', {
+          p_loja_id: op.lojaId,
+          p_produto_id: op.produtoId,
+          p_quantidade: op.quantidade,
+          p_fornecedor_id: op.fornecedorId,
+          p_motivo: op.motivo,
+          p_credito: op.credito,
+        }),
+      );
     case 'minimo':
       return comoEscrita(
         await supabase.rpc('definir_estoque_minimo', { p_loja_id: op.lojaId, p_produto_id: op.produtoId, p_minimo: op.minimo }),

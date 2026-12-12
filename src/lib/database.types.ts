@@ -91,6 +91,9 @@ export type Database = {
           unidade: string;
           user_id: string;
           atalho: boolean;
+          localizacao: string | null;
+          grupo: string | null;
+          foto_url: string | null;
         };
         Insert: {
           ativo?: boolean;
@@ -102,6 +105,9 @@ export type Database = {
           preco_venda: number;
           unidade?: string;
           atalho?: boolean;
+          localizacao?: string | null;
+          grupo?: string | null;
+          foto_url?: string | null;
         };
         Update: {
           ativo?: boolean;
@@ -112,6 +118,9 @@ export type Database = {
           preco_venda?: number;
           unidade?: string;
           atalho?: boolean;
+          localizacao?: string | null;
+          grupo?: string | null;
+          foto_url?: string | null;
         };
         Relationships: [];
       };
@@ -470,6 +479,12 @@ export type Database = {
           { foreignKeyName: 'avisos_produto_id_fkey'; columns: ['produto_id']; isOneToOne: false; referencedRelation: 'produtos'; referencedColumns: ['id'] },
         ];
       };
+      embalagens: {
+        Row: { user_id: string; codigo_barras: string; produto_id: string; fator: number; descricao: string | null };
+        Insert: { codigo_barras: string; produto_id: string; fator: number; descricao?: string | null };
+        Update: { codigo_barras?: string; produto_id?: string; fator?: number; descricao?: string | null };
+        Relationships: [];
+      };
     };
     Views: {
       vw_estoque: {
@@ -487,6 +502,9 @@ export type Database = {
           quantidade: number;
           minimo: number;
           atalho: boolean;
+          localizacao: string | null;
+          grupo: string | null;
+          foto_url: string | null;
         };
         Relationships: [];
       };
@@ -503,6 +521,14 @@ export type Database = {
           convenio: boolean | null;
           ultima_venda: string | null;
         };
+        Relationships: [];
+      };
+      vw_custos: {
+        Row: { produto_id: string; loja_id: string; data: string; fornecedor: string | null; quantidade: number; custo_unitario: number };
+        Relationships: [];
+      };
+      vw_vencendo: {
+        Row: { produto_id: string; loja_id: string; nome: string; preco_venda: number; unidade: string; validade: string; quantidade: number };
         Relationships: [];
       };
       vw_avisos_prontos: {
@@ -532,6 +558,12 @@ export type Database = {
         };
         Returns: string;
       };
+      registrar_perda: { Args: { p_loja_id: string; p_produto_id: string; p_quantidade: number; p_motivo: string }; Returns: undefined };
+      devolver_ao_fornecedor: {
+        Args: { p_loja_id: string; p_produto_id: string; p_quantidade: number; p_fornecedor_id: string; p_motivo?: string; p_credito?: boolean };
+        Returns: undefined;
+      };
+      sugestao_compra: { Args: { p_loja_id: string; p_dias?: number }; Returns: Json };
       ficha_cliente: { Args: { p_cliente_id: string }; Returns: Json };
       importar_produtos: { Args: { p_loja_id: string; p_linhas: Json }; Returns: Json };
       importar_clientes: { Args: { p_loja_id: string; p_linhas: Json }; Returns: Json };

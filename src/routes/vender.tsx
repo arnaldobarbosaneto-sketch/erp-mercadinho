@@ -8,7 +8,7 @@ import QRCode from 'qrcode';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { cadastrosClienteQuery, caixaQuery, clientesQuery, produtosQuery, promocoesQuery } from '@/features/erp/queries';
+import { cadastrosClienteQuery, caixaQuery, clientesQuery, embalagensQuery, produtosQuery, promocoesQuery } from '@/features/erp/queries';
 import { pixCopiaECola } from '@/features/erp/pix';
 import { lerTroca, trocaKey, type Troca } from '@/features/erp/troca';
 import { clienteDaVendaKey } from '@/features/erp/cliente-extras';
@@ -98,6 +98,7 @@ function Pdv({
 }) {
   const navigate = useNavigate();
   const { loja } = useLoja();
+  const embalagens = useQuery(embalagensQuery());
   const chave = cartKey(userId);
   const [carrinho, setCarrinho] = useState<CartItem[]>(() =>
     typeof window === 'undefined' ? [] : lerCarrinho(localStorage.getItem(chave)),
@@ -165,6 +166,13 @@ function Pdv({
   function porCodigo(codigo: string) {
     const p = ativos.find((x) => x.codigo_barras === codigo.trim());
     if (p) return adicionar(p);
+    const emb = embalagens.data?.find((e) => e.codigo_barras === codigo.trim());
+    const daCaixa = emb && ativos.find((x) => x.id === emb.produto_id);
+    if (emb && daCaixa) {
+      setBusca('');
+      somar(daCaixa, Number(emb.fator));
+      return void toast.success(`${emb.descricao || 'Caixa'}: ${quantidade(Number(emb.fator))} × ${daCaixa.nome}`);
+    }
     const etiqueta = lerEtiqueta(codigo, loja);
     if (etiqueta) {
       const prod = ativos.find((x) => x.unidade === 'KG' && x.codigo_barras && semZeros(x.codigo_barras) === etiqueta.codigo);

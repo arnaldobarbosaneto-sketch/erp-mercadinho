@@ -3,7 +3,7 @@ import { appRoute } from './root';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { z } from 'zod';
-import { type LucideIcon, ArrowLeftRight, Boxes, ClipboardCheck, History, Package, Plus } from 'lucide-react';
+import { type LucideIcon, ArrowLeftRight, Boxes, ClipboardCheck, History, Package, Package2, PackageMinus, Plus, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -14,6 +14,7 @@ import type { ItemEstoque } from '@/features/erp/model';
 import { lerValor, rodar } from '@/features/erp/acoes';
 import { useLoja } from '@/features/erp/loja';
 import { KitForm } from '@/features/erp/kit-form';
+import { CustosLista, EmbalagensForm, FotoProduto, SaidaForm } from '@/features/erp/estoque-extras';
 import { SugestoesCatalogo } from '@/features/erp/sugestoes-catalogo';
 import { AjusteForm, Historico, TransferenciaForm } from '@/features/erp/estoque-acoes';
 import { ProdutoForm, texto } from '@/features/erp/produto-form';
@@ -27,7 +28,7 @@ export const produtosRoute = createRoute({
   component: Produtos,
 });
 
-const filtros = ['Todos', 'Estoque baixo', 'Sem estoque'] as const;
+const filtros = ['Todos', 'Estoque baixo', 'Sem estoque', 'Negativo'] as const;
 type Filtro = (typeof filtros)[number];
 const baixo = (p: ItemEstoque) => p.minimo > 0 && p.quantidade <= p.minimo;
 const un = (p: { unidade: string }) => (p.unidade === 'KG' ? 'kg' : 'un');
@@ -55,9 +56,10 @@ function Produtos() {
   const lista = (data ?? []).filter(
     (p) =>
       (inativos || p.ativo) &&
-      (filtro === 'Todos' || (filtro === 'Estoque baixo' ? baixo(p) : p.quantidade <= 0)) &&
-      (!termo || p.nome.toLowerCase().includes(termo) || (p.codigo_barras ?? '').includes(termo) || (p.categoria ?? '').toLowerCase().includes(termo)),
+      (filtro === 'Todos' || (filtro === 'Estoque baixo' ? baixo(p) : filtro === 'Negativo' ? p.quantidade < 0 : p.quantidade <= 0)) &&
+      (!termo || [p.nome, p.categoria, p.localizacao, p.grupo].some((t) => (t ?? '').toLowerCase().includes(termo)) || (p.codigo_barras ?? '').includes(termo)),
   );
+  const negativos = (data ?? []).filter((p) => p.ativo && p.quantidade < 0).length;
 
   return (
     <>
@@ -68,6 +70,11 @@ function Produtos() {
         </Button>
       </PageHeading>
       <SearchField value={busca} onChange={setBusca} placeholder="Buscar produto ou código" />
+      {negativos > 0 && (
+        <button type="button" className="mt-3 w-full rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-left text-sm" onClick={() => setFiltro('Negativo')}>
+          <b className="text-destructive">{negativos} produto(s) com estoque negativo.</b> Vendeu mais do que entrou: falta lançar compra ou contar de novo.
+        </button>
+      )}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {filtros.map((f) => (
           <Button key={f} size="sm" variant={f === filtro ? 'default' : 'outline'} onClick={() => setFiltro(f)}>
@@ -100,12 +107,16 @@ function Produtos() {
         <div className="mt-2">
           {lista.map((p) => (
             <button key={p.produto_id} type="button" className="list-row w-full text-left" onClick={() => setAbertoId(p.produto_id)}>
-              <span className="product-avatar">
-                <Package className="size-5" />
-              </span>
+              {p.foto_url ? (
+                <img src={p.foto_url} alt="" className="size-10 shrink-0 rounded-lg object-cover" />
+              ) : (
+                <span className="product-avatar">
+                  <Package className="size-5" />
+                </span>
+              )}
               <span className="min-w-0 flex-1">
                 <span className={`block truncate font-medium ${p.ativo ? '' : 'text-muted-foreground line-through'}`}>{p.nome}</span>
-                <span className="block text-xs text-muted-foreground">{[p.categoria, p.codigo_barras].filter(Boolean).join(' · ') || 'Sem código'}</span>
+                <span className="block text-xs text-muted-foreground">{[p.grupo, p.categoria, p.localizacao && `📍 ${p.localizacao}`, p.codigo_barras].filter(Boolean).join(' · ') || 'Sem código'}</span>
               </span>
               <span className="text-right">
                 <span className="block font-medium">{dinheiro(p.preco_venda)}</span>
@@ -132,7 +143,7 @@ function Produtos() {
 function ProdutoDetalhe({ item, onFechar }: { item: ItemEstoque; onFechar: () => void }) {
   const { loja, ativas } = useLoja();
   const qc = useQueryClient();
-  const [aba, setAba] = useState<'dados' | 'ajuste' | 'transferir' | 'historico' | 'kit'>('dados');
+  const [aba, setAba] = useState<'dados' | 'ajuste' | 'transferir' | 'historico' | 'kit' | 'saida' | 'embalagens' | 'custos'>('dados');
   const [minimo, setMinimo] = useState(texto(item.minimo));
   const [busy, setBusy] = useState(false);
 
@@ -150,6 +161,9 @@ function ProdutoDetalhe({ item, onFechar }: { item: ItemEstoque; onFechar: () =>
     { id: 'ajuste', label: 'Ajustar', icon: ClipboardCheck },
     ...(ativas.length > 1 ? [{ id: 'transferir' as const, label: 'Transferir', icon: ArrowLeftRight }] : []),
     { id: 'historico', label: 'Histórico', icon: History },
+    { id: 'saida', label: 'Perda / devolver', icon: PackageMinus },
+    { id: 'custos', label: 'Custos', icon: TrendingUp },
+    { id: 'embalagens', label: 'Caixa / fardo', icon: Package2 },
     { id: 'kit', label: 'Kit / cesta', icon: Boxes },
   ];
 
@@ -175,11 +189,19 @@ function ProdutoDetalhe({ item, onFechar }: { item: ItemEstoque; onFechar: () =>
           </Button>
         ))}
       </div>
-      {aba === 'dados' && <ProdutoForm item={item} onSalvo={onFechar} />}
+      {aba === 'dados' && (
+        <>
+          <FotoProduto item={item} />
+          <ProdutoForm item={item} onSalvo={onFechar} />
+        </>
+      )}
       {aba === 'ajuste' && <AjusteForm item={item} onFeito={() => setAba('historico')} />}
       {aba === 'transferir' && <TransferenciaForm item={item} onFeito={() => setAba('historico')} />}
       {aba === 'historico' && <Historico item={item} />}
       {aba === 'kit' && <KitForm item={item} onFeito={onFechar} />}
+      {aba === 'saida' && <SaidaForm item={item} onFeito={() => setAba('historico')} />}
+      {aba === 'custos' && <CustosLista item={item} />}
+      {aba === 'embalagens' && <EmbalagensForm item={item} />}
     </div>
   );
 }

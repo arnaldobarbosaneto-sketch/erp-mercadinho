@@ -20,6 +20,10 @@ import {
   getCadastrosCliente,
   getFicha,
   getKit,
+  getCustos,
+  getEmbalagens,
+  getSugestao,
+  getVencendo,
   getVendas,
 } from './api';
 
@@ -46,6 +50,11 @@ export const cadastrosClienteQuery = (id: string) =>
   queryOptions({ queryKey: ['erp', 'cadastros-cliente', id], queryFn: () => getCadastrosCliente({ data: id }) });
 export const avisosProntosQuery = () => queryOptions({ queryKey: ['erp', 'avisos-prontos'], queryFn: () => getAvisosProntos() });
 export const kitQuery = (id: string) => queryOptions({ queryKey: ['erp', 'kit', id], queryFn: () => getKit({ data: id }) });
+export const embalagensQuery = () => queryOptions({ queryKey: ['erp', 'embalagens'], queryFn: () => getEmbalagens() });
+export const custosQuery = (id: string) => queryOptions({ queryKey: ['erp', 'custos', id], queryFn: () => getCustos({ data: id }) });
+export const sugestaoQuery = (lojaId: string, dias: number) =>
+  queryOptions({ queryKey: ['erp', 'sugestao', lojaId, dias], queryFn: () => getSugestao({ data: { lojaId, dias } }) });
+export const vencendoQuery = (lojaId: string) => queryOptions({ queryKey: ['erp', 'vencendo', lojaId], queryFn: () => getVencendo({ data: lojaId }) });
 export const promocoesQuery = () => queryOptions({ queryKey: ['erp', 'promocoes'], queryFn: () => getPromocoes() });
 export const vendasQuery = (lojaId: string, dia: string) =>
   queryOptions({ queryKey: ['erp', 'vendas', lojaId, dia], queryFn: () => getVendas({ data: { lojaId, dia } }) });

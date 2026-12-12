@@ -17,6 +17,8 @@ import { financeiroRoute } from './routes/financeiro';
 import { vendasRoute } from './routes/vendas';
 import { promocoesRoute } from './routes/promocoes';
 import { importarRoute } from './routes/importar';
+import { sugestaoRoute } from './routes/sugestao';
+import { inventarioRoute } from './routes/inventario';
 
 export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000 } } });
 
@@ -41,6 +43,8 @@ const routeTree = rootRoute.addChildren([
     vendasRoute,
     promocoesRoute,
     importarRoute,
+    sugestaoRoute,
+    inventarioRoute,
   ]),
 ]);
 

@@ -11,7 +11,8 @@ import { lerValor, rodar } from '@/features/erp/acoes';
 import { dataBR, dinheiro, hoje } from '@/features/erp/format';
 import type { Produto, Promocao } from '@/features/erp/model';
 import { descricaoPromocao } from '@/features/erp/promocao';
-import { produtosQuery, promocoesQuery } from '@/features/erp/queries';
+import { produtosQuery, promocoesQuery, vencendoQuery } from '@/features/erp/queries';
+import { useLoja } from '@/features/erp/loja';
 import { Empty, Field, Loading, Modal, PageHeading, SearchField, Submit } from '@/features/erp/shared';
 import { appRoute } from './root';
 
@@ -24,6 +25,53 @@ function situacao(p: Promocao, dia: string): { texto: string; valendo: boolean }
   if (p.inicio > dia) return { texto: `Começa em ${dataBR(p.inicio)}`, valendo: false };
   if (p.fim !== null && p.fim < dia) return { texto: `Acabou em ${dataBR(p.fim)}`, valendo: false };
   return { texto: p.fim ? `Valendo até ${dataBR(p.fim)}` : 'Valendo, sem data para acabar', valendo: true };
+}
+
+// produtos com lote vencendo em até 15 dias: um toque cria preço 30% menor até a validade
+function Vencendo({ promocoes }: { promocoes: Promocao[] }) {
+  const qc = useQueryClient();
+  const { loja } = useLoja();
+  const dia = hoje();
+  const { data } = useQuery(vencendoQuery(loja.id));
+  const [busy, setBusy] = useState(false);
+  if (!data?.length) return null;
+  const temPromo = (id: string) => promocoes.some((p) => p.produto_id === id && situacao(p, dia).valendo);
+  async function rebaixar(v: NonNullable<typeof data>[number]) {
+    if (busy) return;
+    setBusy(true);
+    const r = await rodar(() =>
+      savePromocao({
+        data: { produto_id: v.produto_id, tipo: 'preco', preco: Math.round(v.preco_venda * 70) / 100, a_partir_de: 1, leve: null, pague: null, inicio: dia, fim: v.validade, ativo: true },
+      }),
+    );
+    setBusy(false);
+    if (!r.ok) return;
+    toast.success(`${v.nome}: 30% mais barato até ${dataBR(v.validade)}`);
+    await qc.invalidateQueries({ queryKey: ['erp'] });
+  }
+  return (
+    <section className="mb-6 rounded-lg border border-amber-500/50 bg-amber-500/5 p-4">
+      <h2 className="mb-2 font-semibold">Vencendo</h2>
+      {data.map((v) => (
+        <div key={`${v.produto_id}-${v.validade}`} className="flex items-center justify-between gap-2 border-t py-2 text-sm">
+          <span className="min-w-0 flex-1">
+            {v.nome}
+            <span className={`block text-xs ${v.validade < dia ? 'text-destructive' : 'text-muted-foreground'}`}>
+              {v.validade < dia ? `Venceu em ${dataBR(v.validade)}: lance como perda em Produtos` : `Vence ${dataBR(v.validade)}`}
+            </span>
+          </span>
+          {v.validade >= dia &&
+            (temPromo(v.produto_id) ? (
+              <span className="text-xs text-success">Já em promoção</span>
+            ) : (
+              <Button size="sm" variant="outline" disabled={busy} onClick={() => rebaixar(v)}>
+                Rebaixar 30% ({dinheiro(Math.round(v.preco_venda * 70) / 100)})
+              </Button>
+            ))}
+        </div>
+      ))}
+    </section>
+  );
 }
 
 function Promocoes() {
@@ -39,6 +87,7 @@ function Promocoes() {
           Nova promoção
         </Button>
       </PageHeading>
+      <Vencendo promocoes={data ?? []} />
       {isPending ? (
         <Loading />
       ) : error ? (

@@ -2,10 +2,11 @@ import { createRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowLeft, Camera, LoaderCircle, Plus, Trash2, Truck } from 'lucide-react';
+import { ArrowLeft, Camera, FileCode, LoaderCircle, Plus, Trash2, Truck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { entradaQuery, entradasQuery, fornecedoresQuery, produtosQuery } from '@/features/erp/queries';
+import { embalagensQuery, entradaQuery, entradasQuery, fornecedoresQuery, produtosQuery } from '@/features/erp/queries';
+import { lerNFe, type ItemNota } from '@/features/erp/nfe';
 import { operar, type ItemEntrada, type PagamentoCompra } from '@/features/erp/api';
 import { dataBR, dinheiro, hoje, numero, quantidade } from '@/features/erp/format';
 import { formasConta, type FormaConta, type Produto } from '@/features/erp/model';
@@ -113,6 +114,9 @@ function CompraNova() {
   const navigate = useNavigate();
   const produtos = useQuery(produtosQuery());
   const fornecedores = useQuery(fornecedoresQuery());
+  const embalagens = useQuery(embalagensQuery());
+  const [faltando, setFaltando] = useState<ItemNota[]>([]); // itens do XML sem produto cadastrado
+  const [totalNota, setTotalNota] = useState<number | null>(null);
   const [fornecedorId, setFornecedorId] = useState('');
   const [nota, setNota] = useState('');
   const [data, setData] = useState(hoje());
@@ -139,14 +143,53 @@ function CompraNova() {
   const resultados = termo ? ativos.filter((p) => p.nome.toLowerCase().includes(termo) || (p.codigo_barras ?? '').includes(termo)).slice(0, 15) : [];
   const total = linhas.reduce((s, l) => s + Math.round(numero(l.qtd || '0') * numero(l.custo || '0') * 100), 0) / 100;
 
-  function adicionar(p: Produto) {
+  function adicionar(p: Produto, qtd = 0, custo = p.preco_custo) {
     setBusca('');
-    setLinhas((ls) => [...ls, { produto: p, qtd: '', custo: texto(p.preco_custo), validade: '' }]);
+    setLinhas((ls) => [...ls, { produto: p, qtd: texto(qtd), custo: texto(custo), validade: '' }]);
+  }
+  // código do produto ou de uma caixa/fardo dele (entra a quantidade de dentro)
+  function achar(codigo: string): { produto: Produto; fator: number } | null {
+    const p = ativos.find((x) => x.codigo_barras === codigo);
+    if (p) return { produto: p, fator: 1 };
+    const e = embalagens.data?.find((x) => x.codigo_barras === codigo);
+    const dono = e && ativos.find((x) => x.id === e.produto_id);
+    return e && dono ? { produto: dono, fator: Number(e.fator) } : null;
   }
   function porCodigo(codigo: string) {
-    const p = ativos.find((x) => x.codigo_barras === codigo.trim());
-    if (p) return adicionar(p);
+    const a = achar(codigo.trim());
+    if (a) return adicionar(a.produto, a.fator === 1 ? 0 : a.fator);
     setNovoProduto(codigo.trim()); // código novo: cadastra sem sair da nota
+  }
+  async function importarXml(arquivo: File) {
+    let n;
+    try {
+      n = lerNFe(await arquivo.text());
+    } catch (e) {
+      return void toast.error(e instanceof Error ? e.message : 'Não deu para ler o XML');
+    }
+    setNota(n.numero);
+    if (n.data && n.data <= hoje()) setData(n.data);
+    setTotalNota(n.total || null);
+    const doc = n.cnpj.replace(/\D/g, '');
+    const f = (fornecedores.data ?? []).find((x) => doc && (x.documento ?? '').replace(/\D/g, '') === doc);
+    if (f) setFornecedorId(f.id);
+    else toast.info(`Fornecedor ${n.fornecedor} (${n.cnpj}) não está cadastrado. Cadastre no + ao lado do fornecedor.`);
+    const sem: ItemNota[] = [];
+    const novas: Linha[] = [];
+    for (const it of n.itens) {
+      const a = achar(it.codigo);
+      if (!a) sem.push(it);
+      else
+        novas.push({
+          produto: a.produto,
+          qtd: texto(Math.round(it.quantidade * a.fator * 1000) / 1000),
+          custo: texto(Math.round((it.custo / a.fator) * 100) / 100),
+          validade: '',
+        });
+    }
+    setLinhas((ls) => [...ls, ...novas]);
+    setFaltando(sem);
+    toast.success(`${novas.length} de ${n.itens.length} itens da nota encontrados`);
   }
   const mudar = (i: number, campo: 'qtd' | 'custo' | 'validade', v: string) =>
     setLinhas((ls) => ls.map((l, j) => (j === i ? { ...l, [campo]: v } : l)));
@@ -219,6 +262,39 @@ function CompraNova() {
           <Input type="date" value={data} max={hoje()} onChange={(e) => setData(e.target.value)} />
         </Field>
       </div>
+
+      <label className="mt-4 inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-primary">
+        <FileCode className="size-4" />
+        Importar o XML da nota do fornecedor
+        <input
+          type="file"
+          accept=".xml,text/xml,application/xml"
+          className="sr-only"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            if (f) void importarXml(f);
+          }}
+        />
+      </label>
+      {faltando.length > 0 && (
+        <div className="mt-3 rounded-lg border border-amber-500/50 bg-amber-500/5 p-3 text-sm">
+          <p className="mb-2 font-medium">Itens da nota sem produto cadastrado (cadastre ou ligue o código de caixa em Produtos → Caixa / fardo):</p>
+          {faltando.map((it) => (
+            <div key={it.codigo + it.descricao} className="flex items-center justify-between gap-2 border-t py-2">
+              <span className="min-w-0 flex-1">
+                {it.descricao}
+                <span className="block text-xs text-muted-foreground">
+                  {it.codigo} · {quantidade(it.quantidade)} {it.unidade} · {dinheiro(it.custo)} cada
+                </span>
+              </span>
+              <Button type="button" size="sm" variant="outline" onClick={() => setNovoProduto(it.codigo)}>
+                Cadastrar
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
 
       <form
         className="mt-6"
@@ -328,6 +404,9 @@ function CompraNova() {
         <div>
           <p className="text-sm text-muted-foreground">Total da nota</p>
           <p className="text-3xl font-semibold">{dinheiro(total)}</p>
+          {totalNota !== null && Math.abs(totalNota - total) >= 0.01 && (
+            <p className="text-xs text-amber-600">Total da nota: {dinheiro(totalNota)} (diferença de frete, impostos ou desconto)</p>
+          )}
         </div>
         <Button className="h-14 px-6 text-base" disabled={busy || linhas.length === 0} onClick={registrar}>
           {busy && <LoaderCircle className="animate-spin" />}
@@ -350,8 +429,12 @@ function CompraNova() {
             codigoInicial={novoProduto || undefined}
             semEstoqueInicial
             onSalvo={(p) => {
+              const it = faltando.find((x) => x.codigo === novoProduto);
               setNovoProduto(null);
-              if (p) adicionar(p);
+              if (!p) return;
+              if (!it) return adicionar(p);
+              setFaltando((fs) => fs.filter((x) => x !== it));
+              adicionar(p, it.quantidade, it.custo);
             }}
           />
         )}
