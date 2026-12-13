@@ -23,6 +23,8 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
+      # emissor de NFC-e: nota com defeito não vira versão nova
+      - run: npm test
       - run: npx electron-builder --win --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,17 +1,21 @@
 {
   "name": "erp-mercadinho",
   "productName": "ERP Mercadinho",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "ERP Mercadinho para Windows",
   "author": "Arnaldo Barbosa Neto",
   "license": "UNLICENSED",
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win --publish always"
+    "dist": "electron-builder --win --publish always",
+    "test": "node --test nfce/teste.cjs"
   },
   "dependencies": {
-    "electron-updater": "^6.3.9"
+    "@xmldom/xmldom": "^0.8.15",
+    "electron-updater": "^6.3.9",
+    "node-forge": "^1.4.4",
+    "xml-crypto": "^6.4.0"
   },
   "devDependencies": {
     "electron": "^33.2.1",
@@ -20,9 +24,31 @@
   "build": {
     "appId": "br.com.erpmercadinho.app",
     "productName": "ERP Mercadinho",
-    "files": ["main.cjs", "preload.cjs", "offline.html", "icone.png"],
-    "win": { "target": "nsis", "icon": "icone.png" },
-    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "shortcutName": "ERP Mercadinho" },
-    "publish": [{ "provider": "github", "owner": "arnaldobarbosaneto-sketch", "repo": "erp-mercadinho", "releaseType": "release" }]
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "offline.html",
+      "icone.png",
+      "nfce/**",
+      "!nfce/teste.cjs"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icone.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "ERP Mercadinho"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "arnaldobarbosaneto-sketch",
+        "repo": "erp-mercadinho",
+        "releaseType": "release"
+      }
+    ]
   }
 }

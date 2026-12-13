@@ -1,4 +1,4 @@
-import { createRoute, useNavigate } from '@tanstack/react-router';
+import { createRoute, Link, useNavigate } from '@tanstack/react-router';
 import { imprimirComprovante } from '@/features/erp/desktop';
 import { PedirAvaliacao } from '@/features/erp/avaliacao';
 import { appRoute } from './root';
@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAparencia } from '@/features/erp/aparencia';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowLeftRight, MessageCircle, Printer, Undo2 } from 'lucide-react';
+import { ArrowLeftRight, FileText, MessageCircle, Printer, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { operar } from '@/features/erp/api';
@@ -18,6 +18,9 @@ import { useLoja } from '@/features/erp/loja';
 import { linkWhatsApp, textoComprovante } from '@/features/erp/whatsapp';
 import { trocaKey } from '@/features/erp/troca';
 import { Empty, Field, Loading, Modal } from '@/features/erp/shared';
+import { tabela } from '@/features/erp/avancado';
+import { emitirNota, fiscal, itemDaNota, semNcm, type NotaLocal } from '@/features/erp/fiscal';
+import { estadoFiscalQuery } from '@/features/erp/fiscal-ajustes';
 
 export const comprovanteRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -60,6 +63,7 @@ function Comprovante() {
             WhatsApp
           </a>
         </Button>
+        {!venda.cancelada_em && <NotaDaVenda venda={venda} itens={itens} />}
         {!venda.cancelada_em && <PedirAvaliacao venda={venda} loja={venda.lojas?.nome ?? ''} telefone={venda.clientes?.telefone} />}
         {podeDevolver && (
           <>
@@ -254,5 +258,65 @@ function Devolucao({ dados, trocar, onPronto }: { dados: Dados; trocar: boolean;
         {trocar ? `Usar ${dinheiro(estimado)} na venda nova` : `Devolver ${dinheiro(estimado)}`}
       </Button>
     </div>
+  );
+}
+
+// NFC-e da venda: imprime a que já saiu ou emite agora (venda feita no celular, ou sem NCM na hora)
+function NotaDaVenda({ venda, itens }: { venda: Dados['venda']; itens: Dados['itens'] }) {
+  const qc = useQueryClient();
+  const estado = useQuery(estadoFiscalQuery);
+  const notas = useQuery({
+    queryKey: ['fiscal', 'da-venda', venda.id],
+    queryFn: async () => {
+      const locais = fiscal ? (await fiscal.notas()).filter((n) => n.venda_id === venda.id || (venda.chave && n.venda_chave === venda.chave)) : [];
+      const banco = await tabela<NotaLocal>('notas_fiscais', (q) => q.eq('venda_id', venda.id), 'chave, status').catch(() => []);
+      return [...locais, ...banco.filter((b) => !locais.some((l) => l.chave === b.chave))];
+    },
+  });
+  const [busy, setBusy] = useState(false);
+  const valida = notas.data?.find((n) => n.status === 'autorizada' || n.status === 'contingencia');
+  if (valida)
+    return (
+      <Button asChild variant="outline" className="h-12">
+        <Link to="/nota/$chave" params={{ chave: valida.chave }}>
+          <FileText />
+          Nota fiscal
+        </Link>
+      </Button>
+    );
+  if (!estado.data?.pronto || estado.data.config?.loja_id !== venda.loja_id || notas.isPending) return null;
+
+  async function emitir() {
+    if (busy) return;
+    // só o que não voltou entra na nota
+    const lista = itens
+      .map((i) => {
+        const resta = i.quantidade - i.devolucao_itens.reduce((t, d) => t + d.quantidade, 0);
+        return resta > 0 && i.produtos ? itemDaNota(i.produtos, resta, centavos((i.total * resta) / i.quantidade)) : null;
+      })
+      .filter((x): x is NonNullable<typeof x> => !!x);
+    if (lista.length < itens.length) return void toast.error('Venda com devolução: a nota fiscal precisa sair antes da devolução');
+    const falta = semNcm(lista);
+    if (falta.length) return void toast.error(`Sem NCM: ${falta.join(', ')}. Preencha em Produtos.`);
+    setBusy(true);
+    const r = await emitirNota({
+      loja_id: venda.loja_id,
+      venda_id: venda.id,
+      venda_chave: venda.chave,
+      itens: lista,
+      desconto: Number(venda.desconto),
+      pagamentos: venda.venda_pagamentos.map((p) => ({ forma: p.forma, valor: p.forma === 'dinheiro' ? centavos(Number(p.valor) + Number(venda.troco)) : Number(p.valor) })),
+    });
+    setBusy(false);
+    if ('erro' in r) toast.error(r.erro);
+    else if (r.status === 'autorizada' || r.status === 'contingencia') toast.success(r.status === 'autorizada' ? 'Nota fiscal autorizada' : 'Nota emitida sem internet: será transmitida depois');
+    else toast.error(`Nota ${r.status}: ${r.motivo}`);
+    await qc.invalidateQueries({ queryKey: ['fiscal'] });
+  }
+  return (
+    <Button variant="outline" className="h-12" disabled={busy} onClick={emitir}>
+      <FileText />
+      Emitir nota fiscal
+    </Button>
   );
 }

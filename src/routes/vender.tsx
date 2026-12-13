@@ -27,6 +27,10 @@ import { Scanner } from '@/features/erp/scanner';
 import { ClienteForm } from '@/features/erp/cliente-form';
 import { useLoja } from '@/features/erp/loja';
 import { Empty, Field, Loading, Modal, PageHeading, SearchField } from '@/features/erp/shared';
+import { cpfValido, emitirNota, fiscal, itemDaNota, nomeStatus, semNcm, type NotaLocal } from '@/features/erp/fiscal';
+import { estadoFiscalQuery } from '@/features/erp/fiscal-ajustes';
+
+type Concluida = { id: string | null; total: number; troco: number; nota?: NotaLocal | { erro: string } };
 
 export const venderRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -40,7 +44,7 @@ function Vender() {
   const caixa = useQuery(caixaQuery(loja.id));
   const produtos = useQuery(produtosQuery());
   const promocoes = useQuery(promocoesQuery());
-  const [concluida, setConcluida] = useState<{ id: string | null; total: number; troco: number } | null>(null);
+  const [concluida, setConcluida] = useState<Concluida | null>(null);
 
   if (caixa.isPending || produtos.isPending) return <Loading />;
   if (caixa.error || produtos.error) {
@@ -98,7 +102,7 @@ function Pdv({
   userId: string;
   produtos: Produto[];
   promocoes: Promocao[];
-  onConcluida: (v: { id: string | null; total: number; troco: number }) => void;
+  onConcluida: (v: Concluida) => void;
 }) {
   const navigate = useNavigate();
   const { loja } = useLoja();
@@ -425,7 +429,7 @@ function Finalizar({
   promocoes: Promocao[];
   troca: Troca | null;
   clienteInicial: string | null;
-  onConcluida: (v: { id: string | null; total: number; troco: number }) => void;
+  onConcluida: (v: Concluida) => void;
 }) {
   const qc = useQueryClient();
   const { loja } = useLoja();
@@ -444,6 +448,9 @@ function Finalizar({
   const [buscaCliente, setBuscaCliente] = useState('');
   const [novoCliente, setNovoCliente] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [cpf, setCpf] = useState('');
+  const estadoFiscal = useQuery({ ...estadoFiscalQuery, enabled: open && !!fiscal });
+  const emiteNota = !!estadoFiscal.data?.pronto && estadoFiscal.data.config?.loja_id === loja.id;
 
   const cliente = clientes.data?.find((c) => c.cliente_id === clienteId);
   // cliente com tabela de atacado: mesmos preços que o banco vai cobrar
@@ -453,6 +460,14 @@ function Finalizar({
     ? { desconto: Number(tabela.desconto), precos: new Map(tabelas.data!.itens.filter((i) => i.tabela_id === tabela.id).map((i) => [i.produto_id, Number(i.preco)])) }
     : null;
   const subtotal = regra ? totalCarrinho(itens.map((i) => ({ ...i, produto: comTabela(i.produto, regra) })), promocoes) : subtotalNormal;
+  // itens da nota com o mesmo preço que a venda cobra (tabela do cliente e promoção)
+  const itensNota = emiteNota
+    ? itens.map((i) => {
+        const p = regra ? comTabela(i.produto, regra) : i.produto;
+        return itemDaNota(p, i.quantidade, precoItem(p, i.quantidade, promocoes).total);
+      })
+    : [];
+  const faltaNcm = semNcm(itensNota);
 
   const desconto = descontoTxt.trim() ? numero(descontoTxt) : 0;
   const total = centavos(subtotal - (Number.isFinite(desconto) ? desconto : 0));
@@ -494,8 +509,10 @@ function Finalizar({
     if (iDinheiro >= 0 && recebidoTxt.trim() && rec === null) return;
     if (rec !== null) pagamentos[iDinheiro].recebido = rec;
     if (temFiado && !clienteId) return void toast.error('Escolha o cliente para vender fiado');
+    if (cpf.trim() && !cpfValido(cpf)) return void toast.error('CPF inválido');
     setBusy(true);
     let id: string | null = null;
+    let chaveVenda: string | null = null;
     if (troca) {
       // troca precisa da venda original: só com internet
       const r = await rodar(() =>
@@ -512,13 +529,13 @@ function Finalizar({
           },
         }),
       );
-      setBusy(false);
-      if (!r.ok) return;
+      if (!r.ok) return void setBusy(false);
       id = String(r.data);
     } else {
+      chaveVenda = crypto.randomUUID();
       const iFiado = partes.findIndex((p) => p.forma === 'fiado');
       const venda: VendaPendente = {
-        chave: crypto.randomUUID(),
+        chave: chaveVenda,
         usuario: user.id,
         quando: new Date().toISOString(),
         lojaId: loja.id,
@@ -531,28 +548,49 @@ function Finalizar({
         fiado: iFiado >= 0 ? valorDe(iFiado) : 0,
       };
       const r = await enviarVenda(venda, false);
-      setBusy(false);
-      if ('erro' in r) return void toast.error(r.erro);
+      if ('erro' in r) {
+        setBusy(false);
+        return void toast.error(r.erro);
+      }
       if ('id' in r) id = r.id;
       else {
         // sem internet: confere o fiado pelo último saldo guardado + o que já está na fila
         if (venda.fiado > 0 && cliente?.limite_fiado != null) {
           const deve = centavos(Number(cliente.saldo) + fiadoPendente(cliente.cliente_id ?? "") + venda.fiado);
           if (deve > Number(cliente.limite_fiado))
-            return void toast.error(`Passa do limite de fiado (${dinheiro(Number(cliente.limite_fiado))}): ficaria devendo ${dinheiro(deve)}`);
+            return void (setBusy(false), toast.error(`Passa do limite de fiado (${dinheiro(Number(cliente.limite_fiado))}): ficaria devendo ${dinheiro(deve)}`));
         }
         guardarVenda(venda);
         toast.info('Sem internet: venda guardada neste aparelho. Ela sobe sozinha quando a internet voltar.');
       }
     }
+    // NFC-e: depois da venda gravada; se não sair, a venda continua valendo
+    let nota: Concluida['nota'];
+    if (emiteNota && faltaNcm.length === 0) {
+      const pagNota = partes.map((p, i) => ({ forma: p.forma, valor: i === iDinheiro && rec !== null ? rec : valorDe(i) }));
+      if (credito > 0) pagNota.push({ forma: 'troca' as Forma, valor: credito });
+      nota = await emitirNota({
+        loja_id: loja.id,
+        venda_id: id,
+        venda_chave: chaveVenda,
+        cpf: cpf.replace(/\D/g, '') || undefined,
+        itens: itensNota,
+        desconto: d,
+        pagamentos: pagNota.filter((p) => p.valor > 0),
+      });
+      if ('erro' in nota) toast.error(`Venda feita, mas a nota fiscal não saiu: ${nota.erro}`);
+      void qc.invalidateQueries({ queryKey: ['fiscal'] });
+    }
+    setBusy(false);
     if (id) await qc.invalidateQueries({ queryKey: ['erp'] });
+    setCpf('');
     setDescontoTxt('');
     setRecebidoTxt('');
     setClienteId(null);
     setComprador('');
     setEscolhendoCliente(false);
     setPartes([{ forma: 'dinheiro', valor: '' }]);
-    onConcluida({ id, total, troco: rec !== null ? centavos(rec - emDinheiro) : 0 });
+    onConcluida({ id, total, troco: rec !== null ? centavos(rec - emDinheiro) : 0, nota });
   }
 
   return (
@@ -625,6 +663,17 @@ function Finalizar({
           <Field label="Desconto (R$)">
             <Input inputMode="decimal" value={descontoTxt} onChange={(e) => setDescontoTxt(e.target.value)} placeholder="0,00" />
           </Field>
+
+          {emiteNota && (
+            <Field label="CPF na nota (opcional)">
+              <Input inputMode="numeric" value={cpf} onChange={(e) => setCpf(e.target.value)} placeholder="Só se o cliente pedir" />
+            </Field>
+          )}
+          {emiteNota && faltaNcm.length > 0 && (
+            <p className="text-sm text-destructive">
+              Sem NCM, a nota fiscal não sai: {faltaNcm.join(', ')}. Preencha em Produtos → editar → Dados fiscais.
+            </p>
+          )}
 
           {iDinheiro >= 0 && (
             <div className="grid grid-cols-2 items-end gap-3">
@@ -755,7 +804,7 @@ function PixQr({ valor }: { valor: number }) {
 
 const formaLabelCurta = (f: Forma) => formas.find((x) => x.value === f)?.label.toLowerCase() ?? f;
 
-function VendaConcluida({ venda, onNova }: { venda: { id: string | null; total: number; troco: number }; onNova: () => void }) {
+function VendaConcluida({ venda, onNova }: { venda: Concluida; onNova: () => void }) {
   return (
     <div className="mx-auto flex max-w-md flex-col items-center py-10 text-center">
       <CheckCircle2 className="size-16 text-success" />
@@ -763,6 +812,23 @@ function VendaConcluida({ venda, onNova }: { venda: { id: string | null; total: 
       <p className="mt-2 text-3xl font-semibold">{dinheiro(venda.total)}</p>
       {venda.troco > 0 && <p className="mt-2 text-lg">Troco: {dinheiro(venda.troco)}</p>}
       <div className="mt-8 grid w-full gap-3">
+        {venda.nota && 'chave' in venda.nota && (venda.nota.status === 'autorizada' || venda.nota.status === 'contingencia') && (
+          <Button asChild className="h-12">
+            <Link to="/nota/$chave" params={{ chave: venda.nota.chave }}>
+              <Printer />
+              Imprimir nota fiscal
+              {venda.nota.status === 'contingencia' && ' (sem internet)'}
+            </Link>
+          </Button>
+        )}
+        {venda.nota && 'chave' in venda.nota && venda.nota.status !== 'autorizada' && venda.nota.status !== 'contingencia' && (
+          <p className="text-sm text-destructive">
+            Nota fiscal {nomeStatus[venda.nota.status].toLowerCase()}: {venda.nota.motivo}.{' '}
+            <Link to="/notas" className="underline">
+              Ver notas
+            </Link>
+          </p>
+        )}
         {venda.id ? (
           <Button asChild variant="outline" className="h-12">
             <Link to="/comprovante/$id" params={{ id: venda.id }}>

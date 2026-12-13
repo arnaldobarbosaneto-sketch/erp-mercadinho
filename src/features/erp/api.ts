@@ -116,7 +116,7 @@ export async function getComprovante({ data: id }: { data: string }) {
       .single(),
   );
   const itens = await todas((de, ate) =>
-    supabase.from('venda_itens').select('*, devolucao_itens(quantidade), produtos(unidade)').eq('venda_id', id).order('descricao').order('id').range(de, ate),
+    supabase.from('venda_itens').select('*, devolucao_itens(quantidade), produtos(id, nome, unidade, codigo_barras, ncm, cest, cfop, csosn, origem)').eq('venda_id', id).order('descricao').order('id').range(de, ate),
   );
   return { venda, itens };
 }
@@ -431,7 +431,8 @@ export async function getDre({ data }: { data: { inicio: string; fim: string; lo
 
 // ---------- cadastros (gravação direta, protegida pelo RLS) ----------
 
-type ProdutoForm = Pick<Produto, 'codigo_barras' | 'nome' | 'categoria' | 'preco_custo' | 'preco_venda' | 'ativo' | 'atalho' | 'localizacao' | 'grupo'> & {
+type ProdutoForm = Pick<Produto, 'codigo_barras' | 'nome' | 'categoria' | 'preco_custo' | 'preco_venda' | 'ativo' | 'atalho' | 'localizacao' | 'grupo'> &
+  Partial<Pick<Produto, 'ncm' | 'cest' | 'cfop' | 'csosn' | 'origem'>> & {
   id?: string;
   unidade: 'UN' | 'KG';
 };

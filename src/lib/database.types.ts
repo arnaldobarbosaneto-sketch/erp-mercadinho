@@ -104,6 +104,11 @@ export type Database = {
           localizacao: string | null;
           grupo: string | null;
           foto_url: string | null;
+          ncm: string | null;
+          cest: string | null;
+          cfop: string;
+          csosn: string;
+          origem: number;
         };
         Insert: {
           ativo?: boolean;
@@ -118,6 +123,11 @@ export type Database = {
           localizacao?: string | null;
           grupo?: string | null;
           foto_url?: string | null;
+          ncm?: string | null;
+          cest?: string | null;
+          cfop?: string;
+          csosn?: string;
+          origem?: number;
         };
         Update: {
           ativo?: boolean;
@@ -131,6 +141,11 @@ export type Database = {
           localizacao?: string | null;
           grupo?: string | null;
           foto_url?: string | null;
+          ncm?: string | null;
+          cest?: string | null;
+          cfop?: string;
+          csosn?: string;
+          origem?: number;
         };
         Relationships: [];
       };
@@ -205,9 +220,9 @@ export type Database = {
         ];
       };
       lojas: {
-        Row: { id: string; user_id: string; nome: string; ativo: boolean; criado_em: string; balanca_digitos: number; balanca_valor: string; pix_chave: string | null; pix_nome: string | null; pix_cidade: string | null; taxa_debito: number; taxa_credito: number; taxa_pix: number; vitrine: boolean; whatsapp: string | null; endereco: string | null; desconto_caixa: number };
-        Insert: { id?: string; nome: string; ativo?: boolean; balanca_digitos?: number; balanca_valor?: string; pix_chave?: string | null; pix_nome?: string | null; pix_cidade?: string | null; taxa_debito?: number; taxa_credito?: number; taxa_pix?: number; vitrine?: boolean; whatsapp?: string | null; endereco?: string | null; desconto_caixa?: number };
-        Update: { nome?: string; ativo?: boolean; balanca_digitos?: number; balanca_valor?: string; pix_chave?: string | null; pix_nome?: string | null; pix_cidade?: string | null; taxa_debito?: number; taxa_credito?: number; taxa_pix?: number; vitrine?: boolean; whatsapp?: string | null; endereco?: string | null; desconto_caixa?: number };
+        Row: { id: string; user_id: string; nome: string; ativo: boolean; criado_em: string; balanca_digitos: number; balanca_valor: string; pix_chave: string | null; pix_nome: string | null; pix_cidade: string | null; taxa_debito: number; taxa_credito: number; taxa_pix: number; vitrine: boolean; whatsapp: string | null; endereco: string | null; desconto_caixa: number; cnpj: string | null; ie: string | null; razao_social: string | null; logradouro: string | null; numero_endereco: string | null; bairro: string | null; municipio: string | null; cod_municipio: string | null; uf: string; cep: string | null; fone: string | null; crt: number };
+        Insert: { id?: string; nome: string; ativo?: boolean; balanca_digitos?: number; balanca_valor?: string; pix_chave?: string | null; pix_nome?: string | null; pix_cidade?: string | null; taxa_debito?: number; taxa_credito?: number; taxa_pix?: number; vitrine?: boolean; whatsapp?: string | null; endereco?: string | null; desconto_caixa?: number; cnpj?: string | null; ie?: string | null; razao_social?: string | null; logradouro?: string | null; numero_endereco?: string | null; bairro?: string | null; municipio?: string | null; cod_municipio?: string | null; uf?: string; cep?: string | null; fone?: string | null; crt?: number };
+        Update: { nome?: string; ativo?: boolean; balanca_digitos?: number; balanca_valor?: string; pix_chave?: string | null; pix_nome?: string | null; pix_cidade?: string | null; taxa_debito?: number; taxa_credito?: number; taxa_pix?: number; vitrine?: boolean; whatsapp?: string | null; endereco?: string | null; desconto_caixa?: number; cnpj?: string | null; ie?: string | null; razao_social?: string | null; logradouro?: string | null; numero_endereco?: string | null; bairro?: string | null; municipio?: string | null; cod_municipio?: string | null; uf?: string; cep?: string | null; fone?: string | null; crt?: number };
         Relationships: [];
       };
       estoques: {

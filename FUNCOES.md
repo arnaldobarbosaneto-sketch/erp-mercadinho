@@ -173,3 +173,27 @@ Migrações `012_financeiro_avancado.sql`, `013_equipe_operacao.sql`, `014_anali
 160. Reconhece nomes de coluna de relatórios de outros sistemas ("Cód. de Barras", "Pr. Venda", "Estoque Atual"…)
 161. Planilha modelo para baixar em cada tipo
 162. Datas no formato brasileiro e aviso de data inválida pela linha
+
+## Nota fiscal de consumidor (NFC-e) — programa do Windows 1.2
+
+163. Emissor próprio de NFC-e (modelo 65) direto na SEFAZ-RN, sem mensalidade por nota
+164. Certificado digital A1 guardado só no computador, protegido pelo Windows
+165. Ambiente de teste (homologação) e valendo (produção)
+166. Nota sai sozinha ao finalizar a venda, com CPF na nota opcional
+167. Preço da nota igual ao da venda (promoção, tabela de atacado, desconto rateado nos itens)
+168. Sem internet: nota em contingência (offline) com QR Code assinado, transmitida sozinha depois
+169. Aviso quando há nota sem internet há mais de 20 horas (a SEFAZ aceita até 24)
+170. Se a SEFAZ demorar a responder, consulta antes de emitir de novo (não duplica nota)
+171. Se a nota de contingência e a original forem autorizadas, cancela a original por substituição
+172. DANFE NFC-e 80 mm com QR Code, impresso direto na térmica
+173. Emitir a nota depois, pelo comprovante (venda feita no celular, por exemplo)
+174. Nota rejeitada: mostra o motivo e tenta de novo com o mesmo número após corrigir
+175. Cancelar nota com justificativa
+176. Inutilizar números pulados
+177. XMLs do mês numa pasta para o contador
+178. Cópia das notas no banco (aparece em qualquer aparelho e no BI)
+179. NCM, CEST, ICMS (CSOSN) e origem no cadastro do produto
+180. NCM e CEST preenchidos pela nota XML do fornecedor na entrada de mercadoria
+181. Dados fiscais da loja (CNPJ, IE, endereço, código IBGE, regime)
+182. Teste de conexão com a SEFAZ
+
