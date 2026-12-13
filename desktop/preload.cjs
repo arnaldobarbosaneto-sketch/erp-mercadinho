@@ -7,4 +7,5 @@ contextBridge.exposeInMainWorld('erpDesktop', {
   abrirAoLigar: (ligar) => ipcRenderer.invoke('abrir-ao-ligar', ligar),
   versao: () => ipcRenderer.invoke('versao'),
   tentarDeNovo: () => ipcRenderer.invoke('tentar-de-novo'),
+  mostrar: () => ipcRenderer.invoke('mostrar'),
 });

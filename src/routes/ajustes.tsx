@@ -1,5 +1,6 @@
 import { createRoute } from '@tanstack/react-router';
 import { AjustesComputador } from '@/features/erp/desktop';
+import { AjustesNotificacoes } from '@/features/erp/notificacoes';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -46,6 +47,7 @@ function Ajustes() {
       )}
 
       <h2 className="mt-8 mb-3 text-lg font-semibold">Neste aparelho</h2>
+      <AjustesNotificacoes />
       <AjustesComputador />
       <section className="metric-card mb-4 grid max-w-xl gap-4">
         <div className="grid gap-2">
