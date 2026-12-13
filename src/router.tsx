@@ -28,10 +28,16 @@ import { checklistRoute } from './routes/checklist';
 import { ajustesRoute } from './routes/ajustes';
 import { inicioRoute } from './routes/inicio';
 import { atacadoRoute } from './routes/atacado';
+import { auditoriaRoute, equipeRoute } from './routes/equipe';
+import { alertasRoute, analisesRoute } from './routes/analises';
+import { bancosRoute } from './routes/bancos';
+import { orcamentoRoute } from './routes/orcamento';
+import { muralRoute, pessoalRoute, pontoRoute } from './routes/pessoal';
+import { mensagensRoute } from './routes/mensagens';
 import { avaliarRoute } from './routes/avaliar';
 import { consultaRoute, tvRoute, vitrineRoute } from './routes/vitrine';
 
-export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000 } } });
+export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000, gcTime: 7 * 24 * 60 * 60 * 1000 } } });
 
 const routeTree = rootRoute.addChildren([
   authRoute,
@@ -69,6 +75,16 @@ const routeTree = rootRoute.addChildren([
     ajustesRoute,
     inicioRoute,
     atacadoRoute,
+    equipeRoute,
+    auditoriaRoute,
+    analisesRoute,
+    alertasRoute,
+    bancosRoute,
+    orcamentoRoute,
+    pessoalRoute,
+    pontoRoute,
+    muralRoute,
+    mensagensRoute,
   ]),
 ]);
 

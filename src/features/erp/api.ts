@@ -289,6 +289,41 @@ export async function definirTabelaCliente({ data }: { data: { clienteId: string
   return comoEscrita(await supabase.from('clientes').update({ tabela_id: data.tabelaId }).eq('id', data.clienteId).select().single());
 }
 
+// ---- equipe
+export type Acesso = { papel: 'dono' | 'caixa'; nome: string; aparencia: unknown };
+export async function meuAcesso() {
+  return ou(await supabase.rpc('meu_acesso')) as unknown as Acesso;
+}
+export async function getEquipe() {
+  const [membros, convites] = await Promise.all([
+    supabase.from('equipe').select('*').order('nome').then(ou),
+    supabase.from('convites').select('*').is('usado_em', null).order('criado_em', { ascending: false }).then(ou),
+  ]);
+  return { membros, convites };
+}
+export async function criarConvite({ data: nome }: { data: string }) {
+  return comoEscrita(await supabase.rpc('criar_convite', { p_nome: nome }));
+}
+export async function apagarConvite({ data: codigo }: { data: string }) {
+  return comoEscrita(await supabase.from('convites').delete().eq('codigo', codigo).select().single());
+}
+export async function entrarEquipe({ data: codigo }: { data: string }) {
+  return comoEscrita(await supabase.rpc('entrar_equipe', { p_codigo: codigo }));
+}
+export async function mudarMembro({ data }: { data: { usuarioId: string; ativo?: boolean; nome?: string } }) {
+  const { usuarioId, ...campos } = data;
+  return comoEscrita(await supabase.from('equipe').update(campos).eq('usuario_id', usuarioId).select().single());
+}
+export async function removerMembro({ data: usuarioId }: { data: string }) {
+  return comoEscrita(await supabase.from('equipe').delete().eq('usuario_id', usuarioId).select().single());
+}
+export async function salvarDescontoCaixa({ data }: { data: { lojaId: string; desconto: number } }) {
+  return comoEscrita(await supabase.from('lojas').update({ desconto_caixa: data.desconto }).eq('id', data.lojaId).select().single());
+}
+export async function getAuditoria({ data: desde }: { data: string }) {
+  return ou(await supabase.from('auditoria').select('*').gte('criado_em', desde).order('criado_em', { ascending: false }).limit(500));
+}
+
 // ---- avaliações
 export async function pedirAvaliacao({ data }: { data: { lojaId: string; vendaId: string | null; clienteId: string | null } }) {
   return comoEscrita(await supabase.from('avaliacoes').insert({ loja_id: data.lojaId, venda_id: data.vendaId, cliente_id: data.clienteId }).select('id').single());
@@ -410,7 +445,7 @@ export async function saveProduto({ data }: { data: ProdutoForm }) {
   return comoEscrita(r);
 }
 
-type ClienteForm = Pick<Cliente, 'nome' | 'telefone' | 'limite_fiado' | 'observacao' | 'ativo' | 'convenio'> & { id?: string; tabela_id?: string | null };
+type ClienteForm = Pick<Cliente, 'nome' | 'telefone' | 'limite_fiado' | 'observacao' | 'ativo' | 'convenio'> & { id?: string; tabela_id?: string | null; nascimento?: string | null; aceita_mensagens?: boolean };
 
 export async function saveCliente({ data }: { data: ClienteForm }) {
   const { id, ...campos } = data;
@@ -492,9 +527,16 @@ export async function marcarAvisado({ data: id }: { data: string }) {
   return comoEscrita(await supabase.from('avisos').update({ avisado_em: new Date().toISOString() }).eq('id', id).select().single());
 }
 
-export async function importar({ data }: { data: { tipo: 'produtos' | 'clientes'; lojaId: string; linhas: Record<string, string | number>[] } }) {
-  const fn = data.tipo === 'produtos' ? 'importar_produtos' : 'importar_clientes';
-  return comoEscrita(await supabase.rpc(fn, { p_loja_id: data.lojaId, p_linhas: data.linhas }));
+export async function importar({ data }: { data: { tipo: string; lojaId: string; linhas: Record<string, string | number>[] } }) {
+  if (data.tipo === 'produtos' || data.tipo === 'clientes')
+    return comoEscrita(await supabase.rpc(data.tipo === 'produtos' ? 'importar_produtos' : 'importar_clientes', { p_loja_id: data.lojaId, p_linhas: data.linhas }));
+  // tipos da migração 015: os sem loja valem para todas
+  const semLoja = data.tipo === 'fornecedores' || data.tipo === 'custos';
+  const { data: r, error } = await (supabase as unknown as import('@supabase/supabase-js').SupabaseClient).rpc(`importar_${data.tipo}`, {
+    ...(semLoja ? {} : { p_loja_id: data.lojaId }),
+    p_linhas: data.linhas,
+  });
+  return { data: r as unknown, error: error?.message ?? null };
 }
 
 type LojaForm = { id?: string; nome: string; ativo: boolean; balanca_digitos?: number; balanca_valor?: string; pix_chave?: string | null; pix_nome?: string | null; pix_cidade?: string | null; taxa_debito?: number; taxa_credito?: number; taxa_pix?: number; vitrine?: boolean; whatsapp?: string | null; endereco?: string | null };

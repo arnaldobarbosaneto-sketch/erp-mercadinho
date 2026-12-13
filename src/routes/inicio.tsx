@@ -5,8 +5,11 @@ import { Button } from '@/components/ui/button';
 import { coresBloco, padrao, useAparencia, type Bloco } from '@/features/erp/aparencia';
 import { useLoja } from '@/features/erp/loja';
 import { nav } from '@/features/erp/nav';
+import { caixaPode, useAcesso } from '@/features/erp/acesso';
 import { PageHeading } from '@/features/erp/shared';
 import { appRoute } from './root';
+import { useQuery } from '@tanstack/react-query';
+import { alertasQuery, ListaAlertas } from './analises';
 
 export const inicioRoute = createRoute({ getParentRoute: () => appRoute, path: 'inicio', component: Inicio });
 
@@ -21,7 +24,8 @@ function Inicio() {
   const { loja } = useLoja();
   const [rascunho, setRascunho] = useState<Bloco[] | null>(null); // não nulo = editando
   const [busy, setBusy] = useState(false);
-  const blocos = rascunho ?? aparencia.inicio;
+  const dono = useAcesso().papel === 'dono';
+  const blocos = rascunho ?? aparencia.inicio.filter((b) => dono || caixaPode(b.to));
   const item = (to: string) => nav.find((n) => n.to === to)!;
   const mudar = (i: number, b: Partial<Bloco>) => setRascunho((r) => r!.map((x, j) => (j === i ? { ...x, ...b } : x)));
   const mover = (i: number, d: number) =>
@@ -53,11 +57,14 @@ function Inicio() {
             </Button>
           </>
         ) : (
-          <Button variant="outline" onClick={() => setRascunho(aparencia.inicio)}>
-            Personalizar
-          </Button>
+          dono && (
+            <Button variant="outline" onClick={() => setRascunho(aparencia.inicio)}>
+              Personalizar
+            </Button>
+          )
         )}
       </PageHeading>
+      {!rascunho && <AlertasDoDia />}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {blocos.map((b, i) => {
@@ -125,5 +132,22 @@ function Inicio() {
         </section>
       )}
     </>
+  );
+}
+
+// os 3 alertas mais importantes logo na abertura (o resto em Alertas)
+function AlertasDoDia() {
+  const q = useQuery(alertasQuery(null));
+  const lista = [...(q.data ?? [])].sort((a, b) => ['alto', 'medio', 'info'].indexOf(a.nivel) - ['alto', 'medio', 'info'].indexOf(b.nivel));
+  if (!lista.length) return null;
+  return (
+    <section className="mb-4 grid gap-2">
+      <ListaAlertas alertas={lista} max={3} />
+      {lista.length > 3 && (
+        <Link to="/alertas" className="text-sm text-primary">
+          Ver todos os {lista.length} alertas
+        </Link>
+      )}
+    </section>
   );
 }

@@ -110,14 +110,15 @@ export const useAparencia = () => {
   return c;
 };
 
-export function AparenciaProvider({ user, rotas, children }: { user: User; rotas: readonly string[]; children: React.ReactNode }) {
+export function AparenciaProvider({ user, rotas, doDono, children }: { user: User; rotas: readonly string[]; doDono?: unknown; children: React.ReactNode }) {
   const [aparencia, setAparencia] = useState(() => {
-    const a = lerAparencia(user.user_metadata?.aparencia, rotas);
+    const a = lerAparencia(doDono ?? user.user_metadata?.aparencia, rotas);
     aplicarAparencia(a);
     return a;
   });
   // o login guardado neste aparelho pode ser de antes de mudar a aparência em outro: busca a atual
   useEffect(() => {
+    if (doDono !== undefined) return; // funcionário: aparência vem do dono
     void supabase.auth.getUser().then(({ data }) => {
       if (!data.user) return;
       const atual = lerAparencia(data.user.user_metadata?.aparencia, rotas);
@@ -127,7 +128,7 @@ export function AparenciaProvider({ user, rotas, children }: { user: User; rotas
         return atual;
       });
     });
-  }, [rotas]);
+  }, [rotas, doDono]);
 
   async function salvar(mudanca: Partial<Aparencia>) {
     const antes = aparencia;

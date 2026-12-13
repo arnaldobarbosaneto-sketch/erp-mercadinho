@@ -2,6 +2,7 @@ import { createRoute, Link } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
 import { nav } from '@/features/erp/nav';
 import { useAparencia } from '@/features/erp/aparencia';
+import { barraDoCaixa, caixaPode, useAcesso } from '@/features/erp/acesso';
 import { PageHeading } from '@/features/erp/shared';
 import { appRoute } from './root';
 
@@ -9,7 +10,9 @@ export const maisRoute = createRoute({ getParentRoute: () => appRoute, path: 'ma
 
 function Mais() {
   const { aparencia } = useAparencia();
-  const navMais = nav.filter((n) => !aparencia.barra.includes(n.to));
+  const dono = useAcesso().papel === 'dono';
+  const barra = dono ? aparencia.barra : barraDoCaixa(aparencia.barra);
+  const navMais = nav.filter((n) => !barra.includes(n.to) && (dono || caixaPode(n.to)));
   return (
     <>
       <PageHeading title="Mais" description="Outras áreas do sistema." />

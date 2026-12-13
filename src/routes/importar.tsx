@@ -8,7 +8,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { importar } from '@/features/erp/api';
 import { rodar } from '@/features/erp/acoes';
 import { useLoja } from '@/features/erp/loja';
-import { colunas, lerPlanilha, type Tipo } from '@/features/erp/planilha';
+import { colunas, exemplosPlanilha, lerPlanilha, type Tipo } from '@/features/erp/planilha';
+import { baixar } from '@/features/erp/arquivos';
 import { PageHeading } from '@/features/erp/shared';
 import { appRoute } from './root';
 
@@ -17,6 +18,29 @@ export const importarRoute = createRoute({ getParentRoute: () => appRoute, path:
 const exemplos: Record<Tipo, string> = {
   produtos: 'nome | código de barras | categoria | unidade (UN ou KG) | preço | custo | estoque',
   clientes: 'nome | telefone | limite | saldo (quanto já deve)',
+  fornecedores: 'nome | CNPJ | telefone | contato',
+  contas: 'tipo (pagar ou receber) | descrição | valor | vencimento | categoria | fornecedor | pago em',
+  estoque: 'código de barras (ou nome) | estoque',
+  custos: 'código de barras (ou nome) | custo | preço de venda (opcional)',
+  vendas_antigas: 'data | total | vendas (quantas)',
+};
+const nomesTipos: Record<Tipo, string> = {
+  produtos: 'Produtos',
+  clientes: 'Clientes',
+  fornecedores: 'Fornecedores',
+  contas: 'Contas a pagar/receber',
+  estoque: 'Estoque (contagem)',
+  custos: 'Custos do fornecedor',
+  vendas_antigas: 'Vendas antigas',
+};
+const explicacao: Record<Tipo, string> = {
+  produtos: '',
+  clientes: 'Cliente com o mesmo nome é atualizado. O saldo só entra para cliente novo, para não lançar a dívida duas vezes.',
+  fornecedores: 'Fornecedor com o mesmo nome ou CNPJ é completado com o que vier.',
+  contas: 'Datas como 31/12/2026. Com "pago em" preenchido, a conta já entra paga. O fornecedor precisa estar cadastrado com o mesmo nome.',
+  estoque: 'A quantidade vira o estoque da loja (como um inventário) e fica registrada como ajuste.',
+  custos: 'Atualiza o custo (e o preço, se vier) dos produtos que já existem, pelo código de barras ou nome. Use a tabela que o fornecedor manda.',
+  vendas_antigas: 'Total vendido por dia antes de usar o sistema (do Viggo ou de outro). Entra nos gráficos de 12 meses, previsões e sazonalidade. Várias linhas do mesmo dia somam.',
 };
 
 // CSV salvo pelo Excel no Windows costuma vir em Windows-1252, não em UTF-8
@@ -45,18 +69,18 @@ function Importar() {
     setBusy(false);
     if (!r.ok) return;
     const { criados, atualizados } = r.data as { criados: number; atualizados: number };
-    toast.success(`${criados} ${tipo} novos, ${atualizados} atualizados`);
+    toast.success(`${nomesTipos[tipo]}: ${criados} novo(s), ${atualizados} atualizado(s)`);
     setTexto('');
     await qc.invalidateQueries({ queryKey: ['erp'] });
   }
 
   return (
     <>
-      <PageHeading title="Importar planilha" description="Traga seus produtos e clientes de uma planilha do Excel ou do Google Planilhas." />
-      <div className="mb-4 flex gap-2">
-        {(['produtos', 'clientes'] as const).map((t) => (
-          <Button key={t} variant={tipo === t ? 'default' : 'outline'} onClick={() => setTipo(t)}>
-            {t === 'produtos' ? 'Produtos' : 'Clientes'}
+      <PageHeading title="Importar planilha" description="Traga produtos, clientes, fornecedores, contas, estoque, custos e vendas antigas de uma planilha (Excel, Google Planilhas ou o relatório exportado do sistema antigo)." />
+      <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
+        {(Object.keys(nomesTipos) as Tipo[]).map((t) => (
+          <Button key={t} className="shrink-0" variant={tipo === t ? 'default' : 'outline'} onClick={() => setTipo(t)}>
+            {nomesTipos[t]}
           </Button>
         ))}
       </div>
@@ -65,10 +89,11 @@ function Importar() {
           A primeira linha precisa ter o nome das colunas, nesta ordem ou em outra: <strong>{exemplos[tipo]}</strong>.
         </p>
         <p className="text-muted-foreground">
-          {tipo === 'produtos'
-            ? `Produto com código de barras que já existe é atualizado. O estoque informado vira o estoque de ${loja.nome}.`
-            : 'Cliente com o mesmo nome é atualizado. O saldo só entra para cliente novo, para não lançar a dívida duas vezes.'}
+          {tipo === 'produtos' ? `Produto com código de barras que já existe é atualizado. O estoque informado vira o estoque de ${loja.nome}.` : explicacao[tipo]}
         </p>
+        <button type="button" className="justify-self-start text-primary underline" onClick={() => baixar(`modelo-${tipo}.csv`, `\ufeff${exemplosPlanilha[tipo]}\r\n`)}>
+          Baixar planilha modelo
+        </button>
         <p className="text-muted-foreground">Selecione as células no Excel, copie e cole abaixo. Ou salve como CSV e escolha o arquivo.</p>
       </div>
       <Textarea
@@ -133,7 +158,7 @@ function Importar() {
             </div>
           )}
           <Button className="mt-4 h-12" disabled={busy || leitura.erros.length > 0 || leitura.linhas.length === 0} onClick={enviar}>
-            Importar {leitura.linhas.length} {tipo}
+            Importar {leitura.linhas.length} linha(s)
           </Button>
         </section>
       )}
