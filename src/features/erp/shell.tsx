@@ -2,6 +2,7 @@ import { Navigate, Outlet, Link, useLocation, useNavigate } from '@tanstack/reac
 import { AcessoProvider, barraDoCaixa, caixaPode, useAcesso } from './acesso';
 import { enviarFila } from './fila';
 import { FilaAviso } from './fila-aviso';
+import { useAvisosNoComputador } from './notificacoes';
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -28,6 +29,7 @@ export function Shell({ user }: { user: User }) {
 
 function ComAparencia({ user }: { user: User }) {
   const acesso = useAcesso();
+  useAvisosNoComputador(user.id);
   return (
     <AparenciaProvider user={user} rotas={rotasNav} doDono={acesso.papel === 'caixa' ? (acesso.aparencia ?? null) : undefined}>
       <LojaProvider userId={user.id}>

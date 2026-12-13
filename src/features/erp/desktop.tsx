@@ -11,6 +11,7 @@ type Desktop = {
   imprimir: (impressora: string) => Promise<string | null>;
   abrirAoLigar: (ligar?: boolean) => Promise<boolean>;
   versao: () => Promise<string>;
+  mostrar?: () => Promise<void>; // a partir da versão 1.1
 };
 export const desktop = (window as Window & { erpDesktop?: Desktop }).erpDesktop;
 export const LINK_WINDOWS = 'https://github.com/arnaldobarbosaneto-sketch/erp-mercadinho/releases/latest';

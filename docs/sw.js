@@ -37,3 +37,30 @@ self.addEventListener('fetch', (e) => {
     ),
   );
 });
+
+// ===== notificações (push) =====
+self.addEventListener('push', (e) => {
+  const d = e.data ? e.data.json() : {};
+  e.waitUntil(
+    self.registration.showNotification(d.titulo || 'ERP Mercadinho', {
+      body: d.corpo || '',
+      icon: 'icons/icon-192.png',
+      badge: 'icons/icon-192.png',
+      tag: d.id ? String(d.id) : undefined,
+      data: { rota: d.rota || '/inicio' },
+    }),
+  );
+});
+
+// toque no aviso: abre (ou traz para frente) o sistema na tela certa
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL(`./#${e.notification.data?.rota || '/inicio'}`, self.registration.scope).href;
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((janelas) => {
+      const j = janelas[0];
+      if (!j) return self.clients.openWindow(url);
+      return j.focus().then((f) => f.navigate(url).catch(() => f));
+    }),
+  );
+});

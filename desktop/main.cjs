@@ -59,7 +59,7 @@ function criarJanela() {
 
 function permissoes() {
   const ses = session.defaultSession;
-  const permitidas = new Set(['media', 'serial', 'clipboard-sanitized-write', 'fullscreen']);
+  const permitidas = new Set(['media', 'serial', 'clipboard-sanitized-write', 'fullscreen', 'notifications']);
   ses.setPermissionRequestHandler((wc, permissao, ok) => ok(permitidas.has(permissao) && doSistema(wc.getURL())));
   ses.setPermissionCheckHandler((wc, permissao) => permitidas.has(permissao) && !!wc && doSistema(wc.getURL()));
   ses.setDevicePermissionHandler((d) => d.deviceType === 'serial' && d.origin === ORIGEM);
@@ -94,6 +94,13 @@ function funcoes() {
     return app.getLoginItemSettings().openAtLogin;
   });
   ipcMain.handle('versao', () => app.getVersion());
+  // clique no aviso: traz a janela para frente
+  ipcMain.handle('mostrar', (e) => {
+    if (!doSistema(e.senderFrame?.url ?? '') || !janela) return;
+    if (janela.isMinimized()) janela.restore();
+    janela.show();
+    janela.focus();
+  });
   ipcMain.handle('tentar-de-novo', () => janela?.loadURL(URL_APP));
 }
 
@@ -104,6 +111,8 @@ else {
     if (janela.isMinimized()) janela.restore();
     janela.focus();
   });
+  // os avisos do Windows precisam do mesmo id do instalador
+  app.setAppUserModelId('br.com.erpmercadinho.app');
   app.whenReady().then(() => {
     permissoes();
     funcoes();

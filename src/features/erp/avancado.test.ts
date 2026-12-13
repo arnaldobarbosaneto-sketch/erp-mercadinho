@@ -54,3 +54,12 @@ describe('importação ampliada', () => {
     expect(lerPlanilha('Data\tValor Total\n01/11/2026\t1.523,40', 'vendas_antigas').linhas[0]).toMatchObject({ dia: '01/11/2026', total: 1523.4 });
   });
 });
+
+import { chaveBytes } from './avancado';
+describe('notificações', () => {
+  it('converte a chave pública do push', () => {
+    const bytes = Uint8Array.from({ length: 65 }, (_, i) => (i * 37) % 256);
+    const b64url = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    expect([...chaveBytes(b64url)]).toEqual([...bytes]);
+  });
+});

@@ -128,3 +128,9 @@ export function comAtraso(valor: number, dias: number, multaPct: number, jurosMe
   const c = (v: number) => Math.round(v * 100) / 100;
   return c(valor + c((valor * multaPct) / 100) + c(((valor * jurosMes) / 100 / 30) * dias));
 }
+
+// chave pública VAPID (base64url) no formato que o navegador quer
+export function chaveBytes(b64url: string) {
+  const b = atob(b64url.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (b64url.length % 4)) % 4));
+  return Uint8Array.from(b, (c) => c.charCodeAt(0));
+}
