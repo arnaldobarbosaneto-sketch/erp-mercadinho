@@ -17,7 +17,7 @@ const { Emissor } = require('./emissor.cjs');
 
 // ===== certificado de mentira (e-CNPJ) =====
 function certificado(cn, emissor) {
-  const keys = forge.pki.rsa.generateKeyPair(1024);
+  const keys = forge.pki.rsa.generateKeyPair(2048) // OpenSSL novo recusa chave de 1024 no TLS;
   const c = forge.pki.createCertificate();
   c.publicKey = keys.publicKey;
   c.serialNumber = String(Math.floor(Math.random() * 1e8));
