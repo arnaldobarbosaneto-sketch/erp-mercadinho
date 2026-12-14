@@ -1,9 +1,10 @@
 // ERP Mercadinho para Windows: uma janela que abre o sistema publicado (as atualizações do sistema
 // chegam sozinhas) e libera o que o navegador não deixa: impressão direta na térmica,
-// balança no cabo serial sem perguntar, câmera e abrir ao ligar o computador.
+// balança no cabo serial sem perguntar, câmera, abrir ao ligar o computador e nota fiscal (NFC-e).
 const { app, BrowserWindow, ipcMain, session, shell } = require('electron');
 const path = require('node:path');
 const { autoUpdater } = require('electron-updater');
+const fiscal = require('./nfce/ipc.cjs');
 
 const URL_APP = 'https://arnaldobarbosaneto-sketch.github.io/erp-mercadinho/';
 const ORIGEM = new URL(URL_APP).origin;
@@ -102,6 +103,7 @@ function funcoes() {
     janela.focus();
   });
   ipcMain.handle('tentar-de-novo', () => janela?.loadURL(URL_APP));
+  fiscal.registrar(conferir);
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();

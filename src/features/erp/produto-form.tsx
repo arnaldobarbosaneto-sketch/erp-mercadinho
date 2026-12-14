@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Camera } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -13,6 +14,7 @@ import { useLoja } from './loja';
 import type { ItemEstoque, Produto } from './model';
 import { Scanner } from './scanner';
 import { Field, SearchField, Submit } from './shared';
+import { tabela } from './avancado';
 
 export const texto = (n: number | null | undefined) => (n == null || n === 0 ? '' : String(n).replace('.', ','));
 
@@ -47,6 +49,19 @@ export function ProdutoForm({
   const [buscando, setBuscando] = useState(false);
   const [sugerido, setSugerido] = useState(false);
   const [buscaCatalogo, setBuscaCatalogo] = useState('');
+  // dados fiscais (NFC-e): só vão para o banco se forem mexidos
+  const [fiscal, setFiscal] = useState({ ncm: '', cest: '', csosn: '102', origem: '0' });
+  const [mexeuFiscal, setMexeuFiscal] = useState(false);
+  useEffect(() => {
+    if (!item) return;
+    void tabela<{ ncm: string | null; cest: string | null; csosn: string; origem: number }>('produtos', (q) => q.eq('id', item.produto_id), 'ncm, cest, csosn, origem')
+      .then(([p]) => p && setFiscal({ ncm: p.ncm ?? '', cest: p.cest ?? '', csosn: p.csosn ?? '102', origem: String(p.origem ?? 0) }))
+      .catch(() => undefined); // banco ainda sem a 018
+  }, [item?.produto_id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mudarFiscal = (campo: keyof typeof fiscal, valor: string) => {
+    setFiscal((f) => ({ ...f, [campo]: valor }));
+    setMexeuFiscal(true);
+  };
 
   const m = margem(numero(custo || '0'), numero(venda || '0'));
 
@@ -74,6 +89,10 @@ export function ProdutoForm({
     const inicial = item ? 0 : lerValor(estoqueInicial || '0', 'Estoque inicial');
     const min = item ? 0 : lerValor(minimo || '0', 'Estoque mínimo');
     if (precoCusto === null || precoVenda === null || inicial === null || min === null) return;
+    const ncm = fiscal.ncm.replace(/\D/g, '');
+    const cest = fiscal.cest.replace(/\D/g, '');
+    if (mexeuFiscal && ncm && ncm.length !== 8) return void toast.error('O NCM tem 8 números');
+    if (mexeuFiscal && cest && cest.length !== 7) return void toast.error('O CEST tem 7 números');
     setBusy(true);
     const r = await rodar(() =>
       saveProduto({
@@ -89,6 +108,13 @@ export function ProdutoForm({
           atalho,
           localizacao: localizacao.trim() || null,
           grupo: grupo.trim() || null,
+          ...(mexeuFiscal && {
+            ncm: ncm || null,
+            cest: cest || null,
+            csosn: fiscal.csosn,
+            cfop: fiscal.csosn === '500' ? '5405' : '5102', // substituição tributária usa 5405
+            origem: Number(fiscal.origem),
+          }),
         },
       }),
     );
@@ -175,6 +201,36 @@ export function ProdutoForm({
           </Field>
         </div>
       )}
+      <details className="rounded-lg border p-3" open={mexeuFiscal || undefined}>
+        <summary className="cursor-pointer text-sm font-medium">Dados fiscais (nota fiscal)</summary>
+        <div className="mt-3 grid gap-3">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="NCM (8 números)">
+              <Input inputMode="numeric" value={fiscal.ncm} onChange={(e) => mudarFiscal('ncm', e.target.value)} placeholder="Está na nota do fornecedor" />
+            </Field>
+            <Field label="CEST (se tiver)">
+              <Input inputMode="numeric" value={fiscal.cest} onChange={(e) => mudarFiscal('cest', e.target.value)} />
+            </Field>
+          </div>
+          <Field label="ICMS">
+            <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={fiscal.csosn} onChange={(e) => mudarFiscal('csosn', e.target.value)}>
+              <option value="102">102 · Normal do Simples</option>
+              <option value="500">500 · Substituição tributária (bebida, cigarro, ...)</option>
+              <option value="103">103 · Isento pela faixa do Simples</option>
+              <option value="300">300 · Imune</option>
+              <option value="400">400 · Não tributado</option>
+            </select>
+          </Field>
+          <Field label="Origem">
+            <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={fiscal.origem} onChange={(e) => mudarFiscal('origem', e.target.value)}>
+              <option value="0">0 · Nacional</option>
+              <option value="1">1 · Importado direto</option>
+              <option value="2">2 · Importado comprado no Brasil</option>
+            </select>
+          </Field>
+          <p className="text-xs text-muted-foreground">Na dúvida, copie o NCM e o CEST da nota do fornecedor e confirme o ICMS com o contador.</p>
+        </div>
+      </details>
       <label className="flex items-center justify-between gap-3 text-sm font-medium">
         Tecla rápida no PDV (para pão, gelo, sacola)
         <Switch checked={atalho} onCheckedChange={setAtalho} />

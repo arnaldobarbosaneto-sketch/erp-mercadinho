@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { embalagensQuery, entradaQuery, entradasQuery, fornecedoresQuery, produtosQuery } from '@/features/erp/queries';
 import { lerNFe, type ItemNota } from '@/features/erp/nfe';
+import { supabase } from '@/lib/supabase';
 import { operar, type ItemEntrada, type PagamentoCompra } from '@/features/erp/api';
 import { dataBR, dinheiro, hoje, numero, quantidade } from '@/features/erp/format';
 import { formasConta, type FormaConta, type Produto } from '@/features/erp/model';
@@ -176,8 +177,12 @@ function CompraNova() {
     else toast.info(`Fornecedor ${n.fornecedor} (${n.cnpj}) não está cadastrado. Cadastre no + ao lado do fornecedor.`);
     const sem: ItemNota[] = [];
     const novas: Linha[] = [];
+    const fiscais: Promise<unknown>[] = [];
     for (const it of n.itens) {
       const a = achar(it.codigo);
+      // NCM/CEST da nota do fornecedor completam o cadastro (para a nota fiscal de venda)
+      if (a && it.ncm && !a.produto.ncm)
+        fiscais.push(Promise.resolve(supabase.from('produtos').update({ ncm: it.ncm, ...(it.cest && !a.produto.cest ? { cest: it.cest } : {}) }).eq('id', a.produto.id)));
       if (!a) sem.push(it);
       else
         novas.push({
@@ -190,6 +195,13 @@ function CompraNova() {
     setLinhas((ls) => [...ls, ...novas]);
     setFaltando(sem);
     toast.success(`${novas.length} de ${n.itens.length} itens da nota encontrados`);
+    if (fiscais.length) {
+      const ok = (await Promise.all(fiscais)).filter((r) => !(r as { error: unknown }).error).length;
+      if (ok) {
+        toast.info(`NCM preenchido em ${ok} produto(s) pela nota do fornecedor`);
+        void qc.invalidateQueries({ queryKey: ['erp', 'produtos'] });
+      }
+    }
   }
   const mudar = (i: number, campo: 'qtd' | 'custo' | 'validade', v: string) =>
     setLinhas((ls) => ls.map((l, j) => (j === i ? { ...l, [campo]: v } : l)));

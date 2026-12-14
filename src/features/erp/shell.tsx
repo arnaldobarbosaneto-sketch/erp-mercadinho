@@ -1,10 +1,12 @@
 import { Navigate, Outlet, Link, useLocation, useNavigate } from '@tanstack/react-router';
 import { AcessoProvider, barraDoCaixa, caixaPode, useAcesso } from './acesso';
 import { enviarFila } from './fila';
+import { fiscal, sincronizarNotas } from './fiscal';
+import { estadoFiscalQuery } from './fiscal-ajustes';
 import { FilaAviso } from './fila-aviso';
 import { useAvisosNoComputador } from './notificacoes';
 import { useEffect } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { gerarContasFixas } from './api';
 import { TravaPin } from './preferencias';
@@ -80,11 +82,14 @@ function Layout() {
         await qc.invalidateQueries({ queryKey: ['erp'] });
       });
     subir();
+    void sincronizarNotas();
+    const notas = setInterval(() => void sincronizarNotas(), 5 * 60_000);
     window.addEventListener('online', subir);
     const t = setInterval(subir, 30_000);
     return () => {
       window.removeEventListener('online', subir);
       clearInterval(t);
+      clearInterval(notas);
     };
   }, [qc]);
   const path = useLocation({ select: (s) => s.pathname });
@@ -157,6 +162,7 @@ function Layout() {
           </Button>
         </header>
         <FilaAviso />
+        <NotasPendentes />
         <main className="main-content">{dono || caixaPode(path) ? <Outlet /> : <Navigate to="/vender" />}</main>
       </div>
       <nav className="bottom-nav no-print">
@@ -173,5 +179,16 @@ function Layout() {
         })}
       </nav>
     </div>
+  );
+}
+
+// NFC-e emitida sem internet: a SEFAZ aceita até 24 h depois (o programa tenta mandar sozinho a cada 5 min)
+function NotasPendentes() {
+  const { data } = useQuery({ ...estadoFiscalQuery, refetchInterval: 5 * 60_000 });
+  if (!fiscal || !data?.pendentes) return null;
+  return (
+    <Link to="/notas" className="no-print block bg-warning-soft px-4 py-2 text-center text-sm">
+      {data.pendentes} nota(s) fiscal(is) esperando internet para ir à SEFAZ. Toque para ver.
+    </Link>
   );
 }

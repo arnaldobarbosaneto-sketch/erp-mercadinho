@@ -1,4 +1,4 @@
-import { Archive, BadgePercent, Barcode, Calculator, ChartColumn, ListChecks, Settings, Factory, FileUp, Landmark, House, LayoutDashboard, Package, Receipt, ScanBarcode, ShoppingBasket, ShoppingCart, Store, Tag, Truck, UsersRound, Wallet, ShieldCheck, Bell, Sparkles, CreditCard, Target, Clock, Megaphone, MessageCircle, Contact } from 'lucide-react';
+import { Archive, BadgePercent, Barcode, Calculator, ChartColumn, ListChecks, Settings, Factory, FileUp, Landmark, House, LayoutDashboard, Package, Receipt, ScanBarcode, ShoppingBasket, ShoppingCart, Store, Tag, Truck, UsersRound, Wallet, ShieldCheck, Bell, Sparkles, CreditCard, Target, Clock, Megaphone, MessageCircle, Contact, FileText } from 'lucide-react';
 
 // A barra de baixo do celular tem 4 destes (escolhidos em Ajustes); o resto fica em "Mais".
 export const nav = [
@@ -8,6 +8,7 @@ export const nav = [
   { to: '/produtos', label: 'Produtos', descricao: 'Cadastro, preços e estoque', icon: Package },
   { to: '/caixa', label: 'Caixa', descricao: 'Abrir, sangria e fechar', icon: Wallet },
   { to: '/vendas', label: 'Vendas', icon: Receipt, descricao: 'Vendas do dia, comprovante e devolução' },
+  { to: '/notas', label: 'Notas fiscais', icon: FileText, descricao: 'NFC-e: imprimir, transmitir, cancelar e XML do contador' },
   { to: '/fiado', label: 'Fiado', icon: UsersRound, descricao: 'Clientes, saldos e recebimentos' },
   { to: '/financeiro', label: 'Financeiro', icon: Landmark, descricao: 'Contas, fluxo de caixa e resultado do mês' },
   { to: '/alertas', label: 'Alertas', icon: Bell, descricao: 'O que precisa da sua atenção agora' },

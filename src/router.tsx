@@ -34,6 +34,7 @@ import { bancosRoute } from './routes/bancos';
 import { orcamentoRoute } from './routes/orcamento';
 import { muralRoute, pessoalRoute, pontoRoute } from './routes/pessoal';
 import { mensagensRoute } from './routes/mensagens';
+import { notaRoute, notasRoute } from './routes/notas';
 import { avaliarRoute } from './routes/avaliar';
 import { consultaRoute, tvRoute, vitrineRoute } from './routes/vitrine';
 
@@ -85,6 +86,8 @@ const routeTree = rootRoute.addChildren([
     pontoRoute,
     muralRoute,
     mensagensRoute,
+    notasRoute,
+    notaRoute,
   ]),
 ]);
 

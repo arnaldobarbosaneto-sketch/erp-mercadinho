@@ -8,4 +8,10 @@ contextBridge.exposeInMainWorld('erpDesktop', {
   versao: () => ipcRenderer.invoke('versao'),
   tentarDeNovo: () => ipcRenderer.invoke('tentar-de-novo'),
   mostrar: () => ipcRenderer.invoke('mostrar'),
+  fiscal: Object.fromEntries(
+    ['estado', 'escolher-certificado', 'remover-certificado', 'configurar', 'status', 'emitir', 'reemitir', 'transmitir', 'cancelar', 'inutilizar', 'notas', 'nota', 'nao-sincronizadas', 'sincronizadas', 'exportar'].map((n) => [
+      n.replace(/-(\w)/g, (_, l) => l.toUpperCase()),
+      (...args) => ipcRenderer.invoke(`fiscal:${n}`, ...args),
+    ]),
+  ),
 });

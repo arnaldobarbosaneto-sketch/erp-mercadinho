@@ -1,5 +1,5 @@
 // Lê o XML da NF-e que o fornecedor manda por e-mail: fornecedor, número, data e itens da nota.
-export type ItemNota = { codigo: string; descricao: string; quantidade: number; unidade: string; custo: number };
+export type ItemNota = { codigo: string; descricao: string; quantidade: number; unidade: string; custo: number; ncm: string; cest: string };
 export type Nota = { cnpj: string; fornecedor: string; numero: string; data: string; total: number; itens: ItemNota[] };
 
 const tag = (xml: string, nome: string) => xml.match(new RegExp(`<(?:\\w+:)?${nome}>([^<]*)</(?:\\w+:)?${nome}>`))?.[1]?.trim() ?? '';
@@ -19,6 +19,8 @@ export function lerNFe(xml: string): Nota {
       descricao: texto(tag(prod, 'xProd')),
       quantidade,
       unidade: tag(prod, 'uCom'),
+      ncm: /^\d{8}$/.test(tag(prod, 'NCM')) ? tag(prod, 'NCM') : '',
+      cest: /^\d{7}$/.test(tag(prod, 'CEST')) ? tag(prod, 'CEST') : '',
       custo: quantidade > 0 ? Math.round((Number(tag(prod, 'vProd')) / quantidade) * 100) / 100 : 0,
     };
   });
