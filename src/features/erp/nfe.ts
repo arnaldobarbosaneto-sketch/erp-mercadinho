@@ -4,7 +4,7 @@ export type Nota = { cnpj: string; fornecedor: string; numero: string; data: str
 
 const tag = (xml: string, nome: string) => xml.match(new RegExp(`<(?:\\w+:)?${nome}>([^<]*)</(?:\\w+:)?${nome}>`))?.[1]?.trim() ?? '';
 const bloco = (xml: string, nome: string) => xml.match(new RegExp(`<(?:\\w+:)?${nome}\\b[^>]*>([\\s\\S]*?)</(?:\\w+:)?${nome}>`))?.[1] ?? '';
-const texto = (t: string) => t.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+const texto = (t: string) => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 
 export function lerNFe(xml: string): Nota {
   const inf = bloco(xml, 'infNFe');
