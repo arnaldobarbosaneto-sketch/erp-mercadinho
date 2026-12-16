@@ -53,6 +53,13 @@ describe('importação ampliada', () => {
     expect(lerPlanilha('qtd\n3', 'estoque').erros[0]).toContain('código de barras ou nome');
     expect(lerPlanilha('Data\tValor Total\n01/11/2026\t1.523,40', 'vendas_antigas').linhas[0]).toMatchObject({ dia: '01/11/2026', total: 1523.4 });
   });
+  it('NCM e CEST ficam como texto (o banco completa o zero que o Excel tira)', () => {
+    const r = lerPlanilha('Código\tNCM\tCEST\tICMS\n789\t4069090\t1702600\t500', 'fiscais');
+    expect(r.erros).toEqual([]);
+    expect(r.linhas[0]).toEqual({ linha: 2, codigo_barras: '789', ncm: '4069090', cest: '1702600', csosn: '500' });
+    expect(lerPlanilha('codigo\tnome\n789\tArroz', 'fiscais').erros[0]).toContain('ncm');
+    expect(lerPlanilha('nome\tpreco\tncm\nArroz\t6,49\t1006.30.21', 'produtos').linhas[0]).toMatchObject({ ncm: '1006.30.21' });
+  });
 });
 
 import { chaveBytes } from './avancado';

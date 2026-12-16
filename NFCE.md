@@ -19,6 +19,7 @@ A NFC-e sai pelo **programa para Windows** (versão 1.2 ou mais nova), direto na
 6. Cadastre o **NCM** dos produtos, de um destes jeitos:
    - em **Produtos → editar → Dados fiscais**;
    - importando o XML da nota do fornecedor em **Compras → Nova entrada**, que preenche sozinho o NCM dos produtos que estiverem sem ele.
+   - de uma vez por planilha, em **Mais → Importar → Dados fiscais (NCM)**: código de barras (ou nome) e NCM. Se o Excel tirar o zero da frente do NCM, o sistema põe de volta.
 7. Faça uma venda. A nota sai sozinha e o botão **Imprimir nota fiscal** aparece.
 
 Em homologação, o primeiro item da nota sai com o texto "NOTA FISCAL EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL". A SEFAZ exige assim.
