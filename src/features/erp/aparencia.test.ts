@@ -30,7 +30,7 @@ describe('aparência', () => {
     expect(a).toMatchObject({ cor: padrao.cor, logo: null, cantos: 'suaves', barra: ['/inicio', '/vender', '/caixa', '/fiado'], inicio: [{ to: '/fiado', cor: 'marca' }] });
   });
   it('ramo: perfil válido para todas as telas, sem esconder o essencial', () => {
-    const todas = nav.map((n) => n.to);
+    const todas: string[] = nav.map((n) => n.to);
     for (const s of listaSegmentos) {
       const p = perfilDoSegmento(s);
       // o que o cadastro grava passa pela mesma conferência do login, sem perder nada
