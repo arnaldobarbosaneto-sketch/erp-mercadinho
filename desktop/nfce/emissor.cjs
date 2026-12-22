@@ -207,8 +207,9 @@ class Emissor {
   async reemitir(chave, entradaNova) {
     const antiga = this.obter(chave);
     if (!antiga || antiga.status !== 'rejeitada') throw new Error('Só dá para emitir de novo uma nota rejeitada');
-    if (antiga.ambiente !== this.ambiente || antiga.serie !== this.serie) throw new Error('O ambiente ou a série mudaram desde essa nota');
-    const nova = await this.emitir({ ...antiga.payload, ...entradaNova }, antiga.numero);
+    if (antiga.ambiente !== this.ambiente) throw new Error('O ambiente mudou desde essa nota');
+    // série trocada (ex.: o número já era de outro sistema, rejeição 539): sai com o próximo número da série nova
+    const nova = await this.emitir({ ...antiga.payload, ...entradaNova }, antiga.serie === this.serie ? antiga.numero : undefined);
     if (nova.chave !== chave) fs.rmSync(this._arqNota(chave), { force: true });
     return { ...nova, substitui: nova.chave !== chave ? chave : undefined };
   }

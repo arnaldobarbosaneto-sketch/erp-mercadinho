@@ -175,6 +175,24 @@ test('rejeição: guarda o motivo e reemite com o mesmo número depois de corrig
   assert.strictEqual(e.ultimoNumero(), 1);
 });
 
+test('rejeição 539 (número já usado por outro sistema): troca a série e emite de novo com número novo', async () => {
+  let usado = true;
+  const t = sefaz((url, corpo) => retLote(chaveDe(corpo), usado ? 539 : 100, usado ? 'Duplicidade de NF-e, com diferenca na Chave de Acesso' : 'Autorizado'));
+  const e = novoEmissor(t);
+  const r = await e.emitir(venda);
+  assert.strictEqual(r.status, 'rejeitada');
+  usado = false;
+  e.config.serie = 2;
+  const ok = await e.reemitir(r.chave, {});
+  assert.strictEqual(ok.status, 'autorizada');
+  assert.strictEqual(ok.serie, 2);
+  assert.strictEqual(ok.numero, 1);
+  assert.strictEqual(ok.chave.slice(22, 25), '002');
+  assert.deepStrictEqual(e.listar().map((n) => n.chave), [ok.chave], 'a rejeitada some da lista');
+  e.config.ambiente = 1;
+  await assert.rejects(() => e.reemitir(ok.chave, {}), /Só dá para emitir de novo uma nota rejeitada/);
+});
+
 test('sem internet: contingência offline e transmissão depois', async () => {
   let online = false;
   const t = sefaz((url, corpo) => {

@@ -145,6 +145,12 @@ function Notas() {
                   {dataHora(n.emitida_em)} · <span className={cor[n.status]}>{nomeStatus[n.status]}</span>
                   {n.motivo && n.status !== 'autorizada' && ` · ${n.motivo}`}
                 </p>
+                {n.status === 'rejeitada' && n.motivo?.startsWith('539') && (
+                  <p className="mt-1 text-xs">
+                    Este número já foi usado por outro sistema da loja. Em Ajustes → Nota fiscal, troque para uma série que nunca foi usada (ex.: 2), salve e toque em Tentar de
+                    novo.
+                  </p>
+                )}
               </div>
               {n.status !== 'rejeitada' && n.status !== 'denegada' && (
                 <Button asChild size="sm" variant="outline">
