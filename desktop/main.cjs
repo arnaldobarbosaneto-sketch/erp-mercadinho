@@ -32,7 +32,7 @@ function criarJanela() {
     height: 800,
     minWidth: 360,
     show: false,
-    title: 'ERP Mercadinho',
+    title: 'Ecila Sistemas',
     icon: path.join(__dirname, 'icone.png'),
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false },

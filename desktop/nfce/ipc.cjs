@@ -43,7 +43,7 @@ function pegarEmissor() {
   emissor = new Emissor({
     pasta: pasta(),
     cert,
-    config: { ...config, versao: `ERP Mercadinho ${app.getVersion()}` },
+    config: { ...config, versao: `Ecila Sistemas ${app.getVersion()}` },
     transporte: S.transporteHttps(cert),
   });
   return emissor;

@@ -10,12 +10,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { gerarContasFixas } from './api';
 import { TravaPin } from './preferencias';
-import { ChevronRight, LogOut, Menu, ShieldCheck, Store } from 'lucide-react';
+import { ChevronRight, LogOut, Menu, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase';
 import { LojaProvider, useLoja } from './loja';
 import { grupos, nav, rotasNav } from './nav';
-import { PRODUTO } from './marca';
+import { PRODUTO, SIMBOLO } from './marca';
 import { AparenciaProvider, useAparencia } from './aparencia';
 import type { User } from '@supabase/supabase-js';
 import { erro } from './shared';
@@ -119,9 +119,7 @@ function Layout() {
             <Logo className="h-9 max-w-[180px]" />
           ) : (
             <>
-              <span className="brand-icon">
-                <Store size={18} />
-              </span>
+              <img src={SIMBOLO} alt="" className="h-8 w-auto" />
               <strong className="text-base">{PRODUTO}</strong>
             </>
           )}
@@ -160,7 +158,7 @@ function Layout() {
       <div className="min-w-0 flex-1">
         <header className="topbar no-print">
           <div className="flex min-w-0 items-center gap-2 text-sm">
-            {aparencia.logo ? <Logo className="h-8 max-w-24 shrink-0 md:hidden" /> : <Store className="size-5 shrink-0 text-primary md:hidden" />}
+            {aparencia.logo ? <Logo className="h-8 max-w-24 shrink-0 md:hidden" /> : <img src={SIMBOLO} alt="" className="h-6 w-auto shrink-0 md:hidden" />}
             <SeletorLoja className="md:hidden" />
             {atual && (
               <span className="hidden truncate text-muted-foreground md:block">

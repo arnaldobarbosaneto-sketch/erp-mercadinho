@@ -27,7 +27,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/lib/supabase';
 import { erro, Field } from '@/features/erp/shared';
-import { PRODUTO } from '@/features/erp/marca';
+import { PRODUTO, SIMBOLO } from '@/features/erp/marca';
 import { listaSegmentos, perfilDoSegmento, segmentos, type Segmento } from '@/features/erp/segmentos';
 import { rootRoute } from './root';
 
@@ -48,7 +48,7 @@ const recursos: [LucideIcon, string, string][] = [
   [HandCoins, 'Fiado sob controle', 'Limite por cliente e cobrança pronta pelo WhatsApp.'],
   [Store, 'Estoque e compras', 'Validade, estoque baixo e sugestão do que comprar.'],
   [ChartNoAxesCombined, 'Painel e financeiro', 'Faturamento, lucro, contas a pagar e relatórios.'],
-  [FileText, 'Nota fiscal (NFC-e)', 'Pelo programa do Windows, direto na SEFAZ. Em fase de testes.'],
+  [FileText, 'Nota fiscal (NFC-e)', 'Pelo programa do Windows, direto na SEFAZ, sem custo por nota.'],
   [WifiOff, 'Funciona sem internet', 'O caixa continua vendendo e manda tudo quando a conexão volta.'],
 ];
 
@@ -163,9 +163,7 @@ function Auth() {
     <main className="vitrine">
       <section className="vitrine-cartao" aria-label="Entrar ou criar conta">
         <div className="mb-6 flex items-center gap-2.5">
-          <span className="brand-icon">
-            <Store size={18} />
-          </span>
+          <img src={SIMBOLO} alt="" className="h-9 w-auto" />
           <strong className="text-lg">{PRODUTO}</strong>
         </div>
         <div className="mb-6 grid grid-cols-2 rounded-[var(--radius)] border p-1" role="tablist">

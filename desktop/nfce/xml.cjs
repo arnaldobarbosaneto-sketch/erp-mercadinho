@@ -189,7 +189,7 @@ function montarNFCe(n, aleatorio) {
     `<ide><cUF>${cUF}</cUF><cNF>${cNF}</cNF><natOp>VENDA</natOp><mod>65</mod><serie>${Number(n.serie)}</serie><nNF>${Number(n.numero)}</nNF>` +
     `<dhEmi>${dhEmi}</dhEmi><tpNF>1</tpNF><idDest>1</idDest><cMunFG>${so(end.codMunicipio)}</cMunFG><tpImp>4</tpImp><tpEmis>${tpEmis}</tpEmis>` +
     `<cDV>${chave.slice(-1)}</cDV><tpAmb>${homolog ? 2 : 1}</tpAmb><finNFe>1</finNFe><indFinal>1</indFinal><indPres>1</indPres><procEmi>0</procEmi>` +
-    tag('verProc', n.versaoSistema || 'ERP Mercadinho') +
+    tag('verProc', n.versaoSistema || 'Ecila Sistemas') +
     (n.contingencia ? `<dhCont>${dataHoraBR(n.contingencia.dhCont)}</dhCont>${tag('xJust', n.contingencia.xJust)}` : '') +
     `</ide>` +
     `<emit><CNPJ>${so(e.cnpj)}</CNPJ>` +
@@ -227,7 +227,7 @@ const consStatus = (tpAmb, cUF = 24) => `<consStatServ xmlns="${NS}" versao="4.0
 const consSituacao = (tpAmb, chave) => `<consSitNFe xmlns="${NS}" versao="4.00"><tpAmb>${tpAmb}</tpAmb><xServ>CONSULTAR</xServ><chNFe>${chave}</chNFe></consSitNFe>`;
 
 // evento de cancelamento (110111) ou cancelamento por substituição (110112), ainda sem assinatura
-function eventoCancelamento({ tpAmb, cnpj, chave, protocolo, justificativa, quando, substituta, verAplic = 'ERP Mercadinho' }) {
+function eventoCancelamento({ tpAmb, cnpj, chave, protocolo, justificativa, quando, substituta, verAplic = 'Ecila Sistemas' }) {
   const j = esc(justificativa);
   if (j.length < 15 || j.length > 255) throw new Error('A justificativa precisa ter de 15 a 255 letras');
   const tp = substituta ? '110112' : '110111';
