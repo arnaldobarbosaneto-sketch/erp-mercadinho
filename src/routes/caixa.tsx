@@ -34,7 +34,7 @@ function Caixa() {
   const { loja } = useLoja();
   const { data, isPending, error } = useQuery(caixaQuery(loja.id));
   if (isPending) return <Loading />;
-  if (error) return <Empty title="Não foi possível carregar o caixa" description={error.message} />;
+  if (!data) return <Empty title="Não foi possível carregar o caixa" description={error.message} />;
   return data.resumo ? <CaixaAberto resumo={data.resumo} vendas={data.vendas} /> : <CaixaFechado historico={data.historico} />;
 }
 

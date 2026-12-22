@@ -49,7 +49,8 @@ function Vender() {
   const [concluida, setConcluida] = useState<Concluida | null>(null);
 
   if (caixa.isPending || produtos.isPending) return <Loading />;
-  if (caixa.error || produtos.error) {
+  // sem internet a busca falha, mas o que ficou guardado no aparelho serve para vender
+  if (!caixa.data || !produtos.data) {
     return <Empty title="Não foi possível carregar o PDV" description={(caixa.error ?? produtos.error)?.message} />;
   }
   if (concluida) return <VendaConcluida venda={concluida} onNova={() => setConcluida(null)} />;
