@@ -11,7 +11,7 @@ import { fazer, tabela } from '@/features/erp/avancado';
 import { imprimirComprovante } from '@/features/erp/desktop';
 import { estadoFiscalQuery } from '@/features/erp/fiscal-ajustes';
 import { chaveEmGrupos, erroDoWindows, fiscal, itemDaNota, lerNFCe, nomeStatus, sincronizarNotas, type NotaLocal } from '@/features/erp/fiscal';
-import { dataHora, dinheiro, quantidade } from '@/features/erp/format';
+import { dataHora, dinheiro, hoje, quantidade } from '@/features/erp/format';
 import { useLoja } from '@/features/erp/loja';
 import type { Produto } from '@/features/erp/model';
 import { Empty, Field, Loading, Modal, PageHeading, Submit } from '@/features/erp/shared';
@@ -46,6 +46,7 @@ function Notas() {
   const [cancelando, setCancelando] = useState<NotaLocal | null>(null);
   const [inutilizando, setInutilizando] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [mesXml, setMesXml] = useState(() => hoje().slice(0, 7));
   const atualizar = () => qc.invalidateQueries({ queryKey: ['fiscal'] });
 
   async function acao(fn: () => Promise<unknown>, ok: string) {
@@ -85,8 +86,9 @@ function Notas() {
   }
 
   async function exportar() {
-    const mes = prompt('Mês dos XMLs (ano-mês)', new Date().toISOString().slice(0, 7));
-    if (!mes) return;
+    // o programa do Windows não tem prompt(): o mês vem do campo ao lado do botão
+    const mes = mesXml;
+    if (!/^\d{4}-\d{2}$/.test(mes)) return void toast.error('Escolha o mês');
     try {
       const r = await fiscal!.exportar(mes);
       if (r) toast.success(`${r.quantidade} XML(s) salvos em ${r.pasta}`);
@@ -113,6 +115,7 @@ function Notas() {
             )}
             {dono && (
               <>
+                <Input type="month" aria-label="Mês dos XMLs" className="w-40" value={mesXml} onChange={(e) => setMesXml(e.target.value)} />
                 <Button variant="outline" onClick={exportar}>
                   <FolderDown />
                   XMLs do mês

@@ -296,8 +296,14 @@ test('cancelar, inutilizar e status', async () => {
   valida(require('./xml.cjs').consStatus(2), 'consStatServ_v4.00.xsd');
   valida(require('./xml.cjs').consSituacao(2, n.chave), 'consSitNFe_v4.00.xsd');
   const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'xmls-'));
-  assert.strictEqual(e.exportar(pasta, '2026-12'), 2);
+  assert.strictEqual(e.exportar(pasta, '2026-12'), 3, 'nota, cancelamento junto e a inutilização');
   assert.ok(fs.existsSync(path.join(pasta, `${n.chave}-cancelamento.xml`)));
+  const inut = fs.readFileSync(path.join(pasta, 'inutilizacao-serie1_5-9.xml'), 'utf8');
+  assert.match(inut, /^<ProcInutNFe [\s\S]*<inutNFe[\s\S]*<Signature[\s\S]*<retInutNFe[\s\S]*<nProt>324260000077777<\/nProt>/);
+  // nota de teste não vai para o contador quando o ambiente é produção
+  e.config.ambiente = 1;
+  const pasta2 = fs.mkdtempSync(path.join(os.tmpdir(), 'xmls-'));
+  assert.strictEqual(e.exportar(pasta2, '2026-12'), 0);
 });
 
 test('dado faltando não gasta número', async () => {

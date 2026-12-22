@@ -294,6 +294,12 @@ class Emissor {
     const cStat = Number(S.texto(ret, 'cStat'));
     if (cStat !== 102) throw new Error(`A SEFAZ não aceitou a inutilização: ${cStat} - ${S.texto(ret, 'xMotivo')}`);
     this.ajustarNumero(fim, serie);
+    // o contador precisa do XML da inutilização junto com as notas do mês
+    const pasta = path.join(this.pasta, 'inutilizacoes');
+    fs.mkdirSync(pasta, { recursive: true });
+    const r = S.primeiro(ret, 'retInutNFe');
+    const mes = X.dataHoraBR(this.agora()).slice(0, 7);
+    fs.writeFileSync(path.join(pasta, `${mes}_amb${this.ambiente}_serie${serie}_${inicio}-${fim}.xml`), `<ProcInutNFe xmlns="${X.NS}" versao="4.00">${assinado}${r ? r.toString() : ''}</ProcInutNFe>`);
     return { protocolo: S.texto(ret, 'nProt'), serie, inicio, fim, ambiente: this.ambiente };
   }
 
@@ -306,9 +312,16 @@ class Emissor {
   exportar(destino, mes) {
     let n = 0;
     for (const nota of this.listar()) {
-      if (!nota.emitida_em.startsWith(mes) || !['autorizada', 'cancelada', 'denegada'].includes(nota.status)) continue;
+      // só o ambiente atual: nota de teste não vai para o contador
+      if (nota.ambiente !== this.ambiente || !nota.emitida_em.startsWith(mes) || !['autorizada', 'cancelada', 'denegada'].includes(nota.status)) continue;
       fs.writeFileSync(path.join(destino, `${nota.chave}-nfce.xml`), nota.xml);
       if (nota.evento_xml) fs.writeFileSync(path.join(destino, `${nota.chave}-cancelamento.xml`), nota.evento_xml);
+      n++;
+    }
+    const inut = path.join(this.pasta, 'inutilizacoes');
+    for (const f of fs.existsSync(inut) ? fs.readdirSync(inut) : []) {
+      if (!f.startsWith(`${mes}_amb${this.ambiente}_`) || !f.endsWith('.xml')) continue;
+      fs.copyFileSync(path.join(inut, f), path.join(destino, `inutilizacao-${f.slice(mes.length + 6)}`));
       n++;
     }
     return n;
