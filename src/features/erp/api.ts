@@ -742,3 +742,74 @@ export async function operar({ data: op }: { data: Operacao }): Promise<{ data: 
       );
   }
 }
+
+// ---- assinatura (migração 020)
+const rpcLivre = (nome: string, args?: Record<string, unknown>) => (supabase as unknown as import('@supabase/supabase-js').SupabaseClient).rpc(nome, args);
+export type Situacao = 'ok' | 'avisar' | 'atrasada' | 'bloqueada';
+export type Assinatura = {
+  status: 'teste' | 'ativa' | 'cortesia' | 'cancelada';
+  situacao: Situacao;
+  vence_em: string;
+  dias: number;
+  aviso_em: string;
+  bloqueio_em: string;
+  plano: string | null;
+  preco: number | null;
+  max_lojas: number | null;
+  plano_id: number | null;
+  pix_chave: string | null;
+  pix_nome: string | null;
+  pix_cidade: string | null;
+  admin: boolean;
+  informado: boolean;
+  pagamentos: { valor: number; meses: number; status: 'informado' | 'confirmado' | 'recusado'; informado_em: string; confirmado_em: string | null }[];
+};
+export type Plano = { id: number; nome: string; preco: number; max_lojas: number | null; ativo: boolean; ordem: number };
+export async function minhaAssinatura() {
+  return ou(await rpcLivre('minha_assinatura')) as Assinatura;
+}
+export async function getPlanos() {
+  return ou(await supabase.from('planos' as never).select('*').order('ordem')) as unknown as Plano[];
+}
+export async function informarPagamento({ data }: { data: { meses: number; planoId?: number } }) {
+  return comoEscrita(await rpcLivre('informar_pagamento', { p_meses: data.meses, p_plano_id: data.planoId ?? null }));
+}
+
+export type ContaPlataforma = {
+  dono_id: string;
+  email: string | null;
+  nome: string | null;
+  whatsapp: string | null;
+  segmento: string | null;
+  criada_em: string;
+  lojas: string[] | null;
+  vendas_30d: number;
+  ultima_venda: string | null;
+  status: Assinatura['status'];
+  situacao: Situacao;
+  vence_em: string;
+  obs: string | null;
+  plano_id: number | null;
+  plano: string | null;
+  preco: number | null;
+  informado: { id: number; valor: number; meses: number; em: string } | null;
+};
+export type ConfigPlataforma = { pix_chave: string | null; pix_nome: string | null; pix_cidade: string; dias_teste: number; dias_aviso: number; dias_carencia: number; planos: Plano[] };
+export async function plataformaContas() {
+  return ou(await rpcLivre('plataforma_contas')) as ContaPlataforma[];
+}
+export async function plataformaConfig() {
+  return ou(await rpcLivre('plataforma_config_ver')) as ConfigPlataforma;
+}
+export async function plataformaConfirmar({ data }: { data: { id: number; ok: boolean } }) {
+  return comoEscrita(await rpcLivre('plataforma_confirmar', { p_mensalidade: data.id, p_ok: data.ok }));
+}
+export async function plataformaRegistrar({ data }: { data: { dono: string; valor: number; meses: number } }) {
+  return comoEscrita(await rpcLivre('plataforma_registrar', { p_dono: data.dono, p_valor: data.valor, p_meses: data.meses }));
+}
+export async function plataformaAjustar({ data }: { data: { dono: string; campos: { plano_id?: number; status?: string; vence_em?: string; obs?: string } } }) {
+  return comoEscrita(await rpcLivre('plataforma_ajustar', { p_dono: data.dono, p: data.campos }));
+}
+export async function plataformaSalvarConfig({ data }: { data: Omit<ConfigPlataforma, 'planos'> & { planos: Partial<Plano>[] } }) {
+  return comoEscrita(await rpcLivre('plataforma_config_salvar', { p: data }));
+}

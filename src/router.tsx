@@ -3,6 +3,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { appRoute, indexRoute, rootRoute } from './routes/root';
 import { authRoute } from './routes/auth';
 import { novaSenhaRoute } from './routes/nova-senha';
+import { plataformaRoute } from './routes/plataforma';
 import { painelRoute } from './routes/painel';
 import { venderRoute } from './routes/vender';
 import { produtosRoute } from './routes/produtos';
@@ -90,6 +91,7 @@ const routeTree = rootRoute.addChildren([
     mensagensRoute,
     notasRoute,
     notaRoute,
+    plataformaRoute,
   ]),
 ]);
 

@@ -14,7 +14,7 @@ aplicarLetra();
 aplicarAparenciaGuardada();
 
 // O que o PDV precisa para vender sem internet fica guardado no aparelho por 7 dias.
-const guardar = new Set(['produtos', 'promocoes', 'embalagens', 'clientes', 'caixa', 'lojas', 'tabelas-preco', 'cadastros-cliente', 'acesso']);
+const guardar = new Set(['assinatura', 'produtos', 'promocoes', 'embalagens', 'clientes', 'caixa', 'lojas', 'tabelas-preco', 'cadastros-cliente', 'acesso']);
 const persister = createSyncStoragePersister({ storage: window.localStorage, key: 'erp:cache' });
 const SEMANA = 7 * 24 * 60 * 60 * 1000;
 

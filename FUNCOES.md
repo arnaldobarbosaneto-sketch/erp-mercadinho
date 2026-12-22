@@ -198,3 +198,11 @@ Migrações `012_financeiro_avancado.sql`, `013_equipe_operacao.sql`, `014_anali
 182. Teste de conexão com a SEFAZ
 183. NCM, CEST e ICMS (CSOSN) na importação de produtos
 184. Importação de dados fiscais: completa o NCM dos produtos já cadastrados (pelo código de barras ou nome)
+
+## Planos, mensalidade e painel do sistema (migração 020)
+1. **Teste grátis** de 14 dias para toda conta nova; a primeira conta do projeto é a dona do sistema e não paga (cortesia).
+2. **Planos** Essencial (1 loja) e Rede (até 5 lojas), com preços editáveis; o plano limita quantas lojas a conta abre.
+3. **Pagar com Pix** em Ajustes → Assinatura: QR e copia e cola com o valor de 1, 3, 6 ou 12 meses, e o botão **Já paguei**.
+4. **Avisos**: faixa no topo 5 dias antes de vencer; depois de vencer, 10 dias de prazo com aviso vermelho.
+5. **Só consulta** depois do prazo: Vender e Caixa ficam fechados, o resto continua aberto (ver vendas, relatórios, exportar). Uma venda já aberta nunca é cortada.
+6. **Painel do sistema** (só o dono do sistema): contas, pagantes, em teste, atrasadas e mensalidades por mês; confirmar ou recusar Pix avisado; registrar pagamento recebido por fora; mudar plano, situação, vencimento e anotação; configurar chave Pix, prazos e planos.

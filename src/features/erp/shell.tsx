@@ -10,7 +10,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { gerarContasFixas } from './api';
 import { TravaPin } from './preferencias';
-import { ChevronRight, LogOut, Menu, Store } from 'lucide-react';
+import { ChevronRight, LogOut, Menu, ShieldCheck, Store } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase';
 import { LojaProvider, useLoja } from './loja';
@@ -19,6 +19,7 @@ import { PRODUTO } from './marca';
 import { AparenciaProvider, useAparencia } from './aparencia';
 import type { User } from '@supabase/supabase-js';
 import { erro } from './shared';
+import { AvisoAssinatura, TravaAssinatura, useAssinatura } from './assinatura';
 
 export function Shell({ user }: { user: User }) {
   return (
@@ -102,6 +103,7 @@ function Layout() {
   const rotasBarra = dono ? aparencia.barra : barraDoCaixa(aparencia.barra);
   const barra = rotasBarra.map((to) => nav.find((n) => n.to === to)!).filter(Boolean);
   const emMais = path === '/mais' || !barra.some((n) => ativo(n.to));
+  const admin = useAssinatura().a?.admin;
 
   async function sair() {
     const { error } = await supabase.auth.signOut();
@@ -147,6 +149,12 @@ function Layout() {
               </details>
             );
           })}
+          {admin && (
+            <Link to="/plataforma" className="menu-item" data-ativo={ativo('/plataforma') || undefined}>
+              <ShieldCheck />
+              Painel do sistema
+            </Link>
+          )}
         </nav>
       </aside>
       <div className="min-w-0 flex-1">
@@ -167,7 +175,16 @@ function Layout() {
         </header>
         <FilaAviso />
         <NotasPendentes />
-        <main className="main-content">{dono || caixaPode(path) ? <Outlet /> : <Navigate to="/vender" />}</main>
+        <AvisoAssinatura />
+        <main className="main-content">
+          {dono || caixaPode(path) ? (
+            <TravaAssinatura path={path}>
+              <Outlet />
+            </TravaAssinatura>
+          ) : (
+            <Navigate to="/vender" />
+          )}
+        </main>
       </div>
       <nav className="bottom-nav no-print">
         {[...barra, { to: '/mais' as const, label: 'Mais', icon: Menu }].map((n) => {

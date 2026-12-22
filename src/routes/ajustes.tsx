@@ -20,6 +20,7 @@ import { useAcesso } from '@/features/erp/acesso';
 import { useQueryClient } from '@tanstack/react-query';
 import { entrarEquipe } from '@/features/erp/api';
 import { rodar } from '@/features/erp/acoes';
+import { AjustesAssinatura } from '@/features/erp/assinatura';
 
 export const ajustesRoute = createRoute({ getParentRoute: () => appRoute, path: 'ajustes', component: Ajustes });
 
@@ -45,6 +46,7 @@ function Ajustes() {
       </PageHeading>
       {dono ? (
         <>
+          <AjustesAssinatura />
           <AparenciaLoja />
           <BarraDeBaixo />
           <RamoEMenu />
