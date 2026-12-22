@@ -32,7 +32,10 @@ const comoEscrita = <R extends Resposta>(r: R) => ({
 export async function getLojas(): Promise<Loja[]> {
   const lojas = ou(await supabase.from('lojas').select('*').order('criado_em'));
   if (lojas.length > 0) return lojas;
-  return [ou(await supabase.from('lojas').insert({ nome: 'Loja principal' }).select().single())];
+  // nome digitado no cadastro (vem do login, então é conferido antes de usar)
+  const pedido = (await supabase.auth.getSession()).data.session?.user.user_metadata?.loja_inicial;
+  const nome = typeof pedido === 'string' && pedido.trim() ? pedido.trim().slice(0, 60) : 'Loja principal';
+  return [ou(await supabase.from('lojas').insert({ nome }).select().single())];
 }
 
 export async function getPainel({ data }: { data: { inicio: string; fim: string; lojaId: string | null } }) {

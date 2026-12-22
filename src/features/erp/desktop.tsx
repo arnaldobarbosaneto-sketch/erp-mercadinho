@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PRODUTO } from './marca';
 import { toast } from 'sonner';
 import { Download, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -68,7 +69,7 @@ function Computador({ api }: { api: Desktop }) {
     <section className="metric-card mb-4 grid max-w-xl gap-4">
       <div>
         <h2 className="font-semibold">Este computador</h2>
-        <p className="text-xs text-muted-foreground">ERP Mercadinho para Windows {versao}</p>
+        <p className="text-xs text-muted-foreground">{PRODUTO} para Windows {versao}</p>
       </div>
       <Field label="Impressora do comprovante">
         <select

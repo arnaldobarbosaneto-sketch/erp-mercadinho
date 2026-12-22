@@ -2,10 +2,20 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { erro } from './shared';
+import { ehSegmento, type Segmento } from './segmentos';
 
 // Aparência da conta: vale em todos os aparelhos (fica nos dados do login, sem tabela nova).
 export type Bloco = { to: string; cor: string };
-export type Aparencia = { cor: string; logo: string | null; cantos: 'retos' | 'suaves' | 'redondos'; barra: string[]; inicio: Bloco[] };
+export type Aparencia = {
+  cor: string;
+  logo: string | null;
+  cantos: 'retos' | 'suaves' | 'redondos';
+  barra: string[];
+  inicio: Bloco[];
+  segmento: Segmento | null; // ramo escolhido no cadastro
+  ocultas: string[]; // telas tiradas do menu (continuam abrindo pelo endereço)
+  passosOk: boolean; // primeiros passos dispensados
+};
 
 export const temas = [
   ['Vinho', '#7A1F3D'],
@@ -35,6 +45,9 @@ export const padrao: Aparencia = {
     { to: '/compras', cor: '#A16207' },
     { to: '/promocoes', cor: '#BE185D' },
   ],
+  segmento: null,
+  ocultas: [],
+  passosOk: false,
 };
 
 const hex = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
@@ -52,6 +65,10 @@ export function lerAparencia(dados: unknown, rotas: readonly string[]): Aparenci
     cantos: d.cantos === 'retos' || d.cantos === 'redondos' ? d.cantos : 'suaves',
     barra: barra.length === 4 ? barra : padrao.barra,
     inicio: inicio ?? padrao.inicio,
+    segmento: ehSegmento(d.segmento) ? d.segmento : null,
+    // nunca esconde o que dá acesso ao resto
+    ocultas: Array.isArray(d.ocultas) ? d.ocultas.filter((t): t is string => typeof t === 'string' && rotas.includes(t) && !['/inicio', '/ajustes', '/vender'].includes(t)) : [],
+    passosOk: d.passosOk === true,
   };
 }
 

@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase';
 import { LojaProvider, useLoja } from './loja';
 import { grupos, nav, rotasNav } from './nav';
+import { PRODUTO } from './marca';
 import { AparenciaProvider, useAparencia } from './aparencia';
 import type { User } from '@supabase/supabase-js';
 import { erro } from './shared';
@@ -97,7 +98,7 @@ function Layout() {
   const ativo = (to: string) => path === to || path.startsWith(`${to}/`);
   const atual = nav.find((n) => ativo(n.to));
   const { aparencia } = useAparencia();
-  const permitidos = dono ? nav : nav.filter((n) => caixaPode(n.to));
+  const permitidos = nav.filter((n) => (dono || caixaPode(n.to)) && !aparencia.ocultas.includes(n.to));
   const rotasBarra = dono ? aparencia.barra : barraDoCaixa(aparencia.barra);
   const barra = rotasBarra.map((to) => nav.find((n) => n.to === to)!).filter(Boolean);
   const emMais = path === '/mais' || !barra.some((n) => ativo(n.to));
@@ -119,9 +120,7 @@ function Layout() {
               <span className="brand-icon">
                 <Store size={18} />
               </span>
-              <span>
-                ERP <strong>Mercadinho</strong>
-              </span>
+              <strong className="text-base">{PRODUTO}</strong>
             </>
           )}
         </Link>
