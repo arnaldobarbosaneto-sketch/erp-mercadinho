@@ -405,6 +405,12 @@ function Pdv({
         onConcluida={(v) => {
           setFinalizando(false);
           setCarrinho([]);
+          // apaga já: a tela de venda sai agora e o efeito que guarda o carrinho não roda mais
+          try {
+            localStorage.removeItem(chave);
+          } catch {
+            // sem localStorage não há carrinho guardado
+          }
           encerrarTroca();
           onConcluida(v);
         }}
