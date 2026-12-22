@@ -39,6 +39,8 @@ export const appRoute = createRoute({
   beforeLoad: async () => {
     const { data } = await supabase.auth.getSession();
     if (!data.session) throw redirect({ to: '/auth' });
+    // veio pelo link de recuperar senha e ainda não criou a nova
+    if (sessionStorage.getItem('erp:nova-senha')) throw redirect({ to: '/nova-senha' });
     return { user: data.session.user };
   },
   component: App,

@@ -2,6 +2,7 @@ import { createHashHistory, createRouter } from '@tanstack/react-router';
 import { QueryClient } from '@tanstack/react-query';
 import { appRoute, indexRoute, rootRoute } from './routes/root';
 import { authRoute } from './routes/auth';
+import { novaSenhaRoute } from './routes/nova-senha';
 import { painelRoute } from './routes/painel';
 import { venderRoute } from './routes/vender';
 import { produtosRoute } from './routes/produtos';
@@ -42,6 +43,7 @@ export const queryClient = new QueryClient({ defaultOptions: { queries: { staleT
 
 const routeTree = rootRoute.addChildren([
   authRoute,
+  novaSenhaRoute,
   vitrineRoute,
   consultaRoute,
   tvRoute,

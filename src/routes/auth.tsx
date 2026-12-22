@@ -12,6 +12,7 @@ import {
   FileText,
   HandCoins,
   LoaderCircle,
+  MailCheck,
   PawPrint,
   Sandwich,
   ScanBarcode,
@@ -51,8 +52,20 @@ const recursos: [LucideIcon, string, string][] = [
   [WifiOff, 'Funciona sem internet', 'O caixa continua vendendo e manda tudo quando a conexão volta.'],
 ];
 
+// volta para este mesmo endereço (GitHub Pages fica numa subpasta)
+const voltar = () => window.location.origin + window.location.pathname;
+const traduzir = (m: string) =>
+  /rate limit/i.test(m)
+    ? 'Muitos e-mails enviados agora. Tente de novo em alguns minutos.'
+    : /not authorized/i.test(m)
+      ? 'O envio de e-mails ainda não está liberado para este endereço. Fale com o suporte.'
+      : /signups not allowed/i.test(m)
+        ? 'Não achamos conta com este e-mail. Use "Criar conta".'
+        : m;
+
 function Auth() {
-  const [modo, setModo] = useState<'entrar' | 'ramo' | 'dados'>('entrar');
+  const [modo, setModo] = useState<'entrar' | 'ramo' | 'dados' | 'recuperar' | 'link'>('entrar');
+  const [enviado, setEnviado] = useState(''); // e-mail para onde foi o link
   const [ramo, setRamo] = useState<Segmento | null>(null);
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
@@ -83,8 +96,7 @@ function Auth() {
     if (busy || !ramo) return;
     setBusy(true);
     try {
-      // volta para este mesmo endereço (GitHub Pages fica numa subpasta)
-      const redirect = window.location.origin + window.location.pathname;
+      const redirect = voltar();
       const { data, error } = await supabase.auth.signUp({
         email,
         password: senha,
@@ -94,7 +106,7 @@ function Auth() {
           data: { nome: nome.trim(), whatsapp: whatsapp.replace(/\D/g, '') || null, loja_inicial: loja.trim(), aparencia: perfilDoSegmento(ramo) },
         },
       });
-      if (error) return void toast.error(error.message === 'User already registered' ? 'Este e-mail já tem conta. Entre com ele.' : error.message);
+      if (error) return void toast.error(error.message === 'User already registered' ? 'Este e-mail já tem conta. Entre com ele.' : traduzir(error.message));
       if (data.session) await navigate({ to: '/inicio' });
       else {
         toast.success('Conta criada. Confirme pelo link que enviamos ao seu e-mail e depois entre.');
@@ -106,6 +118,26 @@ function Auth() {
       setBusy(false);
     }
   }
+
+  // "esqueci minha senha" e "entrar com link": os dois mandam um link para o e-mail
+  async function mandarLink(e: FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    try {
+      const { error } =
+        modo === 'recuperar'
+          ? await supabase.auth.resetPasswordForEmail(email, { redirectTo: voltar() })
+          : await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: voltar(), shouldCreateUser: false } });
+      if (error) return void toast.error(traduzir(error.message));
+      setEnviado(email);
+    } catch (e) {
+      erro(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const ir = (m: typeof modo) => (setEnviado(''), setModo(m));
 
   const campoSenha = (novo: boolean) => (
     <Field label="Senha">
@@ -129,7 +161,7 @@ function Auth() {
 
   return (
     <main className="vitrine">
-      <section className="vitrine-cartao" aria-label={modo === 'entrar' ? 'Entrar' : 'Criar conta'}>
+      <section className="vitrine-cartao" aria-label="Entrar ou criar conta">
         <div className="mb-6 flex items-center gap-2.5">
           <span className="brand-icon">
             <Store size={18} />
@@ -137,10 +169,10 @@ function Auth() {
           <strong className="text-lg">{PRODUTO}</strong>
         </div>
         <div className="mb-6 grid grid-cols-2 rounded-[var(--radius)] border p-1" role="tablist">
-          <button type="button" role="tab" aria-selected={modo === 'entrar'} className="aba" onClick={() => setModo('entrar')}>
+          <button type="button" role="tab" aria-selected={modo === 'entrar' || modo === 'recuperar' || modo === 'link'} className="aba" onClick={() => ir('entrar')}>
             Entrar
           </button>
-          <button type="button" role="tab" aria-selected={modo !== 'entrar'} className="aba" onClick={() => setModo(ramo ? 'dados' : 'ramo')}>
+          <button type="button" role="tab" aria-selected={modo === 'ramo' || modo === 'dados'} className="aba" onClick={() => ir(ramo ? 'dados' : 'ramo')}>
             Criar conta
           </button>
         </div>
@@ -155,8 +187,53 @@ function Auth() {
               {busy && <LoaderCircle className="animate-spin" />}
               Entrar
             </Button>
+            <div className="flex flex-wrap justify-between gap-2 text-sm">
+              <button type="button" className="text-primary hover:underline" onClick={() => ir('recuperar')}>
+                Esqueci minha senha
+              </button>
+              <button type="button" className="text-primary hover:underline" onClick={() => ir('link')}>
+                Entrar com link por e-mail
+              </button>
+            </div>
           </form>
         )}
+
+        {(modo === 'recuperar' || modo === 'link') &&
+          (enviado ? (
+            <div className="grid gap-4">
+              <div className="flex items-start gap-3 rounded-[var(--radius)] border border-success/40 bg-success-soft p-4 text-sm">
+                <MailCheck className="mt-0.5 size-5 shrink-0 text-success" />
+                <p>
+                  Enviamos um link para <strong>{enviado}</strong>. Abra o e-mail {modo === 'recuperar' ? 'e crie uma senha nova.' : 'e toque no link para entrar.'} Se não chegar em
+                  alguns minutos, olhe o spam.
+                </p>
+              </div>
+              <Button variant="outline" className="h-11" onClick={() => ir('entrar')}>
+                <ArrowLeft />
+                Voltar para entrar
+              </Button>
+            </div>
+          ) : (
+            <form className="grid gap-4" onSubmit={mandarLink}>
+              <div>
+                <h1 className="text-lg font-semibold">{modo === 'recuperar' ? 'Recuperar a senha' : 'Entrar sem senha'}</h1>
+                <p className="text-sm text-muted-foreground">
+                  {modo === 'recuperar' ? 'Mandamos um link para você criar uma senha nova.' : 'Mandamos um link: é só tocar nele para entrar.'}
+                </p>
+              </div>
+              <Field label="E-mail">
+                <Input className="h-11" type="email" autoComplete="email" placeholder="seu@email.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
+              </Field>
+              <Button type="submit" disabled={busy} className="h-11 w-full">
+                {busy && <LoaderCircle className="animate-spin" />}
+                Mandar link
+              </Button>
+              <button type="button" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground" onClick={() => ir('entrar')}>
+                <ArrowLeft className="size-4" />
+                Voltar para entrar com senha
+              </button>
+            </form>
+          ))}
 
         {modo === 'ramo' && (
           <div className="grid gap-3">

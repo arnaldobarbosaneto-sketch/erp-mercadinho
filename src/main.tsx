@@ -21,6 +21,11 @@ const SEMANA = 7 * 24 * 60 * 60 * 1000;
 // Trocou de conta ou saiu: limpa o que estava guardado e reavalia as rotas.
 // (o SIGNED_IN também chega ao voltar para a aba; só limpa se a pessoa mudou)
 supabase.auth.onAuthStateChange((event, session) => {
+  // link de "esqueci minha senha": o login já foi feito pelo link; falta escolher a senha nova
+  if (event === 'PASSWORD_RECOVERY') {
+    sessionStorage.setItem('erp:nova-senha', '1');
+    setTimeout(() => void router.navigate({ to: '/nova-senha' }));
+  }
   if (event !== 'SIGNED_IN' && event !== 'SIGNED_OUT' && event !== 'INITIAL_SESSION') return;
   const uid = session?.user.id ?? '';
   if (uid === (localStorage.getItem('erp:usuario') ?? '')) return;

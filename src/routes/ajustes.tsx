@@ -1,4 +1,4 @@
-import { createRoute } from '@tanstack/react-router';
+import { createRoute, Link } from '@tanstack/react-router';
 import { AjustesComputador } from '@/features/erp/desktop';
 import { AjustesNotaFiscal } from '@/features/erp/fiscal-ajustes';
 import { AjustesNotificacoes } from '@/features/erp/notificacoes';
@@ -38,7 +38,11 @@ function Ajustes() {
 
   return (
     <>
-      <PageHeading title="Ajustes" description="Deixe o sistema com a cara da sua loja." />
+      <PageHeading title="Ajustes" description="Deixe o sistema com a cara da sua loja.">
+        <Button asChild variant="outline">
+          <Link to="/nova-senha">Trocar minha senha</Link>
+        </Button>
+      </PageHeading>
       {dono ? (
         <>
           <AparenciaLoja />
