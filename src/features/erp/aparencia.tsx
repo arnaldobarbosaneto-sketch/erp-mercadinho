@@ -18,6 +18,7 @@ export type Aparencia = {
 };
 
 export const temas = [
+  ['Azul Ecila', '#0858B8'], // azul do logo
   ['Vinho', '#7A1F3D'],
   ['Azul', '#1D4ED8'],
   ['Verde', '#15803D'],
@@ -31,7 +32,7 @@ export const temas = [
 export const coresBloco = ['marca', '#1D4ED8', '#15803D', '#0F766E', '#C2410C', '#B91C1C', '#6D28D9', '#334155', '#A16207', '#BE185D'];
 
 export const padrao: Aparencia = {
-  cor: '#7A1F3D',
+  cor: '#0858B8',
   logo: null,
   cantos: 'suaves',
   barra: ['/painel', '/vender', '/produtos', '/caixa'],
