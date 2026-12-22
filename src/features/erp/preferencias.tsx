@@ -139,5 +139,9 @@ export function salvarLetra(l: Letra) {
 
 // PDV em lista (compacto) ou grade (blocos com foto) neste aparelho
 export type VisaoPdv = 'lista' | 'grade';
-export const visaoPdv = (): VisaoPdv => (ler('erp:pdv-visao') === 'grade' ? 'grade' : 'lista');
+// sem escolha neste aparelho, vale a do ramo (padaria e lanchonete: grade; mercadinho: lista)
+export const visaoPdv = (padrao: VisaoPdv = 'lista'): VisaoPdv => {
+  const v = ler('erp:pdv-visao');
+  return v === 'grade' || v === 'lista' ? v : padrao;
+};
 export const salvarVisaoPdv = (v: VisaoPdv) => gravar('erp:pdv-visao', v);

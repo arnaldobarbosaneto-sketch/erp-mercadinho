@@ -12,7 +12,7 @@ function Mais() {
   const { aparencia } = useAparencia();
   const dono = useAcesso().papel === 'dono';
   const barra = dono ? aparencia.barra : barraDoCaixa(aparencia.barra);
-  const navMais = nav.filter((n) => !barra.includes(n.to) && (dono || caixaPode(n.to)));
+  const navMais = nav.filter((n) => !barra.includes(n.to) && (dono || caixaPode(n.to)) && !aparencia.ocultas.includes(n.to));
   return (
     <>
       <PageHeading title="Mais" description="Todas as áreas do sistema, por assunto." />

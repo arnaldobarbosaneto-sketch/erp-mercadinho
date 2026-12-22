@@ -1,5 +1,7 @@
 import { createRoute, Link, useNavigate } from '@tanstack/react-router';
 import { appRoute } from './root';
+import { useAparencia } from '@/features/erp/aparencia';
+import { segmentos } from '@/features/erp/segmentos';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -112,7 +114,8 @@ function Pdv({
     typeof window === 'undefined' ? [] : lerCarrinho(localStorage.getItem(chave)),
   );
   const [busca, setBusca] = useState('');
-  const [grade] = useState(() => visaoPdv() === 'grade');
+  const { aparencia } = useAparencia();
+  const [grade] = useState(() => visaoPdv(aparencia.segmento ? segmentos[aparencia.segmento].pdv : 'lista') === 'grade');
   const [scanner, setScanner] = useState(false);
   const [pesando, setPesando] = useState<{ produto: Produto; texto: string; index?: number } | null>(null);
   const [finalizando, setFinalizando] = useState(false);

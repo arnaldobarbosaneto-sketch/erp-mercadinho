@@ -125,7 +125,7 @@ export function AparenciaLoja() {
 
 export function BarraDeBaixo() {
   const { aparencia, salvar } = useAparencia();
-  const opcoes = nav.filter((n) => n.to !== '/ajustes');
+  const opcoes = nav.filter((n) => n.to !== '/ajustes' && !aparencia.ocultas.includes(n.to));
   return (
     <section className="metric-card mb-4 grid max-w-xl gap-3">
       <div>

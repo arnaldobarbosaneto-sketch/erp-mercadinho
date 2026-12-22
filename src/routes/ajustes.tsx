@@ -10,9 +10,12 @@ import { pesar, temSerial } from '@/features/erp/balanca-serial';
 import { quantidade } from '@/features/erp/format';
 import { baudBalanca, definirPin, letraAtual, minutosPin, pinLigado, salvarBaudBalanca, salvarLetra, salvarTema, salvarVisaoPdv, tamanhosLetra, temaAtual, visaoPdv, type Letra, type Tema } from '@/features/erp/preferencias';
 import { AparenciaLoja, BarraDeBaixo } from '@/features/erp/ajustes-loja';
+import { RamoEMenu } from '@/features/erp/ramo-ajustes';
 import { LayoutGrid, List } from 'lucide-react';
 import { Field, PageHeading } from '@/features/erp/shared';
 import { appRoute } from './root';
+import { useAparencia } from '@/features/erp/aparencia';
+import { segmentos } from '@/features/erp/segmentos';
 import { useAcesso } from '@/features/erp/acesso';
 import { useQueryClient } from '@tanstack/react-query';
 import { entrarEquipe } from '@/features/erp/api';
@@ -30,7 +33,8 @@ function Ajustes() {
   const [minutos, setMinutos] = useState(String(minutosPin()));
   const [baud, setBaud] = useState(baudBalanca());
   const [letra, setLetra] = useState(letraAtual);
-  const [visao, setVisao] = useState(visaoPdv);
+  const { aparencia } = useAparencia();
+  const [visao, setVisao] = useState(() => visaoPdv(aparencia.segmento ? segmentos[aparencia.segmento].pdv : 'lista'));
 
   return (
     <>
@@ -39,6 +43,7 @@ function Ajustes() {
         <>
           <AparenciaLoja />
           <BarraDeBaixo />
+          <RamoEMenu />
           <EntrarEquipe />
         </>
       ) : (

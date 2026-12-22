@@ -1,6 +1,7 @@
 import { createRoute, Link } from '@tanstack/react-router';
+import { toast } from 'sonner';
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Plus, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { coresBloco, padrao, useAparencia, type Bloco } from '@/features/erp/aparencia';
 import { useLoja } from '@/features/erp/loja';
@@ -8,7 +9,11 @@ import { nav } from '@/features/erp/nav';
 import { caixaPode, useAcesso } from '@/features/erp/acesso';
 import { PageHeading } from '@/features/erp/shared';
 import { appRoute } from './root';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { produtosQuery } from '@/features/erp/queries';
+import { importar } from '@/features/erp/api';
+import { rodar } from '@/features/erp/acoes';
+import { exemplosDoSegmento, segmentos, type Segmento } from '@/features/erp/segmentos';
 import { alertasQuery, ListaAlertas } from './analises';
 
 export const inicioRoute = createRoute({ getParentRoute: () => appRoute, path: 'inicio', component: Inicio });
@@ -35,7 +40,7 @@ function Inicio() {
       [n[i], n[i + d]] = [n[i + d], n[i]];
       return n;
     });
-  const faltam = nav.filter((n) => n.to !== '/inicio' && !blocos.some((b) => b.to === n.to));
+  const faltam = nav.filter((n) => n.to !== '/inicio' && !aparencia.ocultas.includes(n.to) && !blocos.some((b) => b.to === n.to));
 
   return (
     <>
@@ -65,6 +70,7 @@ function Inicio() {
           )
         )}
       </PageHeading>
+      {!rascunho && dono && aparencia.segmento && !aparencia.passosOk && <PrimeirosPassos segmento={aparencia.segmento} />}
       {!rascunho && <AlertasDoDia />}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -151,6 +157,63 @@ function AlertasDoDia() {
           Ver todos os {lista.length} alertas
         </Link>
       )}
+    </section>
+  );
+}
+
+// conta nova: o que fazer primeiro, de acordo com o ramo escolhido no cadastro
+function PrimeirosPassos({ segmento }: { segmento: Segmento }) {
+  const qc = useQueryClient();
+  const { loja } = useLoja();
+  const { salvar } = useAparencia();
+  const produtos = useQuery(produtosQuery());
+  const [busy, setBusy] = useState(false);
+  const s = segmentos[segmento];
+  const semProdutos = produtos.data?.length === 0;
+  const passos = [
+    { titulo: 'Cadastre seus produtos', texto: 'Um por um, pela câmera, ou de uma vez por planilha do Excel.', to: '/produtos', feito: produtos.data ? !semProdutos : false },
+    ...s.passos.map((p) => ({ ...p, feito: false })),
+    { titulo: 'Abra o caixa e faça a primeira venda', texto: 'Informe o troco inicial e venda. O fechamento confere o dinheiro.', to: '/caixa', feito: false },
+  ];
+
+  async function exemplos() {
+    setBusy(true);
+    const r = await rodar(() => importar({ data: { tipo: 'produtos', lojaId: loja.id, linhas: exemplosDoSegmento(segmento) } }));
+    setBusy(false);
+    if (!r.ok) return;
+    toast.success('Produtos de exemplo cadastrados. Mude os preços ou desative quando quiser.');
+    await qc.invalidateQueries({ queryKey: ['erp'] });
+  }
+
+  return (
+    <section className="section-band mb-4">
+      <h2 className="section-title flex items-center justify-between gap-2">
+        <span>Primeiros passos · {s.nome}</span>
+        <Button variant="ghost" size="sm" onClick={() => void salvar({ passosOk: true })}>
+          Dispensar
+        </Button>
+      </h2>
+      {passos.map((p, i) => (
+        <Link key={p.titulo} to={p.to} className="list-row">
+          <span className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${p.feito ? 'bg-success text-white' : 'bg-secondary text-muted-foreground'}`}>
+            {p.feito ? <Check className="size-4" /> : i + 1}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className={`block font-medium ${p.feito ? 'text-muted-foreground line-through' : ''}`}>{p.titulo}</span>
+            <span className="block text-xs text-muted-foreground">{p.texto}</span>
+          </span>
+          <ChevronRight className="size-4 text-muted-foreground" />
+        </Link>
+      ))}
+      <div className="flex flex-wrap items-center gap-3 py-3">
+        {semProdutos && (
+          <Button variant="outline" disabled={busy} onClick={exemplos}>
+            <Sparkles />
+            Adicionar {s.exemplos.length} produtos de exemplo
+          </Button>
+        )}
+        {s.emBreve && <span className="text-xs text-muted-foreground">Em breve para o seu ramo: {s.emBreve.toLowerCase()}.</span>}
+      </div>
     </section>
   );
 }
