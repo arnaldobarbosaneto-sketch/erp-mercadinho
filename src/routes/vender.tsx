@@ -233,7 +233,7 @@ function Pdv({
           </Button>
         </div>
       )}
-      <div className={grade ? 'contents lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-6' : 'contents'}>
+      <div className={grade ? 'contents lg:grid lg:grid-cols-[minmax(0,1fr)_440px] lg:items-start lg:gap-6' : 'contents'}>
       <div className="contents lg:block lg:min-w-0">
       <form
         onSubmit={(e) => {
@@ -247,7 +247,7 @@ function Pdv({
       >
         {/* foco automático: leitor de código USB/Bluetooth "digita" o código + Enter aqui */}
         <SearchField value={busca} onChange={setBusca} placeholder="Nome ou código de barras" autoFocus>
-          <Button type="button" variant="outline" size="icon" className="size-12 shrink-0" aria-label="Ler código pela câmera" onClick={() => setScanner(true)}>
+          <Button type="button" variant="outline" size="icon" className="size-11 shrink-0 md:size-10" aria-label="Ler código pela câmera" onClick={() => setScanner(true)}>
             <Camera />
           </Button>
         </SearchField>
@@ -286,8 +286,8 @@ function Pdv({
 
       </div>
       <div className={grade ? 'contents lg:sticky lg:top-4 lg:block' : 'contents'}>
-      <section className={grade ? 'mt-4 lg:mt-0 lg:max-h-[calc(100dvh-14rem)] lg:overflow-y-auto' : 'mt-4'}>
-        {grade && <h2 className="section-title mb-1 hidden lg:block">Carrinho {itens.length > 0 && `(${itens.length})`}</h2>}
+      <section className={grade ? 'mt-4 lg:mt-0 lg:max-h-[calc(100dvh-15rem)] lg:overflow-y-auto lg:rounded-[var(--radius)] lg:border lg:bg-card lg:px-4' : 'mt-4'}>
+        {grade && <h2 className="section-title sticky top-0 z-10 -mx-4 hidden border-b bg-card px-4 py-2.5 lg:block">Carrinho {itens.length > 0 && `(${itens.length})`}</h2>}
         {itens.length === 0 ? (
           <Empty title="Carrinho vazio" description="Adicione produtos pela busca, pelo leitor ou pela câmera." />
         ) : (
@@ -303,16 +303,16 @@ function Pdv({
                 </p>
               </div>
               {item.produto.unidade === 'KG' ? (
-                <Button variant="outline" className="h-11" onClick={() => setPesando({ produto: item.produto, texto: quantidade(item.quantidade), index: i })}>
+                <Button variant="outline" className="h-11 md:h-9" onClick={() => setPesando({ produto: item.produto, texto: quantidade(item.quantidade), index: i })}>
                   {quantidade(item.quantidade)} kg
                 </Button>
               ) : (
                 <div className="flex items-center gap-1">
-                  <Button variant="outline" size="icon" className="size-11" aria-label="Diminuir" onClick={() => mudarQtd(i, -1)}>
+                  <Button variant="outline" size="icon" className="size-11 md:size-9" aria-label="Diminuir" onClick={() => mudarQtd(i, -1)}>
                     <Minus />
                   </Button>
                   <span className="w-8 text-center font-medium">{item.quantidade}</span>
-                  <Button variant="outline" size="icon" className="size-11" aria-label="Aumentar" onClick={() => mudarQtd(i, 1)}>
+                  <Button variant="outline" size="icon" className="size-11 md:size-9" aria-label="Aumentar" onClick={() => mudarQtd(i, 1)}>
                     <Plus />
                   </Button>
                 </div>
@@ -321,7 +321,7 @@ function Pdv({
                 {preco.promocao && <span className="block text-xs font-normal text-muted-foreground line-through">{dinheiro(preco.normal)}</span>}
                 {dinheiro(preco.total)}
               </span>
-              <Button variant="ghost" size="icon" className="size-11" aria-label="Remover" onClick={() => setCarrinho((c) => c.filter((_, j) => j !== i))}>
+              <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label="Remover" onClick={() => setCarrinho((c) => c.filter((_, j) => j !== i))}>
                 <Trash2 />
               </Button>
             </div>
@@ -332,10 +332,10 @@ function Pdv({
 
       <div className="cart-total">
         <div>
-          <p className="text-sm text-muted-foreground">Total</p>
-          <p className="text-3xl font-semibold">{dinheiro(total)}</p>
+          <p className="text-sm text-muted-foreground">Total a pagar</p>
+          <p className="total-visor">{dinheiro(total)}</p>
         </div>
-        <Button className="h-14 px-8 text-base" disabled={itens.length === 0} onClick={() => setFinalizando(true)}>
+        <Button className="h-12 px-8 text-base md:h-12" disabled={itens.length === 0} onClick={() => setFinalizando(true)}>
           Finalizar
         </Button>
       </div>

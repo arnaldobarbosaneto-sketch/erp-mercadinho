@@ -11,10 +11,10 @@ export function erro(error: unknown) {
 
 export function PageHeading({ title, description, children }: { title: string; description: string; children?: ReactNode }) {
   return (
-    <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold md:text-3xl">{title}</h1>
-        <p className="mt-1.5 text-sm text-muted-foreground">{description}</p>
+    <div className="page-heading">
+      <div className="min-w-0">
+        <h1>{title}</h1>
+        <p>{description}</p>
       </div>
       {children}
     </div>
@@ -36,9 +36,9 @@ export function SearchField({
 }) {
   return (
     <div className="relative flex items-center gap-2">
-      <Search className="absolute left-3.5 size-5 text-muted-foreground" />
+      <Search className="absolute left-3 size-4 text-muted-foreground" />
       <Input
-        className="h-12 bg-card pl-11"
+        className="h-11 bg-card pl-10 md:h-10"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
@@ -93,7 +93,7 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 
 export function Submit({ busy, children }: { busy: boolean; children: ReactNode }) {
   return (
-    <Button className="h-12 w-full" type="submit" disabled={busy}>
+    <Button className="h-11 w-full md:h-10" type="submit" disabled={busy}>
       {busy && <LoaderCircle className="animate-spin" />}
       {busy ? 'Salvando...' : children}
     </Button>

@@ -415,9 +415,9 @@ function CompraNova() {
       <div className="cart-total">
         <div>
           <p className="text-sm text-muted-foreground">Total da nota</p>
-          <p className="text-3xl font-semibold">{dinheiro(total)}</p>
+          <p className="total-visor">{dinheiro(total)}</p>
           {totalNota !== null && Math.abs(totalNota - total) >= 0.01 && (
-            <p className="text-xs text-amber-600">Total da nota: {dinheiro(totalNota)} (diferença de frete, impostos ou desconto)</p>
+            <p className="text-xs text-warning">Total da nota: {dinheiro(totalNota)} (diferença de frete, impostos ou desconto)</p>
           )}
         </div>
         <Button className="h-14 px-6 text-base" disabled={busy || linhas.length === 0} onClick={registrar}>
