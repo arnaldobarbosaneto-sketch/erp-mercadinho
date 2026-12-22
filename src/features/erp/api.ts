@@ -535,7 +535,7 @@ export async function importar({ data }: { data: { tipo: string; lojaId: string;
   if (data.tipo === 'produtos' || data.tipo === 'clientes')
     return comoEscrita(await supabase.rpc(data.tipo === 'produtos' ? 'importar_produtos' : 'importar_clientes', { p_loja_id: data.lojaId, p_linhas: data.linhas }));
   // tipos da migração 015: os sem loja valem para todas
-  const semLoja = data.tipo === 'fornecedores' || data.tipo === 'custos';
+  const semLoja = data.tipo === 'fornecedores' || data.tipo === 'custos' || data.tipo === 'fiscais';
   const { data: r, error } = await (supabase as unknown as import('@supabase/supabase-js').SupabaseClient).rpc(`importar_${data.tipo}`, {
     ...(semLoja ? {} : { p_loja_id: data.lojaId }),
     p_linhas: data.linhas,

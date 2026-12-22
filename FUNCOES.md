@@ -196,4 +196,5 @@ Migrações `012_financeiro_avancado.sql`, `013_equipe_operacao.sql`, `014_anali
 180. NCM e CEST preenchidos pela nota XML do fornecedor na entrada de mercadoria
 181. Dados fiscais da loja (CNPJ, IE, endereço, código IBGE, regime)
 182. Teste de conexão com a SEFAZ
-
+183. NCM, CEST e ICMS (CSOSN) na importação de produtos
+184. Importação de dados fiscais: completa o NCM dos produtos já cadastrados (pelo código de barras ou nome)

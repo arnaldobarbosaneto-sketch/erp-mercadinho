@@ -16,12 +16,13 @@ import { appRoute } from './root';
 export const importarRoute = createRoute({ getParentRoute: () => appRoute, path: 'importar', component: Importar });
 
 const exemplos: Record<Tipo, string> = {
-  produtos: 'nome | código de barras | categoria | unidade (UN ou KG) | preço | custo | estoque',
+  produtos: 'nome | código de barras | categoria | unidade (UN ou KG) | preço | custo | estoque | ncm (opcional)',
   clientes: 'nome | telefone | limite | saldo (quanto já deve)',
   fornecedores: 'nome | CNPJ | telefone | contato',
   contas: 'tipo (pagar ou receber) | descrição | valor | vencimento | categoria | fornecedor | pago em',
   estoque: 'código de barras (ou nome) | estoque',
   custos: 'código de barras (ou nome) | custo | preço de venda (opcional)',
+  fiscais: 'código de barras (ou nome) | ncm | cest (opcional) | csosn (opcional)',
   vendas_antigas: 'data | total | vendas (quantas)',
 };
 const nomesTipos: Record<Tipo, string> = {
@@ -31,14 +32,16 @@ const nomesTipos: Record<Tipo, string> = {
   contas: 'Contas a pagar/receber',
   estoque: 'Estoque (contagem)',
   custos: 'Custos do fornecedor',
+  fiscais: 'Dados fiscais (NCM)',
   vendas_antigas: 'Vendas antigas',
 };
 const explicacao: Record<Tipo, string> = {
-  produtos: '',
+  produtos: 'Código de barras que já existe atualiza o produto. As colunas ncm, cest e csosn (ICMS) são opcionais e servem para a nota fiscal.',
   clientes: 'Cliente com o mesmo nome é atualizado. O saldo só entra para cliente novo, para não lançar a dívida duas vezes.',
   fornecedores: 'Fornecedor com o mesmo nome ou CNPJ é completado com o que vier.',
   contas: 'Datas como 31/12/2026. Com "pago em" preenchido, a conta já entra paga. O fornecedor precisa estar cadastrado com o mesmo nome.',
   estoque: 'A quantidade vira o estoque da loja (como um inventário) e fica registrada como ajuste.',
+  fiscais: 'Completa NCM, CEST e ICMS (CSOSN: 102 normal, 500 substituição tributária) dos produtos que já existem, pelo código de barras ou nome. Coluna em branco não apaga o que já está cadastrado. Se o Excel tirar o zero da frente do NCM, o sistema põe de volta.',
   custos: 'Atualiza o custo (e o preço, se vier) dos produtos que já existem, pelo código de barras ou nome. Use a tabela que o fornecedor manda.',
   vendas_antigas: 'Total vendido por dia antes de usar o sistema (do Viggo ou de outro). Entra nos gráficos de 12 meses, previsões e sazonalidade. Várias linhas do mesmo dia somam.',
 };
@@ -76,7 +79,7 @@ function Importar() {
 
   return (
     <>
-      <PageHeading title="Importar planilha" description="Traga produtos, clientes, fornecedores, contas, estoque, custos e vendas antigas de uma planilha (Excel, Google Planilhas ou o relatório exportado do sistema antigo)." />
+      <PageHeading title="Importar planilha" description="Traga produtos, clientes, fornecedores, contas, estoque, custos, dados fiscais (NCM) e vendas antigas de uma planilha (Excel, Google Planilhas ou o relatório exportado do sistema antigo)." />
       <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
         {(Object.keys(nomesTipos) as Tipo[]).map((t) => (
           <Button key={t} className="shrink-0" variant={tipo === t ? 'default' : 'outline'} onClick={() => setTipo(t)}>

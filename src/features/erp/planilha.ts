@@ -2,7 +2,7 @@ import { numero } from './format';
 
 // Lê o que vem do Excel/Google Planilhas: células copiadas (separadas por tabulação) ou arquivo CSV (; ou ,).
 // A primeira linha tem os nomes das colunas; os nomes aceitos estão em `colunas`.
-export type Tipo = 'produtos' | 'clientes' | 'fornecedores' | 'contas' | 'estoque' | 'custos' | 'vendas_antigas';
+export type Tipo = 'produtos' | 'clientes' | 'fornecedores' | 'contas' | 'estoque' | 'custos' | 'fiscais' | 'vendas_antigas';
 
 const norm = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
@@ -15,6 +15,9 @@ export const colunas: Record<Tipo, Record<string, string[]>> = {
     preco_venda: ['preco', 'preco de venda', 'preco venda', 'venda', 'valor', 'pr venda', 'valor venda', 'valor de venda'],
     preco_custo: ['custo', 'preco de custo', 'preco custo', 'pr custo', 'valor custo', 'custo unitario'],
     estoque: ['estoque', 'quantidade', 'qtd', 'saldo', 'estoque atual', 'qtd estoque', 'saldo estoque'],
+    ncm: ['ncm', 'codigo ncm', 'ncm sh', 'classificacao fiscal', 'class fiscal'],
+    cest: ['cest', 'codigo cest'],
+    csosn: ['csosn', 'icms', 'cst csosn', 'csosn icms'],
   },
   clientes: {
     nome: ['nome', 'cliente'],
@@ -48,6 +51,13 @@ export const colunas: Record<Tipo, Record<string, string[]>> = {
     preco_custo: ['custo', 'preco', 'preco de custo', 'valor', 'preco unitario', 'valor unitario'],
     preco_venda: ['preco de venda', 'venda', 'preco sugerido'],
   },
+  fiscais: {
+    codigo_barras: ['codigo', 'codigo de barras', 'cod barras', 'ean', 'gtin', 'cod'],
+    nome: ['nome', 'produto', 'descricao'],
+    ncm: ['ncm', 'codigo ncm', 'ncm sh', 'classificacao fiscal', 'class fiscal'],
+    cest: ['cest', 'codigo cest'],
+    csosn: ['csosn', 'icms', 'cst csosn', 'csosn icms'],
+  },
   vendas_antigas: {
     dia: ['data', 'dia', 'data da venda', 'emissao', 'data emissao'],
     total: ['total', 'valor', 'valor total', 'total da venda', 'faturamento'],
@@ -63,15 +73,17 @@ const obrigatorias: Record<Tipo, [string[], string][]> = {
   contas: [[['descricao'], 'descrição'], [['valor'], 'valor'], [['vencimento'], 'vencimento']],
   estoque: [[['codigo_barras', 'nome'], 'código de barras ou nome'], [['estoque'], 'quantidade']],
   custos: [[['codigo_barras', 'nome'], 'código de barras ou nome'], [['preco_custo'], 'custo']],
+  fiscais: [[['codigo_barras', 'nome'], 'código de barras ou nome'], [['ncm', 'cest', 'csosn'], 'ncm']],
   vendas_antigas: [[['dia'], 'data'], [['total'], 'total']],
 };
 export const exemplosPlanilha: Record<Tipo, string> = {
-  produtos: 'nome;codigo de barras;categoria;unidade;preco;custo;estoque\nArroz Tipo 1 1kg;7896004000015;Mercearia;UN;6,49;4,80;24',
+  produtos: 'nome;codigo de barras;categoria;unidade;preco;custo;estoque;ncm\nArroz Tipo 1 1kg;7896004000015;Mercearia;UN;6,49;4,80;24;10063021',
   clientes: 'nome;telefone;limite;saldo\nDona Maria;84 99999-0000;200;127,40',
   fornecedores: 'nome;cnpj;telefone;contato\nDistribuidora Exemplo;12.345.678/0001-90;84 3333-0000;Carlos',
   contas: 'tipo;descricao;valor;vencimento;categoria;fornecedor;pago em\npagar;Energia;321,50;10/01/2027;Energia;;\nreceber;Convênio;100,00;30/11/2026;;;30/11/2026',
   estoque: 'codigo de barras;nome;estoque\n7896004000015;Arroz Tipo 1 1kg;24',
   custos: 'codigo de barras;nome;custo;preco de venda\n7896004000015;Arroz Tipo 1 1kg;4,95;',
+  fiscais: 'codigo de barras;nome;ncm;cest;csosn\n7896004000015;Arroz Tipo 1 1kg;10063021;;102\n7894900011517;Refrigerante 2L;22021000;0300700;500',
   vendas_antigas: 'data;total;vendas\n01/11/2026;1.523,40;87\n02/11/2026;1.210,00;70',
 };
 
