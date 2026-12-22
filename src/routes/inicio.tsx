@@ -13,7 +13,8 @@ import { alertasQuery, ListaAlertas } from './analises';
 
 export const inicioRoute = createRoute({ getParentRoute: () => appRoute, path: 'inicio', component: Inicio });
 
-const fundo = (cor: string) => (cor === 'marca' ? undefined : { backgroundColor: cor, color: '#fff' });
+// a cor do bloco vira o destaque (faixa de cima e ícone); o bloco fica branco como o resto do sistema
+const fundo = (cor: string) => ({ '--cor': cor === 'marca' ? 'var(--primary)' : cor }) as React.CSSProperties;
 const saudacao = () => {
   const h = new Date().getHours();
   return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
@@ -71,22 +72,24 @@ function Inicio() {
           const n = item(b.to);
           const corpo = (
             <>
-              <n.icon className="size-8" />
-              <span className="mt-auto text-lg leading-tight font-semibold">{n.label}</span>
-              {n.descricao && <span className="text-xs leading-snug opacity-85">{n.descricao}</span>}
+              <span className="flex size-9 items-center justify-center rounded-[var(--radius)] bg-[var(--cor)] text-white">
+                <n.icon className="size-5" />
+              </span>
+              <span className="mt-auto font-semibold leading-tight">{n.label}</span>
+              {n.descricao && <span className="text-xs leading-snug text-muted-foreground">{n.descricao}</span>}
             </>
           );
-          const classe = `flex min-h-36 flex-col gap-2 rounded-[var(--radius)] p-4 text-left shadow-sm ${b.cor === 'marca' ? 'bg-primary text-primary-foreground' : ''}`;
+          const classe = 'flex min-h-32 flex-col gap-2 rounded-[var(--radius)] border border-t-[3px] border-t-[var(--cor)] bg-card p-4 text-left';
           if (!rascunho)
             return (
-              <Link key={b.to} to={n.to} className={`${classe} transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2`} style={fundo(b.cor)}>
+              <Link key={b.to} to={n.to} className={`${classe} transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2`} style={fundo(b.cor)}>
                 {corpo}
               </Link>
             );
           return (
             <div key={b.to} className="grid gap-2">
               <div className={`${classe} relative`} style={fundo(b.cor)}>
-                <button type="button" aria-label={`Tirar ${n.label}`} className="absolute top-2 right-2 rounded-full bg-black/25 p-1" onClick={() => setRascunho((r) => r!.filter((_, j) => j !== i))}>
+                <button type="button" aria-label={`Tirar ${n.label}`} className="absolute top-2 right-2 rounded-full bg-muted p-1" onClick={() => setRascunho((r) => r!.filter((_, j) => j !== i))}>
                   <X className="size-4" />
                 </button>
                 {corpo}

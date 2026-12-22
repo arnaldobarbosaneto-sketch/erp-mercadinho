@@ -104,23 +104,37 @@ function Produtos() {
           />
         </>
       ) : (
-        <div className="mt-2">
+        <div className="mt-3 md:rounded-[var(--radius)] md:border md:bg-card md:px-4">
+          {/* no computador vira tabela; no celular, nome em cima e detalhes embaixo */}
+          <div className="hidden items-center gap-3 border-b py-2.5 text-xs font-medium text-muted-foreground md:flex">
+            <span className="w-9 shrink-0" />
+            <span className="flex-1">Produto</span>
+            <span className="w-36">Categoria</span>
+            <span className="w-36">Código</span>
+            <span className="w-24 text-right">Preço</span>
+            <span className="w-28 text-right">Estoque</span>
+          </div>
           {lista.map((p) => (
-            <button key={p.produto_id} type="button" className="list-row w-full text-left" onClick={() => setAbertoId(p.produto_id)}>
+            <button key={p.produto_id} type="button" className="list-row w-full text-left last:border-0 hover:bg-accent" onClick={() => setAbertoId(p.produto_id)}>
               {p.foto_url ? (
-                <img src={p.foto_url} alt="" className="size-10 shrink-0 rounded-lg object-cover" />
+                <img src={p.foto_url} alt="" className="size-9 shrink-0 rounded-[var(--radius)] object-cover" />
               ) : (
                 <span className="product-avatar">
-                  <Package className="size-5" />
+                  <Package />
                 </span>
               )}
               <span className="min-w-0 flex-1">
                 <span className={`block truncate font-medium ${p.ativo ? '' : 'text-muted-foreground line-through'}`}>{p.nome}</span>
-                <span className="block text-xs text-muted-foreground">{[p.grupo, p.categoria, p.localizacao && `📍 ${p.localizacao}`, p.codigo_barras].filter(Boolean).join(' · ') || 'Sem código'}</span>
+                <span className="block truncate text-xs text-muted-foreground md:hidden">{[p.grupo, p.categoria, p.localizacao && `📍 ${p.localizacao}`, p.codigo_barras].filter(Boolean).join(' · ') || 'Sem código'}</span>
+                {(p.grupo || p.localizacao) && (
+                  <span className="hidden truncate text-xs text-muted-foreground md:block">{[p.grupo, p.localizacao && `📍 ${p.localizacao}`].filter(Boolean).join(' · ')}</span>
+                )}
               </span>
-              <span className="text-right">
-                <span className="block font-medium">{dinheiro(p.preco_venda)}</span>
-                <span className={`block text-xs ${p.quantidade <= 0 || baixo(p) ? 'text-destructive' : 'text-muted-foreground'}`}>
+              <span className="hidden w-36 truncate text-muted-foreground md:block">{p.categoria ?? '—'}</span>
+              <span className="hidden w-36 truncate text-muted-foreground md:block">{p.codigo_barras ?? '—'}</span>
+              <span className="text-right md:contents">
+                <span className="block font-medium md:w-24">{dinheiro(p.preco_venda)}</span>
+                <span className={`block text-xs md:w-28 md:text-sm ${p.quantidade <= 0 || baixo(p) ? 'text-destructive' : 'text-muted-foreground'}`}>
                   {quantidade(p.quantidade)} {un(p)}
                   {baixo(p) && ' · baixo'}
                 </span>

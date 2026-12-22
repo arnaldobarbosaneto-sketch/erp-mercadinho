@@ -28,7 +28,7 @@ export function GradeProdutos({ produtos, promocoes, onEscolher, filtrar }: { pr
           ))}
         </div>
       )}
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
         {lista.slice(0, limite).map((p) => {
           const pr = precoItem(p, 1, promocoes);
           return (
@@ -36,17 +36,17 @@ export function GradeProdutos({ produtos, promocoes, onEscolher, filtrar }: { pr
               key={p.id}
               type="button"
               onClick={() => onEscolher(p)}
-              className="flex flex-col overflow-hidden rounded-[var(--radius)] border bg-card text-left shadow-sm transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
+              className="flex min-h-[76px] items-start gap-2.5 rounded-[var(--radius)] border bg-card p-2.5 text-left transition-colors hover:border-primary/50 hover:bg-accent active:bg-accent"
             >
               {p.foto_url ? (
-                <img src={p.foto_url} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                <img src={p.foto_url} alt="" loading="lazy" className="size-11 shrink-0 rounded object-cover" />
               ) : (
-                <span className="flex aspect-[4/3] w-full items-center justify-center text-2xl font-bold text-white" style={{ backgroundColor: corDe(p.nome) }}>
+                <span className="flex size-11 shrink-0 items-center justify-center rounded text-sm font-semibold text-white" style={{ backgroundColor: corDe(p.nome) }}>
                   {p.nome.trim().slice(0, 2).toUpperCase()}
                 </span>
               )}
-              <span className="flex flex-1 flex-col gap-0.5 p-2">
-                <span className="line-clamp-2 text-xs leading-tight font-medium sm:text-sm">{p.nome}</span>
+              <span className="flex min-w-0 flex-1 flex-col gap-1 self-stretch">
+                <span className="line-clamp-2 text-[13px] leading-snug font-medium">{p.nome}</span>
                 <span className={`mt-auto text-sm font-semibold ${pr.promocao ? 'text-success' : ''}`}>
                   {dinheiro(pr.total)}
                   {p.unidade === 'KG' && <span className="text-xs font-normal">/kg</span>}

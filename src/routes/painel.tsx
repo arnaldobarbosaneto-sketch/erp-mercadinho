@@ -82,7 +82,7 @@ function Painel() {
         <ResumoSemana lojaId={todas ? null : loja.id} nome={todas ? 'todas as lojas' : loja.nome} />
       </PageHeading>
       {(vencidas.length > 0 || proximas.length > 0) && (
-        <Link to="/financeiro" className="mb-5 block rounded-lg border border-warning/40 bg-warning-soft p-4 text-sm">
+        <Link to="/financeiro" className="mb-4 block rounded-[var(--radius)] border border-warning/40 bg-warning-soft px-4 py-3 text-sm">
           <strong>Contas a pagar: </strong>
           {vencidas.length > 0 && <span className="text-destructive">{vencidas.length} vencida(s), {dinheiro(soma(vencidas))}. </span>}
           {proximas.length > 0 && <span>{proximas.length} vencem nos próximos 7 dias, {dinheiro(soma(proximas))}.</span>}
@@ -90,22 +90,24 @@ function Painel() {
       )}
       <AvisosProntos loja={loja.nome} />
       <Satisfacao />
-      {ativas.length > 1 && (
-        <div className="mb-3 flex flex-wrap gap-2">
-          <Button variant={todas ? 'outline' : 'default'} onClick={() => setTodas(false)}>
-            {loja.nome}
-          </Button>
-          <Button variant={todas ? 'default' : 'outline'} onClick={() => setTodas(true)}>
-            Todas as lojas
-          </Button>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        {ativas.length > 1 && (
+          <div className="mr-2 flex gap-1">
+            <Button variant={todas ? 'outline' : 'default'} onClick={() => setTodas(false)}>
+              {loja.nome}
+            </Button>
+            <Button variant={todas ? 'default' : 'outline'} onClick={() => setTodas(true)}>
+              Todas as lojas
+            </Button>
+          </div>
+        )}
+        <div className="flex flex-wrap gap-1">
+          {modos.map((m) => (
+            <Button key={m} variant={m === modo ? 'default' : 'outline'} onClick={() => setModo(m)}>
+              {m}
+            </Button>
+          ))}
         </div>
-      )}
-      <div className="mb-5 flex flex-wrap gap-2">
-        {modos.map((m) => (
-          <Button key={m} variant={m === modo ? 'default' : 'outline'} onClick={() => setModo(m)}>
-            {m}
-          </Button>
-        ))}
       </div>
       {modo === 'Personalizado' && (
         <div className="mb-5 grid max-w-md grid-cols-2 gap-3">
@@ -124,7 +126,7 @@ function Painel() {
         <Empty title="Não foi possível carregar o painel" description={error.message} />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <div className="kpis">
             <Metric titulo="Faturamento" valor={dinheiro(data.faturamento)} detalhe={data.devolucoes > 0 ? `${dinheiro(data.devolucoes)} em devoluções` : undefined} />
             <Metric titulo="Nº de vendas" valor={String(data.qtd_vendas)} />
             <Metric titulo="Ticket médio" valor={dinheiro(data.ticket_medio)} />
@@ -144,18 +146,18 @@ function Painel() {
               <div className="chart-frame">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data.por_dia.map((d) => ({ ...d, rotulo: diaCurto(d.dia) }))}>
-                    <CartesianGrid vertical={false} stroke="#E8E2E5" />
+                    <CartesianGrid vertical={false} stroke="var(--border)" />
                     <XAxis dataKey="rotulo" tickLine={false} axisLine={false} fontSize={12} />
                     <YAxis tickLine={false} axisLine={false} fontSize={12} width={70} tickFormatter={(v: number) => dinheiro(v)} />
                     <Tooltip formatter={(v: number) => dinheiro(v)} labelFormatter={(l) => `Dia ${l}`} />
-                    <Bar dataKey="total" name="Faturamento" fill={corDoTema()} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                    <Bar dataKey="total" name="Faturamento" fill={corDoTema()} radius={[2, 2, 0, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             )}
           </section>
 
-          <div className="grid gap-x-10 lg:grid-cols-2">
+          <div className="grid gap-x-4 lg:grid-cols-2">
             <section className="section-band">
               <h2 className="section-title mb-2">Por forma de pagamento</h2>
               {data.por_forma.length === 0 && <p className="text-sm text-muted-foreground">Sem vendas.</p>}
@@ -194,7 +196,7 @@ function Painel() {
             </section>
           )}
 
-          <div className="grid gap-x-10 lg:grid-cols-2">
+          <div className="grid gap-x-4 lg:grid-cols-2">
             <section className="section-band">
               <h2 className="section-title mb-2">Estoque baixo</h2>
               {data.abaixo_minimo.length === 0 ? (
@@ -245,7 +247,7 @@ function Painel() {
 function Metric({ titulo, valor, detalhe }: { titulo: string; valor: string; detalhe?: string }) {
   return (
     <div className="metric-card">
-      <p className="text-sm text-muted-foreground">{titulo}</p>
+      <p className="text-[13px] text-muted-foreground">{titulo}</p>
       <p className="metric-value mt-1">{valor}</p>
       {detalhe && <p className="mt-1 text-xs text-muted-foreground">{detalhe}</p>}
     </div>
@@ -259,7 +261,7 @@ function ResumoSemana({ lojaId, nome }: { lojaId: string | null; nome: string })
   const anterior = useQuery(painelQuery(dia(13), dia(7), lojaId));
   if (!semana.data) return null;
   return (
-    <Button asChild variant="outline" className="h-12">
+    <Button asChild variant="outline">
       <a href={linkWhatsApp(null, textoResumoSemana(nome, semana.data, anterior.data))} target="_blank" rel="noreferrer">
         <MessageCircle />
         Resumo da semana

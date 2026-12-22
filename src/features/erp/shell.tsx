@@ -14,7 +14,7 @@ import { ChevronRight, LogOut, Menu, Store } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase';
 import { LojaProvider, useLoja } from './loja';
-import { nav, rotasNav } from './nav';
+import { grupos, nav, rotasNav } from './nav';
 import { AparenciaProvider, useAparencia } from './aparencia';
 import type { User } from '@supabase/supabase-js';
 import { erro } from './shared';
@@ -50,7 +50,7 @@ function SeletorLoja({ className = '' }: { className?: string }) {
   const { ativas, loja, setLojaId } = useLoja();
   if (ativas.length < 2) return <span className={`truncate font-medium ${className}`}>{loja.nome}</span>;
   return (
-    <select aria-label="Loja" className={`h-10 max-w-48 font-medium ${className}`} value={loja.id} onChange={(e) => setLojaId(e.target.value)}>
+    <select aria-label="Loja" className={`h-9 max-w-48 font-medium ${className}`} value={loja.id} onChange={(e) => setLojaId(e.target.value)}>
       {ativas.map((l) => (
         <option key={l.id} value={l.id}>
           {l.nome}
@@ -113,11 +113,11 @@ function Layout() {
       <aside className="sidebar no-print">
         <Link to="/inicio" className="brand">
           {aparencia.logo ? (
-            <Logo className="h-12 max-w-[180px]" />
+            <Logo className="h-9 max-w-[180px]" />
           ) : (
             <>
               <span className="brand-icon">
-                <Store size={24} />
+                <Store size={18} />
               </span>
               <span>
                 ERP <strong>Mercadinho</strong>
@@ -126,35 +126,40 @@ function Layout() {
           )}
         </Link>
         <div className="sidebar-shop">
-          <span className="text-xs text-muted-foreground">LOJA</span>
-          <div className="mt-1">
-            <SeletorLoja className="w-full" />
-          </div>
+          <SeletorLoja className="w-full" />
         </div>
-        <nav className="grid gap-1 overflow-y-auto">
-          {permitidos.map((n) => (
-            <Button
-              asChild
-              variant="ghost"
-              key={n.to}
-              className={`h-11 justify-start gap-3 px-5 ${ativo(n.to) ? 'bg-primary/8 text-primary hover:bg-primary/10' : 'text-muted-foreground'}`}
-            >
-              <Link to={n.to}>
-                <n.icon size={20} />
-                {n.label}
-                {ativo(n.to) && <ChevronRight className="ml-auto" />}
-              </Link>
-            </Button>
-          ))}
+        <nav className="menu" aria-label="Menu">
+          {grupos.map((g) => {
+            const itens = permitidos.filter((n) => n.grupo === g);
+            if (itens.length === 0) return null;
+            // o grupo da tela aberta (e a Operação) começam abertos; o resto a pessoa abre
+            return (
+              <details key={g} className="menu-grupo" open={g === 'Operação' || g === atual?.grupo || undefined}>
+                <summary>
+                  {g}
+                  <ChevronRight className="size-3.5" />
+                </summary>
+                {itens.map((n) => (
+                  <Link key={n.to} to={n.to} className="menu-item" data-ativo={ativo(n.to) || undefined} aria-current={ativo(n.to) ? 'page' : undefined}>
+                    <n.icon />
+                    {n.label}
+                  </Link>
+                ))}
+              </details>
+            );
+          })}
         </nav>
       </aside>
       <div className="min-w-0 flex-1">
         <header className="topbar no-print">
           <div className="flex min-w-0 items-center gap-2 text-sm">
             {aparencia.logo ? <Logo className="h-8 max-w-24 shrink-0 md:hidden" /> : <Store className="size-5 shrink-0 text-primary md:hidden" />}
-            <SeletorLoja />
-            <ChevronRight className="hidden size-4 text-muted-foreground md:block" />
-            <span className="hidden text-muted-foreground md:block">{atual?.label ?? ''}</span>
+            <SeletorLoja className="md:hidden" />
+            {atual && (
+              <span className="hidden truncate text-muted-foreground md:block">
+                {atual.grupo} / <span className="font-medium text-foreground">{atual.label}</span>
+              </span>
+            )}
           </div>
           <Button variant="ghost" onClick={sair} className="text-muted-foreground">
             <LogOut />
