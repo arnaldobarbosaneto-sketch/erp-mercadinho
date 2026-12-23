@@ -247,6 +247,16 @@ test('Lei 12.741: com a tabela importada, a nota sai com os tributos e passa no 
   assert.match(enviNFe, /Fonte: IBPT\/empresometro\.com\.br 26\.2\.A/);
 });
 
+test('contador autorizado a baixar o XML (autXML), como no outro sistema da loja', async () => {
+  const t = sefaz((url, corpo) => retLote(chaveDe(corpo), 100));
+  const e = novoEmissor(t, { autXml: ['86.534.401/0001-47', '123'] });
+  await e.emitir(venda);
+  const enviNFe = t.pedidos[0].corpo.match(/<enviNFe[\s\S]*<\/enviNFe>/)[0];
+  valida(enviNFe, 'enviNFe_v4.00.xsd');
+  assert.match(enviNFe, /<\/dest><autXML><CNPJ>86534401000147<\/CNPJ><\/autXML><det nItem="1">/);
+  assert.strictEqual(enviNFe.match(/<autXML>/g).length, 1, 'número inválido fica de fora');
+});
+
 test('QR Code versão 2 com o CSC da loja (o formato que o site da SEFAZ-RN lê)', async () => {
   const t = sefaz((url, corpo) => retLote(chaveDe(corpo), 100));
   const e = novoEmissor(t, { csc: { id: 1, token: 'ABC123TOKEN' } });

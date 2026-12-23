@@ -221,6 +221,7 @@ function TributosEQrCode({ est }: { est: EstadoFiscal }) {
   const qc = useQueryClient();
   const [cscId, setCscId] = useState(String(est.config?.csc?.id ?? 1));
   const [csc, setCsc] = useState('');
+  const [contador, setContador] = useState(est.config?.autXml?.[0] ?? '');
   const antigo = !fiscal?.importarIbpt; // programa do Windows anterior à 1.2.4
   const recarregar = () => qc.invalidateQueries({ queryKey: estadoFiscalQuery.queryKey });
 
@@ -240,6 +241,18 @@ function TributosEQrCode({ est }: { est: EstadoFiscal }) {
       setCsc('');
       await recarregar();
       toast.success(apagar ? 'CSC apagado: o QR Code volta para a versão 3' : 'CSC guardado: o QR Code das próximas notas sai na versão 2');
+    } catch (e) {
+      toast.error(erroDoWindows(e));
+    }
+  }
+
+  async function salvarContador() {
+    const d = contador.replace(/\D/g, '');
+    if (d && d.length !== 14 && d.length !== 11) return void toast.error('Digite o CNPJ (14 números) ou CPF (11 números) do contador');
+    try {
+      await fiscal!.configurar({ ...est.config!, autXml: d ? [d] : [] });
+      await recarregar();
+      toast.success(d ? 'Pronto: o contador pode baixar as próximas notas na SEFAZ' : 'Contador removido das próximas notas');
     } catch (e) {
       toast.error(erroDoWindows(e));
     }
@@ -267,6 +280,21 @@ function TributosEQrCode({ est }: { est: EstadoFiscal }) {
           <input type="file" accept=".csv,text/csv" className="text-sm" onChange={(e) => void importar(e.target.files?.[0])} />
         </label>
       </div>
+
+      {Array.isArray(est.config?.autXml) && (
+        <div className="grid gap-2 rounded-lg border p-3">
+          <p className="text-sm font-medium">Contador</p>
+          <p className="text-sm text-muted-foreground">
+            O CNPJ do contador vai em cada nota, e ele pode baixar os XMLs direto na SEFAZ, sem você mandar o pacote todo mês.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Input className="max-w-64" inputMode="numeric" value={contador} onChange={(e) => setContador(e.target.value)} aria-label="CNPJ do contador" placeholder="CNPJ do contador" />
+            <Button type="button" variant="outline" onClick={() => void salvarContador()}>
+              Salvar contador
+            </Button>
+          </div>
+        </div>
+      )}
 
       <div className="grid gap-2 rounded-lg border p-3">
         <p className="text-sm font-medium">QR Code com CSC</p>

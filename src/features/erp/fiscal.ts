@@ -41,6 +41,7 @@ export type ConfigFiscal = {
   respTec?: { cnpj: string; contato: string; email: string; fone: string };
   urls?: { qr?: string; chave?: string };
   csc?: { id: number; token: string }; // token vazio = manter o que está no computador
+  autXml?: string[]; // CNPJ/CPF que podem baixar o XML na SEFAZ (o contador); a partir da 1.2.5
 };
 export type EstadoFiscal = {
   pronto: boolean;

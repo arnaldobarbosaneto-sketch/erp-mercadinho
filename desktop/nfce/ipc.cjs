@@ -66,7 +66,7 @@ function estado() {
   return {
     pronto: !!(config?.emitente && cert && cert.validoAte > new Date()),
     // o código do CSC não volta para a tela: só se ele existe
-    config: config && { ...config, csc: config.csc ? { id: config.csc.id, token: '' } : undefined },
+    config: config && { ...config, autXml: config.autXml ?? [], csc: config.csc ? { id: config.csc.id, token: '' } : undefined },
     csc: !!config?.csc?.token,
     ibpt: ibpt && { versao: ibpt.versao, fonte: ibpt.fonte, vigenciaFim: ibpt.vigenciaFim, total: ibpt.total, vencida: vencida(ibpt, new Date().toISOString().slice(0, 10)) },
     certificado: cert && { nome: cert.nome, cnpj: cert.cnpj, validoAte: cert.validoAte.toISOString() },
@@ -135,6 +135,7 @@ function registrar(conferir) {
       respTec: c.respTec || undefined,
       urls: c.urls || undefined,
       // CSC: só neste computador; vazio mantém o que já estava, '-' apaga
+      autXml: Array.isArray(c.autXml) ? c.autXml.map((d) => String(d).replace(/\D/g, '')).filter((d) => d.length === 14 || d.length === 11).slice(0, 10) : lerJson('config.json', null)?.autXml,
       csc: c.csc?.token === '-' ? undefined : c.csc?.token ? { id: Number(c.csc.id) || 1, token: String(c.csc.token).trim() } : lerJson('config.json', null)?.csc,
     });
     emissor = null;

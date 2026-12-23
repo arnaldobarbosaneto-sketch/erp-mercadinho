@@ -223,6 +223,13 @@ function montarNFCe(n, aleatorio) {
     (so(end.fone).length >= 6 ? `<fone>${so(end.fone)}</fone>` : '') +
     `</enderEmit><IE>${so(e.ie)}</IE><CRT>${Number(e.crt || 1)}</CRT></emit>` +
     (n.cpf ? `<dest><CPF>${so(n.cpf)}</CPF><indIEDest>9</indIEDest></dest>` : '') +
+    // quem pode baixar o XML na SEFAZ além da loja (o contador)
+    (n.autXml ?? [])
+      .map(so)
+      .filter((d) => d.length === 14 || d.length === 11)
+      .slice(0, 10)
+      .map((d) => `<autXML>${d.length === 14 ? `<CNPJ>${d}</CNPJ>` : `<CPF>${d}</CPF>`}</autXML>`)
+      .join('') +
     det +
     total +
     `<transp><modFrete>9</modFrete></transp>` +

@@ -113,6 +113,7 @@ class Emissor {
       cNF,
       emitente: this.config.emitente,
       respTec: this.config.respTec,
+      autXml: this.config.autXml,
       versaoSistema: this.config.versao,
       cpf: entrada.cpf || undefined,
       itens: this._comTributos(entrada.itens),
