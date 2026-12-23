@@ -2,7 +2,7 @@ import { createRoute } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { FileUp } from 'lucide-react';
+import { FileCode2, FileUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { importar } from '@/features/erp/api';
@@ -10,6 +10,7 @@ import { rodar } from '@/features/erp/acoes';
 import { useLoja } from '@/features/erp/loja';
 import { colunas, exemplosPlanilha, lerPlanilha, type Tipo } from '@/features/erp/planilha';
 import { baixar } from '@/features/erp/arquivos';
+import { produtosDosXmls } from '@/features/erp/xml-produtos';
 import { PageHeading } from '@/features/erp/shared';
 import { appRoute } from './root';
 
@@ -62,8 +63,25 @@ function Importar() {
   const [tipo, setTipo] = useState<Tipo>('produtos');
   const [texto, setTexto] = useState('');
   const [busy, setBusy] = useState(false);
+  const [lendo, setLendo] = useState(false);
   const leitura = texto.trim() ? lerPlanilha(texto, tipo) : null;
   const campos = Object.keys(colunas[tipo]);
+
+  // cadastro de qualquer sistema antigo, pelos XMLs das notas de venda (preço) e de compra (custo)
+  async function lerXmls(arquivos: File[]) {
+    if (!arquivos.length) return;
+    setLendo(true);
+    try {
+      const textos: string[] = [];
+      for (const f of arquivos) textos.push(await f.text());
+      const r = produtosDosXmls(textos, loja.cnpj ?? null);
+      if (!r.produtos) return void toast.error(`Nenhum produto vendido encontrado em ${arquivos.length} arquivo(s). Escolha os XMLs das notas de venda (NFC-e).`);
+      setTexto(r.texto);
+      toast.success(`${r.produtos} produto(s) de ${r.notas} nota(s), ${r.comCusto} com custo das notas de compra. Confira abaixo e importe.`);
+    } finally {
+      setLendo(false);
+    }
+  }
 
   async function enviar() {
     if (!leitura || leitura.erros.length || !leitura.linhas.length || busy) return;
@@ -122,6 +140,29 @@ function Importar() {
           }}
         />
       </label>
+      {tipo === 'produtos' && (
+        <div className="mt-3 grid gap-1">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-primary">
+            <FileCode2 className="size-4" />
+            {lendo ? 'Lendo as notas…' : 'Ler os XMLs das notas fiscais (sistema antigo)'}
+            <input
+              type="file"
+              accept=".xml,text/xml,application/xml"
+              multiple
+              className="sr-only"
+              disabled={lendo}
+              onChange={async (e) => {
+                const fs = [...(e.target.files ?? [])];
+                e.target.value = '';
+                await lerXmls(fs);
+              }}
+            />
+          </label>
+          <p className="text-xs text-muted-foreground">
+            Selecione vários XMLs de uma vez (Ctrl+A na pasta). Das notas de venda vêm nome, código de barras, preço, NCM e CEST; das notas de compra dos fornecedores, o custo. Arquivo .zip: abra antes e escolha os XMLs de dentro.
+          </p>
+        </div>
+      )}
 
       {leitura && (
         <section className="section-band">
