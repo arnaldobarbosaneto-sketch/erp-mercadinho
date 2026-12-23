@@ -206,3 +206,10 @@ Migrações `012_financeiro_avancado.sql`, `013_equipe_operacao.sql`, `014_anali
 4. **Avisos**: faixa no topo 5 dias antes de vencer; depois de vencer, 10 dias de prazo com aviso vermelho.
 5. **Só consulta** depois do prazo: Vender e Caixa ficam fechados, o resto continua aberto (ver vendas, relatórios, exportar). Uma venda já aberta nunca é cortada.
 6. **Painel do sistema** (só o dono do sistema): contas, pagantes, em teste, atrasadas e mensalidades por mês; confirmar ou recusar Pix avisado; registrar pagamento recebido por fora; mudar plano, situação, vencimento e anotação; configurar chave Pix, prazos e planos.
+
+## Site público (migração 021)
+1. **Páginas em HTML puro**, que o Google lê: Recursos, Planos e preços, Perguntas frequentes e uma página por ramo, com cupom de exemplo dos produtos do ramo. Geradas no build por `site/gerar.ts`.
+2. **Preços e dias de teste** vêm do Painel do sistema; **botão de WhatsApp** com o número cadastrado lá.
+3. **Formulário "Quero que me liguem"**: os pedidos aparecem no Painel do sistema, com botão de WhatsApp e marcação de atendido.
+4. "Testar grátis para padaria" abre o cadastro já com o ramo escolhido.
+5. O sistema continua no mesmo endereço; as páginas do site não substituem a cópia guardada para abrir sem internet.

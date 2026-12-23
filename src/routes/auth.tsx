@@ -28,7 +28,7 @@ import { Input } from '@/components/ui/input';
 import { supabase } from '@/lib/supabase';
 import { erro, Field } from '@/features/erp/shared';
 import { PRODUTO, SIMBOLO } from '@/features/erp/marca';
-import { listaSegmentos, perfilDoSegmento, segmentos, type Segmento } from '@/features/erp/segmentos';
+import { ehSegmento, listaSegmentos, perfilDoSegmento, segmentos, type Segmento } from '@/features/erp/segmentos';
 import { rootRoute } from './root';
 
 export const authRoute = createRoute({ getParentRoute: () => rootRoute, path: '/auth', component: Auth });
@@ -63,10 +63,18 @@ const traduzir = (m: string) =>
         ? 'Não achamos conta com este e-mail. Use "Criar conta".'
         : m;
 
+// vindo do site: #/auth?criar=1 abre o cadastro; #/auth?criar=padaria já escolhe o ramo
+function pedidoDoSite(): { modo: 'entrar' | 'ramo' | 'dados'; ramo: Segmento | null } {
+  const criar = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('criar');
+  if (!criar) return { modo: 'entrar', ramo: null };
+  return ehSegmento(criar) ? { modo: 'dados', ramo: criar } : { modo: 'ramo', ramo: null };
+}
+
 function Auth() {
-  const [modo, setModo] = useState<'entrar' | 'ramo' | 'dados' | 'recuperar' | 'link'>('entrar');
+  const [inicial] = useState(pedidoDoSite);
+  const [modo, setModo] = useState<'entrar' | 'ramo' | 'dados' | 'recuperar' | 'link'>(inicial.modo);
   const [enviado, setEnviado] = useState(''); // e-mail para onde foi o link
-  const [ramo, setRamo] = useState<Segmento | null>(null);
+  const [ramo, setRamo] = useState<Segmento | null>(inicial.ramo);
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [loja, setLoja] = useState('');
@@ -288,6 +296,17 @@ function Auth() {
       </section>
 
       <section className="vitrine-produto">
+        <nav className="mb-10 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium" aria-label="Site">
+          {[
+            ['recursos.html', 'Recursos'],
+            ['planos.html', 'Planos e preços'],
+            ['perguntas.html', 'Perguntas frequentes'],
+          ].map(([href, nome]) => (
+            <a key={href} href={`${import.meta.env.BASE_URL}${href}`} className="text-inherit opacity-80 hover:opacity-100 hover:underline">
+              {nome}
+            </a>
+          ))}
+        </nav>
         <h2 className="vitrine-titulo">Venda, estoque, fiado e nota fiscal no mesmo balcão.</h2>
         <p className="vitrine-sub">
           Sistema de gestão para o comércio do bairro. Funciona no computador do caixa, no celular do dono e continua vendendo quando a internet cai.
@@ -297,8 +316,10 @@ function Auth() {
             const Icone = icones[s];
             return (
               <li key={s}>
-                <Icone className="size-4" />
-                {segmentos[s].nome}
+                <a href={`${import.meta.env.BASE_URL}ramos/${s}.html`} className="flex items-center gap-2 text-inherit no-underline">
+                  <Icone className="size-4" />
+                  {segmentos[s].nome}
+                </a>
               </li>
             );
           })}

@@ -794,7 +794,7 @@ export type ContaPlataforma = {
   preco: number | null;
   informado: { id: number; valor: number; meses: number; em: string } | null;
 };
-export type ConfigPlataforma = { pix_chave: string | null; pix_nome: string | null; pix_cidade: string; dias_teste: number; dias_aviso: number; dias_carencia: number; planos: Plano[] };
+export type ConfigPlataforma = { pix_chave: string | null; pix_nome: string | null; pix_cidade: string; whatsapp: string | null; dias_teste: number; dias_aviso: number; dias_carencia: number; planos: Plano[] };
 export async function plataformaContas() {
   return ou(await rpcLivre('plataforma_contas')) as ContaPlataforma[];
 }
@@ -811,5 +811,16 @@ export async function plataformaAjustar({ data }: { data: { dono: string; campos
   return comoEscrita(await rpcLivre('plataforma_ajustar', { p_dono: data.dono, p: data.campos }));
 }
 export async function plataformaSalvarConfig({ data }: { data: Omit<ConfigPlataforma, 'planos'> & { planos: Partial<Plano>[] } }) {
-  return comoEscrita(await rpcLivre('plataforma_config_salvar', { p: data }));
+  const r = comoEscrita(await rpcLivre('plataforma_config_salvar', { p: data }));
+  if (r.error) return r;
+  return comoEscrita(await rpcLivre('plataforma_config_salvar_whatsapp', { p_whatsapp: data.whatsapp ?? '' }));
+}
+
+// pedidos de contato do formulário do site (migração 021)
+export type Interessado = { id: number; nome: string; loja: string | null; cidade: string | null; telefone: string; ramo: string | null; mensagem: string | null; criado_em: string; atendido: boolean };
+export async function plataformaInteressados() {
+  return ou(await rpcLivre('plataforma_interessados')) as Interessado[];
+}
+export async function plataformaAtender({ data }: { data: { id: number; atendido: boolean } }) {
+  return comoEscrita(await rpcLivre('plataforma_atender', { p_id: data.id, p_atendido: data.atendido }));
 }

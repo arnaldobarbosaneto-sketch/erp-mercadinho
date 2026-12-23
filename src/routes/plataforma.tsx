@@ -13,6 +13,8 @@ import {
   plataformaContas,
   plataformaRegistrar,
   plataformaSalvarConfig,
+  plataformaAtender,
+  plataformaInteressados,
   type ConfigPlataforma,
   type ContaPlataforma,
   type Plano,
@@ -139,6 +141,7 @@ function Plataforma() {
           </section>
         </>
       )}
+      <Interessados />
       <Configuracoes />
       {registrar && <RegistrarPagamento conta={registrar} onClose={() => setRegistrar(null)} />}
       {ajustar && <AjustarConta conta={ajustar} onClose={() => setAjustar(null)} />}
@@ -245,6 +248,48 @@ function AjustarConta({ conta, onClose }: { conta: ContaPlataforma; onClose: () 
   );
 }
 
+// quem pediu contato pelo formulário do site
+function Interessados() {
+  const qc = useQueryClient();
+  const { data } = useQuery({ queryKey: ['erp', 'plataforma', 'interessados'], queryFn: plataformaInteressados, retry: false });
+  if (!data) return null; // shortcut: sem a migração 021 a seção só não aparece
+  const abertos = data.filter((i) => !i.atendido).length;
+  async function marcar(id: number, atendido: boolean) {
+    const r = await rodar(() => plataformaAtender({ data: { id, atendido } }));
+    if (r.ok) await qc.invalidateQueries({ queryKey: ['erp', 'plataforma', 'interessados'] });
+  }
+  return (
+    <section className="section-band">
+      <h2 className="section-title mb-2">Pedidos de contato do site {abertos > 0 && <span className="badge bg-warning-soft">{abertos} novo(s)</span>}</h2>
+      {data.length === 0 && <p className="text-sm text-muted-foreground">Ninguém pediu contato ainda. O formulário fica no fim de cada página do site.</p>}
+      {data.map((i) => (
+        <div key={i.id} className={`list-row flex-wrap ${i.atendido ? 'opacity-60' : ''}`}>
+          <span className="min-w-0 flex-1 basis-56">
+            <b className="block truncate">
+              {i.nome}
+              {i.loja ? ` · ${i.loja}` : ''}
+            </b>
+            <span className="block text-xs text-muted-foreground">
+              {[i.cidade, i.ramo && ehSegmento(i.ramo) ? segmentos[i.ramo].nome : null, dataHora(i.criado_em)].filter(Boolean).join(' · ')}
+            </span>
+            {i.mensagem && <span className="block text-sm">{i.mensagem}</span>}
+          </span>
+          <Button asChild size="sm" variant="outline">
+            <a href={linkWhatsApp(i.telefone, `Olá, ${i.nome}! Aqui é da Ecila Sistemas, recebi seu contato pelo site.`)} target="_blank" rel="noreferrer">
+              <MessageCircle />
+              WhatsApp
+            </a>
+          </Button>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={i.atendido} onChange={(e) => void marcar(i.id, e.target.checked)} />
+            Atendido
+          </label>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function Configuracoes() {
   const { data, isPending } = useQuery({ queryKey: ['erp', 'plataforma', 'config'], queryFn: plataformaConfig });
   if (isPending) return null;
@@ -256,7 +301,7 @@ type PlanoForm = { id?: number; nome: string; preco: string; max_lojas: string; 
 
 function FormConfig({ inicial }: { inicial: ConfigPlataforma }) {
   const qc = useQueryClient();
-  const [c, setC] = useState({ ...inicial, pix_chave: inicial.pix_chave ?? '', pix_nome: inicial.pix_nome ?? '' });
+  const [c, setC] = useState({ ...inicial, pix_chave: inicial.pix_chave ?? '', pix_nome: inicial.pix_nome ?? '', whatsapp: inicial.whatsapp ?? '' });
   const [planos, setPlanos] = useState<PlanoForm[]>(
     inicial.planos.map((p: Plano) => ({ id: p.id, nome: p.nome, preco: p.preco.toFixed(2).replace('.', ','), max_lojas: p.max_lojas === null ? '' : String(p.max_lojas), ativo: p.ativo })),
   );
@@ -298,6 +343,9 @@ function FormConfig({ inicial }: { inicial: ConfigPlataforma }) {
         </Field>
         <Field label="Cidade no Pix">
           <Input value={c.pix_cidade} onChange={(e) => setC({ ...c, pix_cidade: e.target.value })} />
+        </Field>
+        <Field label="WhatsApp do site (com DDD)">
+          <Input inputMode="tel" value={c.whatsapp} onChange={(e) => setC({ ...c, whatsapp: e.target.value })} placeholder="84 99999-0000" />
         </Field>
         <Field label="Dias de teste grátis (conta nova)">{num('dias_teste')}</Field>
         <Field label="Avisar quantos dias antes de vencer">{num('dias_aviso')}</Field>

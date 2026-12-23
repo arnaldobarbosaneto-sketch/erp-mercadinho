@@ -11,6 +11,9 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || url.origin !== self.location.origin) return; // banco (Supabase) nunca passa por aqui
 
   if (req.mode === 'navigate') {
+    // páginas do site (planos, ramos...) não substituem o sistema guardado para abrir sem internet
+    const sistema = new URL('./', self.registration.scope).pathname;
+    if (url.pathname !== sistema && url.pathname !== `${sistema}index.html`) return;
     e.respondWith(
       fetch(req)
         .then((r) => {
@@ -42,7 +45,7 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   const d = e.data ? e.data.json() : {};
   e.waitUntil(
-    self.registration.showNotification(d.titulo || 'ERP Mercadinho', {
+    self.registration.showNotification(d.titulo || 'Ecila Sistemas', {
       body: d.corpo || '',
       icon: 'icons/icon-192.png',
       badge: 'icons/icon-192.png',

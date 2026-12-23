@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://arnaldobarbosaneto-sketch.github.io/erp-mercadinho/sitemap.xml
