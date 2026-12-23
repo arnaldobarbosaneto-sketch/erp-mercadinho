@@ -50,3 +50,7 @@ Depois do credenciamento e dos testes, volte em Ajustes, escolha **Ambiente: Val
 - Só RN.
 - Ainda não imprime o "valor aproximado dos tributos" (Lei 12.741). Confira com o contador se a loja precisa.
 - Reforma tributária (IBS/CBS): os campos novos vão ser obrigatórios na NFC-e a partir de 2027. Precisa de uma atualização antes disso.
+
+## Tributos no cupom (Lei 12.741/2012) e QR Code com CSC (versão 1.2.4)
+- **Tributos:** em Ajustes → Nota fiscal, escolha o .csv da tabela do IBPT do seu estado (deolhonoimposto.ibpt.org.br, com o CNPJ da loja). Cada item com NCM na tabela sai com o valor aproximado (`vTotTrib`), o total vai no `ICMSTot` e o texto "Trib aprox R$: … Federal, … Estadual e … Municipal. Fonte: IBPT …" no `infCpl` (Decreto 8.264). O cupom mostra "Informação dos Tributos Totais Incidentes (Lei Federal 12.741/2012)". A tabela vence a cada semestre: o Ajustes avisa.
+- **QR Code com CSC:** com o ID e o código CSC da loja guardados em Ajustes → Nota fiscal, o QR sai na versão 2 (`chave|2|ambiente|idCSC|hash`, com variante de contingência), no mesmo endereço que o outro sistema da loja usa (`nfce.set.rn.gov.br`). Sem CSC, continua a versão 3.

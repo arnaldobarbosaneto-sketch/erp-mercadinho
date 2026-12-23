@@ -40,6 +40,7 @@ export type ConfigFiscal = {
   emitente: Emitente;
   respTec?: { cnpj: string; contato: string; email: string; fone: string };
   urls?: { qr?: string; chave?: string };
+  csc?: { id: number; token: string }; // token vazio = manter o que está no computador
 };
 export type EstadoFiscal = {
   pronto: boolean;
@@ -47,6 +48,8 @@ export type EstadoFiscal = {
   certificado: { nome: string; cnpj: string; validoAte: string } | null;
   pendentes: number;
   ultimoNumero: number;
+  csc?: boolean; // a partir da 1.2.4
+  ibpt?: { versao: string; fonte: string; vigenciaFim: string; total: number; vencida: boolean } | null;
 };
 export type ItemNota = {
   produto_id?: string;
@@ -87,6 +90,7 @@ type ApiFiscal = {
   naoSincronizadas: () => Promise<NotaLocal[]>;
   sincronizadas: (chaves: string[]) => Promise<void>;
   exportar: (mes: string) => Promise<{ quantidade: number; pasta: string } | null>;
+  importarIbpt?: (texto: string) => Promise<EstadoFiscal>; // a partir da 1.2.4
 };
 // só no programa do Windows a partir da versão 1.2
 export const fiscal = typeof window === 'undefined' ? undefined : (window as Window & { erpDesktop?: { fiscal?: ApiFiscal } }).erpDesktop?.fiscal;
@@ -208,6 +212,7 @@ export function lerNFCe(xml: string) {
     subtotal: Number(tag(tot, 'vProd')),
     desconto: Number(tag(tot, 'vDesc')),
     total: Number(tag(tot, 'vNF')),
+    tributos: Number(tag(tot, 'vTotTrib') || 0),
     pagamentos: [...inf.matchAll(/<detPag>([\s\S]*?)<\/detPag>/g)].map(([, d]) => ({
       forma: TPAG[tag(d, 'tPag')] ?? (desfazer(tag(d, 'xPag')) || 'Outros'),
       valor: Number(tag(d, 'vPag')),

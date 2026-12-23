@@ -6,6 +6,7 @@ const path = require('node:path');
 const X = require('./xml.cjs');
 const { assinar } = require('./assinar.cjs');
 const { qrCode, urlsDaUF } = require('./qrcode.cjs');
+const { percentuais } = require('./ibpt.cjs');
 const S = require('./sefaz.cjs');
 
 const AUTORIZADA = [100, 150];
@@ -114,16 +115,28 @@ class Emissor {
       respTec: this.config.respTec,
       versaoSistema: this.config.versao,
       cpf: entrada.cpf || undefined,
-      itens: entrada.itens,
+      itens: this._comTributos(entrada.itens),
+      fonteTributos: this._ibpt() ? [this._ibpt().fonte, this._ibpt().versao].filter(Boolean).join(' ') : undefined,
       desconto: entrada.desconto ?? 0,
       pagamentos: entrada.pagamentos,
     };
   }
+  // tabela do IBPT importada em Ajustes → Nota fiscal (fica neste computador)
+  _ibpt() {
+    if (this._tabela === undefined) this._tabela = this._ler(path.join(this.pasta, 'ibpt.json'), null);
+    return this._tabela;
+  }
+  _comTributos(itens) {
+    const t = this._ibpt();
+    return t ? itens.map((it) => ({ ...it, tributos: percentuais(t, it.ncm, it.origem) ?? undefined })) : itens;
+  }
   _gerar(entrada, numero, contingencia, cNF) {
     const m = X.montarNFCe(this._dados(entrada, numero, contingencia, cNF), this.aleatorio);
     const assinado = assinar(m.xml, 'infNFe', this.cert);
-    const urls = urlsDaUF(this.config.emitente.endereco.uf, this.ambiente, this.config.urls);
-    const qr = qrCode({ url: urls.qr, chave: m.chave, tpAmb: this.ambiente, tpEmis: m.tpEmis, dhEmi: m.dhEmi, vNF: m.vNF, cpf: entrada.cpf }, this.cert);
+    const csc = this.config.csc;
+    const urls = urlsDaUF(this.config.emitente.endereco.uf, this.ambiente, this.config.urls, !!csc?.token);
+    const digest = /<DigestValue>([^<]+)<\/DigestValue>/.exec(assinado)?.[1];
+    const qr = qrCode({ url: urls.qr, chave: m.chave, tpAmb: this.ambiente, tpEmis: m.tpEmis, dhEmi: m.dhEmi, vNF: m.vNF, cpf: entrada.cpf, csc, digest }, this.cert);
     const nfe = X.inserirSupl(assinado, qr, urls.chave);
     return { ...m, nfe, qrCode: qr, urlChave: urls.chave };
   }

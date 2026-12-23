@@ -29,6 +29,12 @@ describe('NFC-e', () => {
     expect(chaveEmGrupos(n.chave).split(' ')).toHaveLength(11);
   });
 
+  it('lê o total aproximado de tributos (Lei 12.741) quando a nota tem', () => {
+    expect(lerNFCe(xml).tributos).toBe(0);
+    const comTrib = xml.replace(/(<vNF>[\d.]+<\/vNF>)/, '$1<vTotTrib>9.87</vTotTrib>');
+    expect(lerNFCe(comTrib).tributos).toBe(9.87);
+  });
+
   it('CPF, NCM e dados da loja', () => {
     expect(cpfValido('123.456.789-09')).toBe(true);
     expect(cpfValido('123.456.789-00')).toBe(false);

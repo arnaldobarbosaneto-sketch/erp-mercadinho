@@ -5,6 +5,7 @@ const path = require('node:path');
 const { app, dialog, ipcMain, safeStorage, BrowserWindow } = require('electron');
 const { lerCertificado } = require('./certificado.cjs');
 const { Emissor } = require('./emissor.cjs');
+const { lerIbpt, vencida } = require('./ibpt.cjs');
 const S = require('./sefaz.cjs');
 
 const pasta = () => path.join(app.getPath('userData'), 'fiscal');
@@ -61,9 +62,13 @@ function estado() {
   } catch {
     /* ainda não configurado */
   }
+  const ibpt = lerJson('ibpt.json', null);
   return {
     pronto: !!(config?.emitente && cert && cert.validoAte > new Date()),
-    config,
+    // o código do CSC não volta para a tela: só se ele existe
+    config: config && { ...config, csc: config.csc ? { id: config.csc.id, token: '' } : undefined },
+    csc: !!config?.csc?.token,
+    ibpt: ibpt && { versao: ibpt.versao, fonte: ibpt.fonte, vigenciaFim: ibpt.vigenciaFim, total: ibpt.total, vencida: vencida(ibpt, new Date().toISOString().slice(0, 10)) },
     certificado: cert && { nome: cert.nome, cnpj: cert.cnpj, validoAte: cert.validoAte.toISOString() },
     pendentes,
     ultimoNumero: ultimo,
@@ -129,10 +134,21 @@ function registrar(conferir) {
       emitente: c.emitente,
       respTec: c.respTec || undefined,
       urls: c.urls || undefined,
+      // CSC: só neste computador; vazio mantém o que já estava, '-' apaga
+      csc: c.csc?.token === '-' ? undefined : c.csc?.token ? { id: Number(c.csc.id) || 1, token: String(c.csc.token).trim() } : lerJson('config.json', null)?.csc,
     });
     emissor = null;
     // o banco sabe o último número usado (por outro computador ou antes de reinstalar)
     if (Number(c.ultimoNumero) > 0) pegarEmissor().ajustarNumero(Number(c.ultimoNumero));
+    return estado();
+  });
+
+  // tabela do IBPT (CSV do estado da loja, escolhido na tela): vale para as próximas notas
+  h('importar-ibpt', (texto) => {
+    const t = lerIbpt(texto);
+    fs.mkdirSync(pasta(), { recursive: true });
+    gravarJson('ibpt.json', t);
+    emissor = null;
     return estado();
   });
 

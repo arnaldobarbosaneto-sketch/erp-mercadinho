@@ -164,6 +164,8 @@ function Formulario({ est }: { est: EstadoFiscal | null }) {
         </div>
       </div>
 
+      {est?.config && <TributosEQrCode est={est} />}
+
       <form className="grid gap-3" onSubmit={salvar}>
         <div className="grid gap-3 sm:grid-cols-2">
           {campo('cnpj', 'CNPJ', { inputMode: 'numeric' })}
@@ -211,5 +213,81 @@ function Formulario({ est }: { est: EstadoFiscal | null }) {
         </div>
       </form>
     </section>
+  );
+}
+
+// Lei 12.741 (tabela do IBPT) e CSC do QR Code: ficam só neste computador
+function TributosEQrCode({ est }: { est: EstadoFiscal }) {
+  const qc = useQueryClient();
+  const [cscId, setCscId] = useState(String(est.config?.csc?.id ?? 1));
+  const [csc, setCsc] = useState('');
+  const antigo = !fiscal?.importarIbpt; // programa do Windows anterior à 1.2.4
+  const recarregar = () => qc.invalidateQueries({ queryKey: estadoFiscalQuery.queryKey });
+
+  async function importar(arquivo: File | undefined) {
+    if (!arquivo) return;
+    try {
+      const r = await fiscal!.importarIbpt!(await arquivo.text());
+      await recarregar();
+      toast.success(`Tabela do IBPT ${r.ibpt?.versao ?? ''} importada: ${r.ibpt?.total ?? 0} produtos`);
+    } catch (e) {
+      toast.error(erroDoWindows(e));
+    }
+  }
+  async function salvarCsc(apagar = false) {
+    try {
+      await fiscal!.configurar({ ...est.config!, csc: { id: Number(cscId) || 1, token: apagar ? '-' : csc.trim() } });
+      setCsc('');
+      await recarregar();
+      toast.success(apagar ? 'CSC apagado: o QR Code volta para a versão 3' : 'CSC guardado: o QR Code das próximas notas sai na versão 2');
+    } catch (e) {
+      toast.error(erroDoWindows(e));
+    }
+  }
+
+  if (antigo)
+    return <p className="rounded-lg border p-3 text-sm text-muted-foreground">Feche e abra o programa para atualizar e liberar os tributos no cupom e o QR Code com CSC.</p>;
+  const t = est.ibpt;
+  return (
+    <>
+      <div className="grid gap-2 rounded-lg border p-3">
+        <p className="text-sm font-medium">Tributos no cupom (Lei 12.741, tabela do IBPT)</p>
+        {t ? (
+          <p className={`text-sm ${t.vencida ? 'text-destructive' : 'text-muted-foreground'}`}>
+            Tabela {t.versao} com {t.total} produtos{t.vigenciaFim ? `, vale até ${t.vigenciaFim}` : ''}.
+            {t.vencida ? ' Venceu: baixe a nova no site do IBPT.' : ''} Produto sem NCM ou fora da tabela sai sem o valor.
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Baixe a tabela do seu estado (arquivo .csv) em deolhonoimposto.ibpt.org.br com o CNPJ da loja e escolha aqui. As notas passam a mostrar o valor aproximado dos impostos.
+          </p>
+        )}
+        <label className="w-fit">
+          <span className="sr-only">Arquivo da tabela do IBPT</span>
+          <input type="file" accept=".csv,text/csv" className="text-sm" onChange={(e) => void importar(e.target.files?.[0])} />
+        </label>
+      </div>
+
+      <div className="grid gap-2 rounded-lg border p-3">
+        <p className="text-sm font-medium">QR Code com CSC</p>
+        <p className="text-sm text-muted-foreground">
+          {est.csc
+            ? 'CSC guardado neste computador: o QR Code sai na versão 2, a que o site da SEFAZ-RN abre.'
+            : 'O CSC é o código de segurança da NFC-e da loja, gerado no portal da SEFAZ (o contador tem). Com ele, o QR Code sai na versão que o site da SEFAZ-RN abre.'}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Input className="w-24" inputMode="numeric" value={cscId} onChange={(e) => setCscId(e.target.value)} aria-label="ID do CSC" placeholder="ID" />
+          <Input className="max-w-64" type="password" autoComplete="off" value={csc} onChange={(e) => setCsc(e.target.value)} aria-label="Código CSC" placeholder={est.csc ? 'Trocar o código CSC' : 'Código CSC'} />
+          <Button type="button" variant="outline" disabled={csc.trim().length < 16} onClick={() => void salvarCsc()}>
+            Guardar CSC
+          </Button>
+          {est.csc && (
+            <Button type="button" variant="ghost" onClick={() => void salvarCsc(true)}>
+              Apagar
+            </Button>
+          )}
+        </div>
+      </div>
+    </>
   );
 }

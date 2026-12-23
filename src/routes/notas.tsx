@@ -325,6 +325,9 @@ function Danfe() {
             <div key={k}>{linha(p.forma, dinheiro(p.valor))}</div>
           ))}
           {nota.troco > 0 && linha('Troco R$', dinheiro(nota.troco))}
+          {nota.tributos > 0 && (
+            <p className="mt-1">Informação dos Tributos Totais Incidentes (Lei Federal 12.741/2012): {dinheiro(nota.tributos)}</p>
+          )}
         </div>
         <div className="mt-2 border-t border-dashed pt-2 text-center">
           <p>Consulte pela Chave de Acesso em {nota.urlChave}</p>

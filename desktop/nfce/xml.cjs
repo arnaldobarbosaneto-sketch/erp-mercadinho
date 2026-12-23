@@ -115,6 +115,15 @@ function montarNFCe(n, aleatorio) {
   const homolog = Number(n.ambiente) === 2;
 
   const descontos = ratearDesconto(n.itens.map((i) => i.total), n.desconto ?? 0);
+  // Lei 12.741: valor aproximado dos tributos por item, sobre o valor líquido (it.tributos = % [federal, estadual, municipal])
+  const trib = n.itens.map((it, i) => {
+    if (!it.tributos) return null;
+    const liquido = cent(it.total) - cent(descontos[i]);
+    return it.tributos.map((p) => Math.round((liquido * Number(p)) / 100));
+  });
+  const soma = (k) => trib.reduce((t, v) => t + (v ? v[k] : 0), 0);
+  const totTrib = [soma(0), soma(1), soma(2)];
+  const temTrib = trib.some(Boolean);
   const det = n.itens
     .map((it, i) => {
       const unidade = String(it.unidade || 'UN').toUpperCase().slice(0, 6);
@@ -142,7 +151,9 @@ function montarNFCe(n, aleatorio) {
         `<qTrib>${q.toFixed(4)}</qTrib><vUnTrib>${vUn}</vUnTrib>` +
         (descontos[i] > 0 ? `<vDesc>${n2(descontos[i])}</vDesc>` : '') +
         `<indTot>1</indTot></prod>` +
-        `<imposto><ICMS>${icms}</ICMS>` +
+        `<imposto>` +
+        (trib[i] ? `<vTotTrib>${n2((trib[i][0] + trib[i][1] + trib[i][2]) / 100)}</vTotTrib>` : '') +
+        `<ICMS>${icms}</ICMS>` +
         `<PIS><PISOutr><CST>49</CST><vBC>0.00</vBC><pPIS>0.0000</pPIS><vPIS>0.00</vPIS></PISOutr></PIS>` +
         `<COFINS><COFINSOutr><CST>49</CST><vBC>0.00</vBC><pCOFINS>0.0000</pCOFINS><vCOFINS>0.00</vCOFINS></COFINSOutr></COFINS>` +
         `</imposto></det>`
@@ -181,7 +192,14 @@ function montarNFCe(n, aleatorio) {
     zeros(['vFrete', 'vSeg']) +
     `<vDesc>${n2(vDesc / 100)}</vDesc>` +
     zeros(['vII', 'vIPI', 'vIPIDevol', 'vPIS', 'vCOFINS', 'vOutro']) +
-    `<vNF>${n2(vNF / 100)}</vNF></ICMSTot></total>`;
+    `<vNF>${n2(vNF / 100)}</vNF>` +
+    (temTrib ? `<vTotTrib>${n2((totTrib[0] + totTrib[1] + totTrib[2]) / 100)}</vTotTrib>` : '') +
+    `</ICMSTot></total>`;
+  const reais = (c) => (c / 100).toFixed(2).replace('.', ',');
+  const cpl = [
+    temTrib ? `Trib aprox R$: ${reais(totTrib[0])} Federal, ${reais(totTrib[1])} Estadual e ${reais(totTrib[2])} Municipal. Fonte: ${n.fonteTributos || 'IBPT'}` : '',
+    [1, 4].includes(Number(e.crt || 1)) ? 'Documento emitido por ME ou EPP optante pelo Simples Nacional.' : '',
+  ].filter(Boolean);
 
   const rt = n.respTec;
   const xml =
@@ -209,7 +227,7 @@ function montarNFCe(n, aleatorio) {
     total +
     `<transp><modFrete>9</modFrete></transp>` +
     `<pag>${pag}</pag>` +
-    ([1, 4].includes(Number(e.crt || 1)) ? `<infAdic><infCpl>Documento emitido por ME ou EPP optante pelo Simples Nacional.</infCpl></infAdic>` : '') +
+    (cpl.length ? `<infAdic>${tag('infCpl', cpl.join(' '))}</infAdic>` : '') +
     (rt?.cnpj ? `<infRespTec><CNPJ>${so(rt.cnpj)}</CNPJ>${tag('xContato', rt.contato)}${tag('email', rt.email)}<fone>${so(rt.fone)}</fone></infRespTec>` : '') +
     `</infNFe></NFe>`;
 

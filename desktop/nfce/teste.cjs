@@ -14,6 +14,9 @@ const X = require('./xml.cjs');
 const S = require('./sefaz.cjs');
 const { lerCertificado } = require('./certificado.cjs');
 const { Emissor } = require('./emissor.cjs');
+const crypto = require('node:crypto');
+const { lerIbpt, percentuais, vencida } = require('./ibpt.cjs');
+const { qrCode, urlsDaUF } = require('./qrcode.cjs');
 
 // ===== certificado de mentira (e-CNPJ) =====
 function certificado(cn, emissor) {
@@ -191,6 +194,74 @@ test('rejeição 539 (número já usado por outro sistema): troca a série e emi
   assert.deepStrictEqual(e.listar().map((n) => n.chave), [ok.chave], 'a rejeitada some da lista');
   e.config.ambiente = 1;
   await assert.rejects(() => e.reemitir(ok.chave, {}), /Só dá para emitir de novo uma nota rejeitada/);
+});
+
+// tabela do IBPT de mentira, no formato do arquivo oficial (guaraná com os % que dão os valores de uma nota real da loja)
+function csvIbpt() {
+  const linhas = ['codigo;ex;tipo;descricao;nacionalfederal;importadosfederal;estadual;municipal;vigenciainicio;vigenciafim;chave;versao;fonte'];
+  for (let i = 0; i < 120; i++) linhas.push(`${String(1012100 + i).padStart(8, '0')};;0;Item ${i};10.00;20.00;18.00;0.00;01/12/2026;31/01/2027;ABC123;26.2.A;IBPT/empresometro.com.br`);
+  linhas.push('22021000;;0;Refrigerantes;34.74;41.00;25.05;0.00;01/12/2026;31/01/2027;ABC123;26.2.A;IBPT/empresometro.com.br');
+  linhas.push('10063021;;0;Arroz;7.00;13.00;12.00;0.00;01/12/2026;31/01/2027;ABC123;26.2.A;IBPT/empresometro.com.br');
+  linhas.push('1401;;1;Servico de manutencao;13.45;15.00;0.00;5.00;01/12/2026;31/01/2027;ABC123;26.2.A;IBPT/empresometro.com.br');
+  return linhas.join('\r\n');
+}
+
+test('Lei 12.741: lê a tabela do IBPT e calcula como a nota real da loja', () => {
+  const t = lerIbpt(`\uFEFF${csvIbpt()}`);
+  assert.strictEqual(t.total, 122, 'só produtos (tipo 0)');
+  assert.strictEqual(t.versao, '26.2.A');
+  assert.deepStrictEqual(percentuais(t, '2202.10.00', 0), [34.74, 25.05, 0]);
+  assert.deepStrictEqual(percentuais(t, '22021000', 2), [41, 25.05, 0], 'importado usa o federal de importados');
+  assert.strictEqual(percentuais(t, '99999999', 0), null);
+  assert.strictEqual(vencida(t, '2027-01-31'), false);
+  assert.strictEqual(vencida(t, '2027-02-01'), true);
+  assert.throws(() => lerIbpt('a;b;c\n1;2;3'), /não é a tabela do IBPT/);
+  // nota real: guaraná R$ 4,75 → "Fed. R$1,65 Est. R$1,19 Mun. R$0,00"
+  const m = X.montarNFCe(
+    {
+      ambiente: 1, serie: 2, numero: 9, emissao: relogio, emitente, fonteTributos: 'IBPT 26.2.A',
+      itens: [{ codigo: '675', ean: '7891991002561', nome: 'GUARANA ANTARTICA 1LT', ncm: '22021000', csosn: '500', unidade: 'UN', quantidade: 1, total: 4.75, tributos: percentuais(t, '22021000', 0) }],
+      pagamentos: [{ forma: 'dinheiro', valor: 4.75 }],
+    },
+    () => 0.5,
+  );
+  assert.match(m.xml, /<imposto><vTotTrib>2\.84<\/vTotTrib><ICMS>/);
+  assert.match(m.xml, /<vNF>4\.75<\/vNF><vTotTrib>2\.84<\/vTotTrib><\/ICMSTot>/);
+  assert.match(m.xml, /<infCpl>Trib aprox R\$: 1,65 Federal, 1,19 Estadual e 0,00 Municipal\. Fonte: IBPT 26\.2\.A Documento emitido por ME ou EPP/);
+});
+
+test('Lei 12.741: com a tabela importada, a nota sai com os tributos e passa no esquema oficial', async () => {
+  const t = sefaz((url, corpo) => retLote(chaveDe(corpo), 100));
+  const e = novoEmissor(t);
+  fs.writeFileSync(path.join(e.pasta, 'ibpt.json'), JSON.stringify(lerIbpt(csvIbpt())));
+  const n = await e.emitir(venda);
+  assert.strictEqual(n.status, 'autorizada');
+  const enviNFe = t.pedidos[0].corpo.match(/<enviNFe[\s\S]*<\/enviNFe>/)[0];
+  valida(enviNFe, 'enviNFe_v4.00.xsd');
+  const dets = enviNFe.match(/<det [\s\S]*?<\/det>/g);
+  // desconto de 1,22 rateado: arroz 12,98 − 0,27 = 12,71 → 7% + 12% = 2,42; queijo sem NCM na tabela; refri 26,97 − 0,57 = 26,40 → 34,74% + 25,05% = 15,78
+  assert.match(dets[0], /<vTotTrib>2\.42<\/vTotTrib>/);
+  assert.doesNotMatch(dets[1], /vTotTrib/);
+  assert.match(dets[2], /<vTotTrib>15\.78<\/vTotTrib>/);
+  assert.match(enviNFe, /<vTotTrib>18\.20<\/vTotTrib><\/ICMSTot>/);
+  assert.match(enviNFe, /Fonte: IBPT\/empresometro\.com\.br 26\.2\.A/);
+});
+
+test('QR Code versão 2 com o CSC da loja (o formato que o site da SEFAZ-RN lê)', async () => {
+  const t = sefaz((url, corpo) => retLote(chaveDe(corpo), 100));
+  const e = novoEmissor(t, { csc: { id: 1, token: 'ABC123TOKEN' } });
+  const n = await e.emitir(venda);
+  const sha = (x) => crypto.createHash('sha1').update(x).digest('hex').toUpperCase();
+  assert.strictEqual(n.qr_code, `http://hom.nfce.set.rn.gov.br/consultarNFCe.aspx?p=${n.chave}|2|2|1|${sha(`${n.chave}|2|2|1ABC123TOKEN`)}`);
+  valida(t.pedidos[0].corpo.match(/<enviNFe[\s\S]*<\/enviNFe>/)[0], 'enviNFe_v4.00.xsd');
+  // produção usa o mesmo endereço do QR que já abre no outro sistema da loja
+  assert.strictEqual(urlsDaUF('RN', 1, {}, true).qr, 'http://nfce.set.rn.gov.br/consultarNFCe.aspx');
+  assert.strictEqual(urlsDaUF('RN', 1, {}, false).qr, 'https://nfce.sefaz.rn.gov.br/consultarNFCe.aspx');
+  // contingência: dia, valor e o DigestValue em hexadecimal
+  const ch = '24261212345678000195650010000000019123456780';
+  const off = qrCode({ url: 'http://x/c.aspx', chave: ch, tpAmb: 1, tpEmis: 9, dhEmi: '2026-12-13T10:05:00-03:00', vNF: 57, csc: { id: 1, token: 'T' }, digest: 'ab=' }, cert);
+  const corpo = `${ch}|2|1|13|57.00|61623D|1`;
+  assert.strictEqual(off, `http://x/c.aspx?p=${corpo}|${sha(`${corpo}T`)}`);
 });
 
 test('sem internet: contingência offline e transmissão depois', async () => {
