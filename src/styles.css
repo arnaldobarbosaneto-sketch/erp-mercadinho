@@ -50,7 +50,7 @@
 .section-band>.section-title:first-child{margin:-14px -16px 6px;padding:11px 16px;border-bottom:1px solid var(--border);}
 .section-band>.list-row:last-child{border-bottom:0;}
 /* faixa de indicadores: um painel dividido, não cartões soltos */
-.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--border);border-radius:var(--radius);background:var(--card);}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--border);border-radius:var(--radius);background:var(--card);overflow:hidden;}
 .kpis>.metric-card{border:0;border-radius:0;border-left:1px solid var(--border);}
 .kpis>.metric-card:first-child{border-left:0;}
 .list-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px;}

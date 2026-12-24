@@ -36,7 +36,12 @@ export async function getLojas(): Promise<Loja[]> {
   // nome digitado no cadastro (vem do login, então é conferido antes de usar)
   const pedido = (await supabase.auth.getSession()).data.session?.user.user_metadata?.loja_inicial;
   const nome = typeof pedido === 'string' && pedido.trim() ? pedido.trim().slice(0, 60) : 'Loja principal';
-  return [ou(await supabase.from('lojas').insert({ nome }).select().single())];
+  // o id da primeira loja é o do dono: duas abas abertas juntas não criam duas lojas
+  const id = (await supabase.auth.getSession()).data.session?.user.id;
+  const nova = await supabase.from('lojas').insert({ id, nome }).select();
+  if (!nova.error) return nova.data;
+  const criadas = ou(await supabase.from('lojas').select('*').order('criado_em'));
+  return criadas.length > 0 ? criadas : ou(nova);
 }
 
 export async function getPainel({ data }: { data: { inicio: string; fim: string; lojaId: string | null } }) {

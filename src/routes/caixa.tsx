@@ -161,7 +161,7 @@ function CaixaAberto({ resumo, vendas }: { resumo: Resumo; vendas: Venda[] }) {
 
   return (
     <>
-      <PageHeading title="Caixa" description={`${loja.nome} · aberto às ${hora(resumo.aberto_em)}`}>
+      <PageHeading title="Caixa" description={`${loja.nome} · aberto em ${dataHora(resumo.aberto_em)}`}>
         <span className="badge status-open">Aberto</span>
       </PageHeading>
 
