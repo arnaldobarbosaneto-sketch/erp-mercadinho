@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAcesso } from '@/features/erp/acesso';
 import { lerValor, rodar } from '@/features/erp/acoes';
 import { chamar, fazer, gravar, horas, mesAtual, mudarMes, nomeMes, tabela } from '@/features/erp/avancado';
+import { Assinatura, Folha as FolhaA4 } from '@/features/erp/documentos';
 import { dataBR, dataHora, dinheiro, hoje, numero } from '@/features/erp/format';
 import { useLoja } from '@/features/erp/loja';
 import { Empty, Field, Loading, Modal, PageHeading } from '@/features/erp/shared';
@@ -178,6 +179,10 @@ function Escala({ pessoas }: { pessoas: Pessoa[] }) {
   );
 }
 
+const diasDoEspelho = (e: Espelho) => e.dias.filter((d) => d.batidas.length || d.previsto || d.ausencia);
+const batidasDoDia = (d: Espelho['dias'][number]) =>
+  d.batidas.map((b) => `${b.hora}${b.corrigido ? '*' : ''}`).join(' · ') || (d.ausencia ? nomeAusencia[d.ausencia] : d.falta ? 'Faltou' : '—');
+
 function TabelaEspelho({ e }: { e: Espelho }) {
   return (
     <>
@@ -196,11 +201,11 @@ function TabelaEspelho({ e }: { e: Espelho }) {
         ))}
       </div>
       <div className="overflow-x-auto rounded-lg border bg-card text-sm">
-        {e.dias.filter((d) => d.batidas.length || d.previsto || d.ausencia).map((d) => (
+        {diasDoEspelho(e).map((d) => (
           <div key={d.dia} className={`flex flex-wrap items-center gap-x-3 border-b px-3 py-2 last:border-0 ${d.falta ? 'bg-destructive/5' : ''}`}>
             <b className="w-20">{dataBR(d.dia).slice(0, 5)}</b>
             <span className="flex-1">
-              {d.batidas.map((b) => `${b.hora}${b.corrigido ? '*' : ''}`).join(' · ') || (d.ausencia ? nomeAusencia[d.ausencia] : d.falta ? 'Faltou' : '—')}
+              {batidasDoDia(d)}
             </span>
             <span className="w-16 text-right tabular-nums">{horas(d.trabalhado)}</span>
             <span className={`w-16 text-right tabular-nums ${d.saldo < 0 ? 'text-destructive' : 'text-success'}`}>{d.saldo ? horas(d.saldo) : ''}</span>
@@ -215,6 +220,7 @@ function TabelaEspelho({ e }: { e: Espelho }) {
 
 function PontoDono({ pessoas }: { pessoas: Pessoa[] }) {
   const qc = useQueryClient();
+  const { loja } = useLoja();
   const [quem, setQuem] = useState(pessoas[0].usuario_id);
   const [mes, setMes] = useState(mesAtual());
   const [corrigir, setCorrigir] = useState(false);
@@ -246,6 +252,53 @@ function PontoDono({ pessoas }: { pessoas: Pessoa[] }) {
         </Button>
       </div>
       {q.isPending ? <Loading /> : q.data && <TabelaEspelho e={q.data} />}
+      {q.data && (
+        <FolhaA4 titulo={`Espelho de ponto, ${nomeMes(mes)}`} loja={loja}>
+          <p>
+            Funcionário: <b>{pessoas.find((p) => p.usuario_id === quem)?.nome}</b>
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Dia</th>
+                <th>Batidas</th>
+                <th className="num">Trabalhou</th>
+                <th className="num">Previsto</th>
+                <th className="num">Saldo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {diasDoEspelho(q.data).map((d) => (
+                <tr key={d.dia}>
+                  <td>{dataBR(d.dia).slice(0, 5)}</td>
+                  <td>
+                    {batidasDoDia(d)}
+                    {d.atraso > 0 && ` (atraso de ${d.atraso} min)`}
+                  </td>
+                  <td className="num">{horas(d.trabalhado)}</td>
+                  <td className="num">{horas(d.previsto)}</td>
+                  <td className="num">{horas(d.saldo)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={2}>
+                  Total do mês: {q.data.atrasos} atraso(s), {q.data.faltas} falta(s)
+                </td>
+                <td className="num">{horas(q.data.trabalhado)}</td>
+                <td className="num">{horas(q.data.previsto)}</td>
+                <td className="num">{horas(q.data.banco_horas)}</td>
+              </tr>
+            </tfoot>
+          </table>
+          <p>* batida acertada pelo dono</p>
+          <div className="assinaturas">
+            <Assinatura nome={pessoas.find((p) => p.usuario_id === quem)?.nome ?? ''} papel="Funcionário" />
+            <Assinatura nome={loja.nome} papel="Empregador" />
+          </div>
+        </FolhaA4>
+      )}
       <Modal open={corrigir} onClose={() => setCorrigir(false)} title="Acertar ponto" description="Para batida esquecida ou errada. Fica marcado e no histórico.">
         <div className="grid gap-3">
           <div className="grid grid-cols-2 gap-2">
@@ -449,9 +502,40 @@ function Folha() {
               Salário {dinheiro(Number(recibo.salario))} + comissão {dinheiro(Number(recibo.comissao))} − vales {dinheiro(Number(recibo.vales))}
               {Number(recibo.desconto_faltas) > 0 && ` − faltas ${dinheiro(Number(recibo.desconto_faltas))}`}.
             </p>
-            <p className="mt-10 border-t pt-1 text-center">{recibo.nome}</p>
-            <p className="text-center text-muted-foreground">{new Date().toLocaleDateString('pt-BR')}</p>
-            <Button className="no-print" onClick={() => window.print()}>
+            <FolhaA4 titulo="Recibo de pagamento" loja={loja}>
+              <p>
+                Recebi de <b>{loja.nome}</b> a quantia de <b>{dinheiro(Number(recibo.total))}</b>, referente ao salário de {nomeMes(mes)}, conforme abaixo.
+              </p>
+              <table>
+                <tbody>
+                  {[
+                    ['Salário', recibo.salario],
+                    ['Comissão', recibo.comissao],
+                    ['Vales', -recibo.vales],
+                    ['Faltas', -recibo.desconto_faltas],
+                  ].map(([nome, valor]) => (
+                    <tr key={nome}>
+                      <td>{nome}</td>
+                      <td className="num">{dinheiro(Number(valor))}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td>Valor recebido</td>
+                    <td className="num">{dinheiro(Number(recibo.total))}</td>
+                  </tr>
+                </tfoot>
+              </table>
+              <p>
+                {loja.municipio && `${loja.municipio}/${loja.uf}, `}
+                {dataBR(hoje())}
+              </p>
+              <div className="assinaturas">
+                <Assinatura nome={recibo.nome} papel="Assinatura de quem recebeu" />
+              </div>
+            </FolhaA4>
+            <Button onClick={() => window.print()}>
               <Printer />
               Imprimir
             </Button>

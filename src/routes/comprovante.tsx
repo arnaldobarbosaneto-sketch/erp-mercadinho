@@ -3,7 +3,6 @@ import { imprimirComprovante } from '@/features/erp/desktop';
 import { PedirAvaliacao } from '@/features/erp/avaliacao';
 import { appRoute } from './root';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useAparencia } from '@/features/erp/aparencia';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ArrowLeftRight, FileText, Printer, Undo2 } from 'lucide-react';
@@ -12,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { operar } from '@/features/erp/api';
 import { lerValor, rodar } from '@/features/erp/acoes';
 import { comprovanteQuery } from '@/features/erp/queries';
+import { cnpjBR, Cupom, enderecoDaLoja, LinhaCupom, LogoCupom } from '@/features/erp/documentos';
 import { cartKey, centavos, dataHora, dinheiro, numero, quantidade } from '@/features/erp/format';
 import { formaLabel, formas, type Forma } from '@/features/erp/model';
 import { useLoja } from '@/features/erp/loja';
@@ -37,19 +37,15 @@ const restanteDe = (i: Dados['itens'][number]) => Math.round((i.quantidade - dev
 function Comprovante() {
   const { id } = comprovanteRoute.useParams();
   const { data, isPending, error } = useQuery(comprovanteQuery(id));
-  const { aparencia } = useAparencia();
+  const { lojas } = useLoja();
   const [devolvendo, setDevolvendo] = useState<'devolver' | 'trocar' | null>(null);
   if (isPending) return <Loading />;
   if (error) return <Empty title="Comprovante não encontrado" description={error.message} />;
   const { venda, itens } = data;
   const pagamentos = venda.venda_pagamentos;
   const podeDevolver = !venda.cancelada_em && itens.some((i) => restanteDe(i) > 0);
-  const linha = (rotulo: string, valor: string) => (
-    <div className="receipt-line">
-      <span>{rotulo}</span>
-      <span>{valor}</span>
-    </div>
-  );
+  const loja = lojas.find((l) => l.id === venda.loja_id);
+  const linha = (nome: string, valor: string) => <LinhaCupom nome={nome} valor={valor} />;
 
   return (
     <>
@@ -74,18 +70,23 @@ function Comprovante() {
           </>
         )}
       </div>
-      <div className="receipt">
-        {/* cinza para a impressora térmica, que só imprime preto */}
-        {aparencia.logo && <img src={aparencia.logo} alt="" className="mx-auto mb-2 max-h-16 max-w-[70%] object-contain grayscale" />}
-        <p className="text-center text-sm font-bold">{venda.lojas?.nome}</p>
-        <p className="text-center">{dataHora(venda.criado_em)}</p>
-        {venda.cancelada_em && <p className="my-2 text-center text-base font-bold">*** CANCELADA ***</p>}
+      <Cupom>
+        <div className="text-center">
+          <LogoCupom />
+          <h2>{venda.lojas?.nome}</h2>
+          {loja?.cnpj && <p>CNPJ {cnpjBR(loja.cnpj)}</p>}
+          {loja && <p>{enderecoDaLoja(loja)}</p>}
+          {loja?.whatsapp && <p>WhatsApp {loja.whatsapp}</p>}
+          {venda.cancelada_em && <h2 className="my-2">VENDA CANCELADA</h2>}
+        </div>
+        <div className="receipt-divider" />
+        {linha('Comprovante', dataHora(venda.criado_em))}
         <div className="receipt-divider" />
         {itens.map((i) => {
           const cheio = centavos(i.preco_unitario * i.quantidade);
           return (
-            <div key={i.id} className="mb-2">
-              <p>{i.descricao}</p>
+            <div key={i.id} className="mb-1.5">
+              <b>{i.descricao}</b>
               {linha(`${quantidade(i.quantidade)} x ${dinheiro(i.preco_unitario)}`, dinheiro(cheio))}
               {cheio > i.total && linha('  Promoção', `- ${dinheiro(centavos(cheio - i.total))}`)}
             </div>
@@ -94,10 +95,7 @@ function Comprovante() {
         <div className="receipt-divider" />
         {linha('Subtotal', dinheiro(venda.subtotal))}
         {venda.desconto > 0 && linha('Desconto', `- ${dinheiro(venda.desconto)}`)}
-        <div className="receipt-line text-sm font-bold">
-          <span>TOTAL</span>
-          <span>{dinheiro(venda.total)}</span>
-        </div>
+        <LinhaCupom className="receipt-total" nome="TOTAL" valor={dinheiro(venda.total)} />
         {pagamentos.length > 1 ? pagamentos.map((p) => <div key={p.forma}>{linha(formaLabel(p.forma), dinheiro(p.valor))}</div>) : linha('Pagamento', formaLabel(venda.forma_pagamento))}
         {venda.valor_recebido != null && (
           <>
@@ -118,8 +116,12 @@ function Comprovante() {
           </>
         )}
         <div className="receipt-divider" />
-        <p className="text-center font-bold">NÃO É DOCUMENTO FISCAL</p>
-      </div>
+        <p className="text-center">
+          Obrigado pela preferência!
+          <br />
+          <b>NÃO É DOCUMENTO FISCAL</b>
+        </p>
+      </Cupom>
       <Modal
         open={devolvendo !== null}
         onClose={() => setDevolvendo(null)}

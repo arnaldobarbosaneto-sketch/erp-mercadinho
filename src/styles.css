@@ -87,8 +87,12 @@ a.list-row:hover{background:var(--muted);box-shadow:-8px 0 0 var(--muted),8px 0 
 .cart-total{position:sticky;bottom:16px;margin-top:18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;border-radius:var(--radius);background:var(--visor);color:var(--visor-fg);padding:16px 18px;}
 .cart-total .text-muted-foreground{color:color-mix(in oklch,var(--visor-fg) 65%,transparent);}
 .cart-total .total-visor{font-size:34px;font-weight:600;line-height:1.1;letter-spacing:-.01em;}
-.receipt{width:100%;max-width:340px;margin:20px auto;background:#fff;color:#111;padding:26px 22px;font-family:monospace;font-size:12px;border:1px solid var(--border);}
-.receipt-line{display:flex;justify-content:space-between;gap:10px;margin:7px 0;}.receipt-divider{border-top:1px dashed currentColor;margin:14px 0;}
+.receipt{width:80mm;max-width:100%;margin:20px auto;padding:5mm 4mm;background:#fff;color:#000;font:400 12px/1.3 Arial,'Liberation Sans',sans-serif;border:1px solid var(--border);overflow-wrap:anywhere;}
+.receipt>div{max-width:72mm;margin:0 auto;}.receipt b,.receipt h2{font-weight:700;}.receipt h2{font-size:1.25em;line-height:1.2;}
+.receipt-line{display:flex;justify-content:space-between;gap:10px;margin:1px 0;}.receipt-line>:last-child{flex-shrink:0;text-align:right;}
+.receipt-total{margin:4px 0;font-size:1.5em;font-weight:700;line-height:1.2;white-space:nowrap;}.receipt-divider{border-top:1px solid #000;margin:7px 0;}
+/* folha A4 e cupom de teste: ficam fora da tela e, na impressão, toma o lugar do sistema */
+.so-impressao{display:none;}
 .chart-frame{height:250px;width:100%;min-width:0;}
 @media(min-width:768px){body{font-size:14px;}input:not([type=checkbox]),select{min-height:38px;}}
 @media(min-width:768px) and (max-width:1279px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr));}.kpis>.metric-card:nth-child(3n+1){border-left:0;}.kpis>.metric-card:nth-child(n+4){border-top:1px solid var(--border);}}
@@ -101,4 +105,9 @@ a.list-row:hover{background:var(--muted);box-shadow:-8px 0 0 var(--muted),8px 0 
  .cart-total{bottom:70px;padding:12px 14px;}.cart-total .total-visor{font-size:28px;}
  .payment-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.chart-frame{height:210px;}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;}}
-@media print{@page{size:58mm auto;margin:0;}body{background:var(--card);}.no-print,[data-sonner-toaster]{display:none!important;}.app-layout,.main-content{display:block;padding:0;margin:0;min-height:0;}.receipt{width:58mm;max-width:58mm;padding:3mm;margin:0;font-size:10px;box-shadow:none;border:0;} }
+@media print{@page{margin:0;}body{background:#fff;}.no-print,[data-sonner-toaster]{display:none!important;}.app-layout,.main-content{display:block;padding:0;margin:0;min-height:0;}.receipt{width:100%;max-width:80mm;margin:0;padding:2mm 0 6mm;border:0;}.receipt[data-papel='58']{max-width:58mm;font-size:10.5px;}.receipt[data-papel='58']>div{max-width:48mm;}
+ body:has(>.so-impressao)>:not(.so-impressao){display:none!important;}.so-impressao{display:block;}.folha{color:#000;font:400 11pt/1.5 var(--font-sans);}
+ .folha header{display:flex;align-items:center;gap:5mm;padding-bottom:4mm;border-bottom:.5mm solid #000;font-size:9.5pt;line-height:1.4;}.folha header img{max-width:32mm;max-height:18mm;object-fit:contain;}.folha header b{font-size:13pt;}
+ .folha h1{margin:8mm 0 5mm;font-size:17pt;font-weight:600;line-height:1.2;}.folha table{width:100%;margin:5mm 0;border-collapse:collapse;font-size:10pt;}.folha tr{break-inside:avoid;}.folha th{font-weight:600;text-align:left;border-bottom:.4mm solid #000;}.folha th,.folha td{padding:1.4mm 2mm;}.folha td{border-bottom:.2mm solid #bbb;}.folha .num{text-align:right;white-space:nowrap;}
+ .folha tfoot td{border:0;border-top:.4mm solid #000;font-weight:600;}.folha .assinaturas{display:flex;gap:15mm;margin-top:22mm;break-inside:avoid;}.folha .assinatura{flex:1;padding-top:1.5mm;border-top:.3mm solid #000;text-align:center;font-size:10pt;}.folha footer{margin-top:12mm;font-size:8pt;color:#555;} }
+@media print and (max-width:66mm){.receipt{font-size:10.5px;}.receipt>div{max-width:48mm;}}

@@ -82,13 +82,13 @@ export function Etiquetas() {
                 </button>
                 <span className="line-clamp-2 min-h-[2.5em] pr-4 text-sm leading-tight font-semibold uppercase">{p.nome}</span>
                 {pr.promocao && <span className="text-xs line-through">de {dinheiro(p.preco_venda)}</span>}
-                <span className={`leading-none font-bold whitespace-nowrap ${dinheiro(pr.total).length > 8 || p.unidade === 'KG' ? 'text-xl' : 'text-3xl'}`}>
+                <span className={`leading-none font-bold whitespace-nowrap ${dinheiro(pr.total).length > 8 || p.unidade === 'KG' ? 'text-2xl' : 'text-4xl'}`}>
                   {dinheiro(pr.total)}
                   <span className="text-sm font-medium">{p.unidade === 'KG' ? '/kg' : ''}</span>
                 </span>
                 {pr.promocao && <span className="mt-0.5 text-[10px] font-semibold">OFERTA{fim ? ` ATÉ ${dataBR(fim)}` : ''}</span>}
-                {eanValido(p.codigo_barras) ? <Barras codigo={p.codigo_barras} className="mt-1 h-8 w-full" /> : null}
-                <span className="text-[10px]">{p.codigo_barras}</span>
+                {eanValido(p.codigo_barras) ? <Barras codigo={p.codigo_barras} className="mt-auto h-10 w-full pt-1.5" /> : null}
+                <span className="text-center text-[10px] tracking-widest">{p.codigo_barras}</span>
               </div>
             );
           })}

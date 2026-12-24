@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Field } from './shared';
 import { avisarErro } from './erros';
+import { CupomTeste } from './documentos';
 
 // Funções do programa para Windows (desktop/preload.cjs). No navegador não existe.
 type Desktop = {
@@ -22,6 +23,16 @@ const CHAVE = 'erp:impressora';
 const impressoraTermica = () => {
   try {
     return localStorage.getItem(CHAVE);
+  } catch {
+    return null;
+  }
+};
+
+// papel da térmica: vazio = pelo tamanho que a impressora informa ao Windows
+const CHAVE_PAPEL = 'erp:papel';
+export const papelDaTermica = () => {
+  try {
+    return localStorage.getItem(CHAVE_PAPEL);
   } catch {
     return null;
   }
@@ -60,6 +71,7 @@ export function AjustesComputador() {
 function Computador({ api }: { api: Desktop }) {
   const [lista, setLista] = useState<{ nome: string; padrao: boolean }[]>([]);
   const [impressora, setImpressora] = useState(impressoraTermica() ?? '');
+  const [papel, setPapel] = useState(papelDaTermica() ?? '');
   const [aoLigar, setAoLigar] = useState(false);
   const [versao, setVersao] = useState('');
   useEffect(() => {
@@ -96,12 +108,31 @@ function Computador({ api }: { api: Desktop }) {
           ))}
         </select>
       </Field>
+      <Field label="Largura do papel">
+        <select
+          value={papel}
+          onChange={(e) => {
+            setPapel(e.target.value);
+            try {
+              if (e.target.value) localStorage.setItem(CHAVE_PAPEL, e.target.value);
+              else localStorage.removeItem(CHAVE_PAPEL);
+            } catch {
+              // sem armazenamento: fica no automático
+            }
+          }}
+        >
+          <option value="">Automática</option>
+          <option value="80">80 mm</option>
+          <option value="58">58 mm (escolha se o cupom sair cortado)</option>
+        </select>
+      </Field>
       {impressora && (
         <Button variant="outline" className="justify-self-start" onClick={() => void imprimirComprovante()}>
           <Printer />
-          Imprimir esta página para testar
+          Imprimir teste
         </Button>
       )}
+      <CupomTeste />
       <label className="flex items-center justify-between gap-3 text-sm font-medium">
         Abrir o sistema ao ligar o computador
         <Switch checked={aoLigar} onCheckedChange={async (v) => setAoLigar(await api.abrirAoLigar(v))} />

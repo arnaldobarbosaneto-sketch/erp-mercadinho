@@ -10,6 +10,7 @@ import { fazer, tabela } from '@/features/erp/avancado';
 import { imprimirComprovante } from '@/features/erp/desktop';
 import { estadoFiscalQuery } from '@/features/erp/fiscal-ajustes';
 import { chaveEmGrupos, erroDoWindows, fiscal, itemDaNota, lerNFCe, nomeStatus, sincronizarNotas, type NotaLocal } from '@/features/erp/fiscal';
+import { cnpjBR, Cupom, LinhaCupom, LogoCupom, QrCode } from '@/features/erp/documentos';
 import { dataHora, dinheiro, hoje, quantidade } from '@/features/erp/format';
 import { useLoja } from '@/features/erp/loja';
 import type { Produto } from '@/features/erp/model';
@@ -266,20 +267,10 @@ export function Danfe() {
       return { status: n.status, xml: n.xml };
     },
   });
-  const [qr, setQr] = useState('');
   const nota = data ? lerNFCe(data.xml) : null;
-  useEffect(() => {
-    if (nota?.qrCode) void import('qrcode').then((m) => m.default.toDataURL(nota.qrCode, { margin: 0, width: 300, errorCorrectionLevel: 'M' }))
-      .then(setQr);
-  }, [nota?.qrCode]);
   if (isPending) return <Loading />;
   if (error || !nota) return <Empty title="Nota não encontrada" description={error?.message} />;
-  const linha = (a: string, b: string) => (
-    <div className="receipt-line">
-      <span>{a}</span>
-      <span>{b}</span>
-    </div>
-  );
+  const linha = (nome: string, valor: string) => <LinhaCupom nome={nome} valor={valor} />;
 
   return (
     <>
@@ -289,62 +280,68 @@ export function Danfe() {
           Imprimir
         </Button>
       </div>
-      <div className="receipt text-[11px] leading-tight">
-        <p className="text-center font-semibold">{nota.emitente.razao}</p>
-        <p className="text-center">
-          CNPJ {nota.emitente.cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')} · IE {nota.emitente.ie}
-        </p>
-        <p className="text-center">{nota.emitente.endereco}</p>
-        <p className="mt-2 border-t border-dashed pt-2 text-center font-semibold">Documento Auxiliar da Nota Fiscal de Consumidor Eletrônica</p>
-        {nota.homologacao && <p className="text-center font-semibold">EMITIDA EM AMBIENTE DE HOMOLOGAÇÃO - SEM VALOR FISCAL</p>}
-        {nota.contingencia && <p className="text-center font-semibold">EMITIDA EM CONTINGÊNCIA</p>}
-        {data.status === 'cancelada' && <p className="text-center text-base font-bold">NOTA CANCELADA</p>}
+      <Cupom>
+        <div className="text-center">
+          <LogoCupom />
+          <h2>{nota.emitente.razao}</h2>
+          <p>
+            CNPJ {cnpjBR(nota.emitente.cnpj)} · IE {nota.emitente.ie}
+          </p>
+          <p>{nota.emitente.endereco}</p>
+          <div className="receipt-divider" />
+          <b className="block">Documento Auxiliar da Nota Fiscal de Consumidor Eletrônica</b>
+          {nota.homologacao && <b className="mt-1 block">EMITIDA EM AMBIENTE DE HOMOLOGAÇÃO - SEM VALOR FISCAL</b>}
+          {nota.contingencia && <b className="mt-1 block">EMITIDA EM CONTINGÊNCIA</b>}
+          {data.status === 'cancelada' && <h2 className="mt-1">NOTA CANCELADA</h2>}
+        </div>
 
-        <div className="mt-2 border-t border-dashed pt-2">
-          {nota.itens.map((i, k) => (
-            <div key={k} className="mb-1">
-              <p>
-                {i.codigo} {i.nome}
-              </p>
-              {linha(`${quantidade(i.quantidade)} ${i.unidade} x ${dinheiro(i.unitario)}`, dinheiro(i.total))}
-            </div>
-          ))}
-        </div>
-        <div className="mt-2 border-t border-dashed pt-2">
-          {linha('Qtd. total de itens', String(nota.itens.length))}
-          {linha('Valor total R$', dinheiro(nota.subtotal))}
-          {nota.desconto > 0 && linha('Descontos R$', dinheiro(nota.desconto))}
-          <div className="receipt-line font-semibold">
-            <span>Valor a pagar R$</span>
-            <span>{dinheiro(nota.total)}</span>
+        <div className="receipt-divider" />
+        {nota.itens.map((i, k) => (
+          <div key={k} className="mb-1.5">
+            <p>
+              {i.codigo} <b>{i.nome}</b>
+            </p>
+            {linha(`${quantidade(i.quantidade)} ${i.unidade} x ${dinheiro(i.unitario)}`, dinheiro(i.total))}
           </div>
-          {linha('FORMA DE PAGAMENTO', 'VALOR PAGO R$')}
-          {nota.pagamentos.map((p, k) => (
-            <div key={k}>{linha(p.forma, dinheiro(p.valor))}</div>
-          ))}
-          {nota.troco > 0 && linha('Troco R$', dinheiro(nota.troco))}
-          {nota.tributos > 0 && (
-            <p className="mt-1">Informação dos Tributos Totais Incidentes (Lei Federal 12.741/2012): {dinheiro(nota.tributos)}</p>
-          )}
-        </div>
-        <div className="mt-2 border-t border-dashed pt-2 text-center">
-          <p>Consulte pela Chave de Acesso em {nota.urlChave}</p>
-          <p className="font-mono">{chaveEmGrupos(nota.chave)}</p>
-          <p className="mt-1">{nota.cpf ? `CONSUMIDOR CPF: ${nota.cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4')}` : 'CONSUMIDOR NÃO IDENTIFICADO'}</p>
-          <p className="mt-1 font-semibold">
-            NFC-e nº {String(nota.numero).padStart(9, '0')} Série {String(nota.serie).padStart(3, '0')} {dataHora(nota.emissao)}
+        ))}
+        <div className="receipt-divider" />
+        {linha('Qtd. total de itens', String(nota.itens.length))}
+        {linha('Valor total', dinheiro(nota.subtotal))}
+        {nota.desconto > 0 && linha('Descontos', `- ${dinheiro(nota.desconto)}`)}
+        <LinhaCupom className="receipt-total" nome="A PAGAR" valor={dinheiro(nota.total)} />
+        <LinhaCupom className="font-bold" nome="Forma de pagamento" valor="Valor pago" />
+        {nota.pagamentos.map((p, k) => (
+          <LinhaCupom key={k} nome={p.forma} valor={dinheiro(p.valor)} />
+        ))}
+        {nota.troco > 0 && linha('Troco', dinheiro(nota.troco))}
+        <div className="receipt-divider" />
+        <div className="text-center">
+          <p>Consulte pela Chave de Acesso em</p>
+          <p>{nota.urlChave}</p>
+          <b className="mt-1 block text-balance">{chaveEmGrupos(nota.chave)}</b>
+          <div className="receipt-divider" />
+          <b className="block">{nota.cpf ? `CONSUMIDOR CPF: ${nota.cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4')}` : 'CONSUMIDOR NÃO IDENTIFICADO'}</b>
+          <p className="mt-1">
+            <b>
+              NFC-e nº {String(nota.numero).padStart(9, '0')} Série {String(nota.serie).padStart(3, '0')}
+            </b>
+            <br />
+            Emissão: {dataHora(nota.emissao)}
           </p>
           {nota.protocolo ? (
             <p>
-              Protocolo de autorização: {nota.protocolo} {nota.autorizada && dataHora(nota.autorizada)}
+              Protocolo de autorização: {nota.protocolo}
+              <br />
+              {nota.autorizada && `Autorizada em: ${dataHora(nota.autorizada)}`}
             </p>
           ) : (
-            <p className="font-semibold">Pendente de autorização</p>
+            <b>Pendente de autorização</b>
           )}
-          {qr && <img src={qr} alt="QR Code da consulta" className="mx-auto mt-2 size-36" />}
-          {nota.infCpl && <p className="mt-2">{nota.infCpl}</p>}
+          {nota.qrCode && <QrCode texto={nota.qrCode} />}
+          {nota.tributos > 0 && <p>Informação dos Tributos Totais Incidentes (Lei Federal 12.741/2012): {dinheiro(nota.tributos)}</p>}
+          {nota.infCpl && <p className="mt-1">{nota.infCpl}</p>}
         </div>
-      </div>
+      </Cupom>
     </>
   );
 }
