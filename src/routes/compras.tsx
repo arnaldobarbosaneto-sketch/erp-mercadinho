@@ -1,4 +1,4 @@
-import { createRoute, Link, useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -17,12 +17,11 @@ import { Scanner } from '@/features/erp/scanner';
 import { FornecedorForm } from '@/features/erp/fornecedor-form';
 import { ProdutoForm, texto } from '@/features/erp/produto-form';
 import { Back, Empty, Field, Loading, Modal, PageHeading, SearchField } from '@/features/erp/shared';
-import { appRoute } from './root';
+import { compraRoute } from './compras.rota';
 
 
-export const comprasRoute = createRoute({ getParentRoute: () => appRoute, path: 'compras', component: Compras });
 
-function Compras() {
+export function Compras() {
   const { loja } = useLoja();
   const { data, isPending, error } = useQuery(entradasQuery(loja.id));
   return (
@@ -62,9 +61,8 @@ function Compras() {
   );
 }
 
-export const compraRoute = createRoute({ getParentRoute: () => appRoute, path: 'compras/$id', component: Compra });
 
-function Compra() {
+export function Compra() {
   const { id } = compraRoute.useParams();
   const { data, isPending, error } = useQuery(entradaQuery(id));
   if (isPending) return <Loading />;
@@ -105,11 +103,10 @@ function Compra() {
   );
 }
 
-export const compraNovaRoute = createRoute({ getParentRoute: () => appRoute, path: 'compras/nova', component: CompraNova });
 
 type Linha = { produto: Produto; qtd: string; custo: string; validade: string };
 
-function CompraNova() {
+export function CompraNova() {
   const { loja } = useLoja();
   const qc = useQueryClient();
   const navigate = useNavigate();

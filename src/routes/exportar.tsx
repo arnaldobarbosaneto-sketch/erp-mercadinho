@@ -1,4 +1,3 @@
-import { createRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -14,14 +13,12 @@ import { baixar, csv, zip } from '@/features/erp/arquivos';
 import { dataHora, hoje, mesAnterior } from '@/features/erp/format';
 import { notasParaContador, xmlsDasInutilizacoes } from '@/features/erp/fiscal';
 import { Field, PageHeading } from '@/features/erp/shared';
-import { appRoute } from './root';
 
-export const exportarRoute = createRoute({ getParentRoute: () => appRoute, path: 'exportar', component: Exportar });
 
 const ultimoDia = (mes: string) => `${mes}-${String(new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0)).getUTCDate()).padStart(2, '0')}`;
 const tabela = (linhas: Record<string, unknown>[]) => (linhas.length ? csv(linhas as Record<string, string>[]) : '﻿(sem registros)');
 
-function Exportar() {
+export function Exportar() {
   const [mes, setMes] = useState(mesAnterior);
   const [busy, setBusy] = useState<'contador' | 'backup' | null>(null);
   // primeiro junta, depois envia: o celular só deixa compartilhar logo depois de um toque

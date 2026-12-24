@@ -147,3 +147,11 @@ details p { margin: 12px 0 0; color: var(--suave); max-width: 66ch; }
   .dupla { grid-template-columns: 1fr; }
   .secao, .faixa-cta { padding: 52px 0; }
 }
+
+/* termos e privacidade */
+.texto-legal h2 { font-size: 20px; margin: 32px 0 10px; }
+.texto-legal h2:first-child { margin-top: 0; }
+.texto-legal p, .texto-legal li { line-height: 1.65; }
+.texto-legal p + p { margin-top: 10px; }
+.texto-legal ul { padding-left: 20px; display: grid; gap: 8px; }
+.texto-legal a { color: inherit; text-decoration: underline; }

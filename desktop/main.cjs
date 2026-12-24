@@ -1,4 +1,4 @@
-// ERP Mercadinho para Windows: uma janela que abre o sistema publicado (as atualizações do sistema
+// Ecila Sistemas para Windows: uma janela que abre o sistema publicado (as atualizações do sistema
 // chegam sozinhas) e libera o que o navegador não deixa: impressão direta na térmica,
 // balança no cabo serial sem perguntar, câmera, abrir ao ligar o computador e nota fiscal (NFC-e).
 const { app, BrowserWindow, ipcMain, session, shell } = require('electron');

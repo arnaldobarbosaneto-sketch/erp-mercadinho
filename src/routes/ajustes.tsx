@@ -1,4 +1,4 @@
-import { createRoute, Link } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { AjustesComputador } from '@/features/erp/desktop';
 import { AjustesNotaFiscal } from '@/features/erp/fiscal-ajustes';
 import { AjustesNotificacoes } from '@/features/erp/notificacoes';
@@ -13,7 +13,6 @@ import { AparenciaLoja, BarraDeBaixo } from '@/features/erp/ajustes-loja';
 import { RamoEMenu } from '@/features/erp/ramo-ajustes';
 import { LayoutGrid, List } from 'lucide-react';
 import { Field, PageHeading } from '@/features/erp/shared';
-import { appRoute } from './root';
 import { useAparencia } from '@/features/erp/aparencia';
 import { segmentos } from '@/features/erp/segmentos';
 import { useAcesso } from '@/features/erp/acesso';
@@ -21,10 +20,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { entrarEquipe } from '@/features/erp/api';
 import { rodar } from '@/features/erp/acoes';
 import { AjustesAssinatura } from '@/features/erp/assinatura';
+import { ajustesRoute } from './ajustes.rota';
 
-export const ajustesRoute = createRoute({ getParentRoute: () => appRoute, path: 'ajustes', component: Ajustes });
 
-function Ajustes() {
+export function Ajustes() {
   const { user } = ajustesRoute.useRouteContext();
   const acesso = useAcesso();
   const dono = acesso.papel === 'dono';

@@ -856,3 +856,8 @@ export type PaginaContador = {
 export async function contadorXmls(cnpj: string, senha: string, mes: string, depois = '') {
   return ou(await rpcLivre('contador_xmls', { p_cnpj: cnpj, p_senha: senha, p_mes: mes, p_depois: depois })) as PaginaContador;
 }
+
+// ---- o que o site público mostra (migração 021): WhatsApp de atendimento e dias de teste
+export async function sitePublico() {
+  return ou(await rpcLivre('site_publico')) as { whatsapp: string | null; dias_teste: number };
+}

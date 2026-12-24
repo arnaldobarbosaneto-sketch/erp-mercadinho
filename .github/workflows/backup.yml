@@ -1,0 +1,63 @@
+# Cópia de segurança do banco (todas as lojas), todo dia de madrugada, guardada fora do Supabase.
+# A cópia sai cifrada com a sua senha (AES-256): mesmo com o repositório público, ninguém abre sem ela.
+# Para ligar: Settings → Secrets and variables → Actions → New repository secret:
+#   SUPABASE_DB_URL  endereço do banco (Supabase → Connect → Session pooler), com a senha do banco no lugar de [YOUR-PASSWORD]
+#   BACKUP_SENHA     uma senha longa só sua (anote fora do computador: sem ela a cópia não abre)
+# Como restaurar: veja db/BACKUP.md.
+name: Backup do banco
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 6 * * *' # 03:41 no horário de Brasília
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Conferir se o backup está ligado
+        id: ligado
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          SENHA: ${{ secrets.BACKUP_SENHA }}
+        run: |
+          if [ -z "$DB" ] || [ -z "$SENHA" ]; then
+            echo "::warning::Backup desligado: cadastre SUPABASE_DB_URL e BACKUP_SENHA (veja db/BACKUP.md)"
+            echo "ok=nao" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=sim" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Instalar o pg_dump mais novo (serve para o Postgres do Supabase)
+        if: steps.ligado.outputs.ok == 'sim'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -sSfL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - name: Copiar e cifrar
+        if: steps.ligado.outputs.ok == 'sim'
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          SENHA: ${{ secrets.BACKUP_SENHA }}
+        run: |
+          set -euo pipefail
+          umask 077
+          dia=$(TZ=America/Fortaleza date +%F)
+          # dados das lojas (public), contas de login (auth) e as visões do BI (bi)
+          pg_dump "$DB" --format=custom --no-owner --schema=public --schema=auth --schema=bi --file=banco.dump
+          # confere que a cópia abre e tem as tabelas principais antes de guardar
+          pg_restore --list banco.dump > conteudo.txt
+          for t in lojas produtos vendas clientes notas_fiscais; do grep -q "TABLE DATA public $t " conteudo.txt || { echo "::error::cópia sem a tabela $t"; exit 1; }; done
+          printf '%s' "$SENHA" | gpg --batch --yes --passphrase-fd 0 --pinentry-mode loopback --symmetric --cipher-algo AES256 --output "backup-$dia.dump.gpg" banco.dump
+          rm -f banco.dump
+          echo "dia=$dia" >> "$GITHUB_ENV"
+          ls -lh "backup-$dia.dump.gpg"
+      - name: Guardar por 30 dias
+        if: steps.ligado.outputs.ok == 'sim'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-${{ env.dia }}
+          path: backup-*.dump.gpg
+          retention-days: 30
+          if-no-files-found: error

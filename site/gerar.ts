@@ -4,8 +4,10 @@ import type { Plugin } from 'vite';
 import { segmentos, type Segmento } from '../src/features/erp/segmentos';
 import { PRODUTO, SITE_URL } from '../src/features/erp/marca';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../src/config';
+import { paginaPrivacidade, paginaTermos } from './legal';
+import { PERGUNTAS as perguntas } from '../src/features/erp/perguntas';
 
-type Pagina = { arquivo: string; titulo: string; descricao: string; corpo: (raiz: string) => string };
+type Pagina = { arquivo: string; titulo: string; descricao: string; corpo: (raiz: string) => string; semCta?: boolean };
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const real = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -62,18 +64,6 @@ const recursos: [string, string][] = [
   ['Área do contador', 'O contador entra com o CNPJ da loja e uma senha e baixa sozinho os XMLs das notas do mês. Vendas, compras e contas também saem prontas para mandar.'],
 ];
 
-const perguntas: [string, string][] = [
-  ['Preciso de internet para vender?', 'Não. Se a internet cair, o caixa continua vendendo e guarda as vendas no aparelho. Quando a conexão volta, tudo é enviado sozinho. A nota fiscal sai em contingência e é transmitida depois.'],
-  ['O sistema emite nota fiscal?', 'Sim, a NFC-e (cupom fiscal eletrônico), direto na SEFAZ pelo programa do Windows, sem cobrança por nota. Está no plano PDV + Nota fiscal. A loja precisa do certificado digital A1 e de estar credenciada para NFC-e na SEFAZ do estado. Hoje a emissão está em uso no Rio Grande do Norte; para outros estados, fale com a gente.'],
-  ['Funciona no celular?', 'Sim. O dono acompanha vendas, estoque e fiado pelo celular, e dá para vender por ele também, usando a câmera como leitor de código de barras. Pode ser instalado como aplicativo na tela inicial.'],
-  ['Que equipamentos eu preciso?', 'Um computador com Windows ou um celular. Leitor de código de barras USB, impressora térmica de cupom e balança (Toledo, Filizola, Urano ou com etiqueta de código de barras) são opcionais.'],
-  ['Como funciona o teste grátis?', 'Você cria a conta, escolhe o ramo da loja e usa tudo por {dias} dias, sem cartão de crédito. Depois escolhe um plano.'],
-  ['Como eu pago a mensalidade?', 'Por Pix, dentro do próprio sistema, em Ajustes → Assinatura. Dá para pagar 1, 3, 6 ou 12 meses de uma vez.'],
-  ['E se eu atrasar?', 'O sistema avisa alguns dias antes de vencer. Depois do vencimento ainda há um prazo com aviso; passado esse prazo, fica só para consulta até o pagamento ser confirmado. Uma venda em andamento nunca é interrompida.'],
-  ['Posso levar meus dados se sair?', 'Sim. Em Exportar e backup você baixa produtos, clientes, vendas e financeiro em planilha a qualquer momento.'],
-  ['Já tenho produtos cadastrados em outro sistema. Perco tudo?', 'Não. Dá para importar produtos, clientes, fornecedores e o fiado de uma planilha, e o sistema já vem com mais de 40 mil produtos com nome e código de barras.'],
-  ['Tenho mais de uma loja. Serve?', 'Serve. Todas as lojas ficam na mesma conta, cada uma com seu estoque e caixa, e o painel mostra o resultado de todas. A mensalidade é por loja.'],
-];
 
 const nav = (raiz: string, ativo: string) => {
   const link = (href: string, nome: string) => `<a href="${raiz}${href}"${ativo === href ? ' aria-current="page"' : ''}>${nome}</a>`;
@@ -119,7 +109,7 @@ const ctaFinal = (raiz: string) => `<section class="faixa-cta"><div class="largu
 </div></section>`;
 
 const rodape = (raiz: string) => `<footer class="rodape"><div class="largura rodape-linha">
-  <p>© ${new Date().getFullYear()} ${PRODUTO}. Sistema de gestão para o comércio do bairro. <a href="${raiz}#/contador">Área do contador</a></p>
+  <p>© ${new Date().getFullYear()} ${PRODUTO}. Sistema de gestão para o comércio do bairro. <a href="${raiz}#/contador">Área do contador</a> · <a href="${raiz}termos.html">Termos de uso</a> · <a href="${raiz}privacidade.html">Privacidade</a></p>
   <nav aria-label="Ramos">${(Object.keys(segmentos) as Segmento[]).map((s) => `<a href="${raiz}ramos/${s}.html">${esc(segmentos[s].nome)}</a>`).join('')}</nav>
 </div></footer>
 <a class="whats-flutuante" data-whats-flutuante hidden href="#" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp">
@@ -149,7 +139,7 @@ function documento(p: Pagina, raiz: string, ativo: string) {
 ${nav(raiz, ativo)}
 <main id="conteudo">
 ${p.corpo(raiz)}
-${ctaFinal(raiz)}
+${p.semCta ? '' : ctaFinal(raiz)}
 </main>
 ${rodape(raiz)}
 <script src="${raiz}site.js" defer></script>
@@ -255,7 +245,7 @@ const paginasRamo: Pagina[] = (Object.keys(segmentos) as Segmento[]).map((s) => 
   };
 });
 
-export const paginas = [paginaRecursos, paginaPlanos, paginaPerguntas, ...paginasRamo];
+export const paginas = [paginaRecursos, paginaPlanos, paginaPerguntas, ...paginasRamo, paginaTermos, paginaPrivacidade];
 
 export function siteEstatico(): Plugin {
   return {

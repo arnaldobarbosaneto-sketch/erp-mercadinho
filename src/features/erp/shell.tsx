@@ -1,4 +1,4 @@
-import { Navigate, Outlet, Link, useLocation, useNavigate } from '@tanstack/react-router';
+import { Navigate, Outlet, Link, useLocation, useNavigate, useRouter } from '@tanstack/react-router';
 import { AcessoProvider, barraDoCaixa, caixaPode, useAcesso } from './acesso';
 import { enviarFila } from './fila';
 import { fiscal, sincronizarNotas } from './fiscal';
@@ -10,7 +10,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { gerarContasFixas } from './api';
 import { TravaPin } from './preferencias';
-import { ChevronRight, Keyboard, LogOut, Menu, ShieldCheck } from 'lucide-react';
+import { ChevronRight, CircleHelp, Keyboard, LogOut, Menu, ShieldCheck } from 'lucide-react';
+import { Ajuda } from './ajuda';
 import { AjudaAtalhos, rotaDaTecla } from './atalhos';
 import { ConviteInstalar } from './instalar';
 import { carregarLeitor } from './scanner';
@@ -108,13 +109,17 @@ function Layout() {
   const emMais = path === '/mais' || !barra.some((n) => ativo(n.to));
   const admin = useAssinatura().a?.admin;
   const [ajuda, setAjuda] = useState(false);
-  // câmera, QR do Pix e gráfico baixam depois que a tela abriu: ficam guardados para quando faltar internet
+  const [suporte, setSuporte] = useState(false);
+  // telas, câmera, QR do Pix e gráfico baixam depois que o sistema abriu: ficam guardados para quando faltar internet
+  const router = useRouter();
   useEffect(() => {
     const t = setTimeout(() => {
-      if (navigator.onLine) void Promise.all([carregarLeitor(), import('qrcode'), import('./grafico-dia')]).catch(() => {});
+      if (!navigator.onLine) return;
+      const telas = Object.values(router.routesById).map((rota) => router.loadRouteChunk(rota));
+      void Promise.all([carregarLeitor(), import('qrcode'), import('./grafico-dia'), ...telas]).catch(() => {});
     }, 4000);
     return () => clearTimeout(t);
-  }, []);
+  }, [router]);
   useEffect(() => {
     const rotas = permitidos.map((n) => n.to);
     function tecla(e: KeyboardEvent) {
@@ -198,6 +203,10 @@ function Layout() {
               <Keyboard />
               Atalhos
             </Button>
+            <Button variant="ghost" onClick={() => setSuporte(true)} className="text-muted-foreground" aria-label="Ajuda">
+              <CircleHelp />
+              <span className="hidden md:inline">Ajuda</span>
+            </Button>
             <Button variant="ghost" onClick={sair} className="text-muted-foreground">
               <LogOut />
               Sair
@@ -218,6 +227,7 @@ function Layout() {
           )}
         </main>
       </div>
+      <Ajuda open={suporte} onClose={() => setSuporte(false)} tela={atual?.label ?? path} onAtalhos={() => (setSuporte(false), setAjuda(true))} />
       <AjudaAtalhos open={ajuda} onClose={() => setAjuda(false)} nomes={Object.fromEntries(permitidos.map((n) => [n.to, n.label]))} />
       <nav className="bottom-nav no-print">
         {[...barra, { to: '/mais' as const, label: 'Mais', icon: Menu }].map((n) => {

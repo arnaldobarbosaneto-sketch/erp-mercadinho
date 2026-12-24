@@ -1,4 +1,3 @@
-import { createRoute } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Factory, Plus } from 'lucide-react';
@@ -7,11 +6,9 @@ import { fornecedoresQuery } from '@/features/erp/queries';
 import { FornecedorForm } from '@/features/erp/fornecedor-form';
 import type { Fornecedor } from '@/features/erp/model';
 import { Empty, Loading, Modal, PageHeading, SearchField } from '@/features/erp/shared';
-import { appRoute } from './root';
 
-export const fornecedoresRoute = createRoute({ getParentRoute: () => appRoute, path: 'fornecedores', component: Fornecedores });
 
-function Fornecedores() {
+export function Fornecedores() {
   const { data, isPending, error } = useQuery(fornecedoresQuery());
   const [busca, setBusca] = useState('');
   const [editando, setEditando] = useState<Fornecedor | 'novo' | null>(null);

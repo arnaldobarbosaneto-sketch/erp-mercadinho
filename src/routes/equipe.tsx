@@ -1,4 +1,4 @@
-import { createRoute, Link } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { History, MessageCircle, Plus, Trash2, UserRound } from 'lucide-react';
@@ -12,14 +12,11 @@ import { dataHora } from '@/features/erp/format';
 import { lojasQuery } from '@/features/erp/queries';
 import { Empty, Field, Loading, Modal, PageHeading, Submit } from '@/features/erp/shared';
 import { linkWhatsApp } from '@/features/erp/whatsapp';
-import { appRoute } from './root';
 
-export const equipeRoute = createRoute({ getParentRoute: () => appRoute, path: 'equipe', component: Equipe });
-export const auditoriaRoute = createRoute({ getParentRoute: () => appRoute, path: 'auditoria', component: Auditoria });
 
 const LINK_SISTEMA = 'https://arnaldobarbosaneto-sketch.github.io/erp-mercadinho/';
 
-function Equipe() {
+export function Equipe() {
   const qc = useQueryClient();
   const { data, isPending } = useQuery({ queryKey: ['erp', 'equipe'], queryFn: getEquipe });
   const lojas = useQuery(lojasQuery());
@@ -201,7 +198,7 @@ const periodos = [
   { dias: 30, label: '30 dias' },
 ];
 
-function Auditoria() {
+export function Auditoria() {
   const [dias, setDias] = useState(7);
   const [pessoa, setPessoa] = useState('');
   const desde = new Date();

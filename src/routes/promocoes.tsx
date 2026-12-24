@@ -1,4 +1,3 @@
-import { createRoute } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -15,9 +14,7 @@ import { descricaoPromocao } from '@/features/erp/promocao';
 import { produtosQuery, promocoesQuery, vencendoQuery } from '@/features/erp/queries';
 import { useLoja } from '@/features/erp/loja';
 import { Empty, Field, Loading, Modal, PageHeading, SearchField, Submit } from '@/features/erp/shared';
-import { appRoute } from './root';
 
-export const promocoesRoute = createRoute({ getParentRoute: () => appRoute, path: 'promocoes', component: Promocoes });
 
 type Linha = Promocao & { produtos: { nome: string; unidade: string; preco_venda: number } | null };
 
@@ -75,7 +72,7 @@ function Vencendo({ promocoes }: { promocoes: Promocao[] }) {
   );
 }
 
-function Promocoes() {
+export function Promocoes() {
   const { data, isPending, error } = useQuery(promocoesQuery());
   const [editando, setEditando] = useState<Linha | 'nova' | null>(null);
   const [arte, setArte] = useState(false);

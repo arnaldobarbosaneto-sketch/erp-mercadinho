@@ -50,5 +50,10 @@
         "releaseType": "release"
       }
     ]
+  },
+  "overrides": {
+    "electron-updater": {
+      "semver": "^7.8.6"
+    }
   }
 }

@@ -1,4 +1,3 @@
-import { createRoute } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { CheckCircle2, Star } from 'lucide-react';
@@ -7,14 +6,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { avaliar, getAvaliacaoPublica } from '@/features/erp/api';
 import { rodar } from '@/features/erp/acoes';
 import { Loading } from '@/features/erp/shared';
-import { rootRoute } from './root';
+import { avaliarRoute } from './avaliar.rota';
 
 // página sem login que o cliente abre pelo link do WhatsApp
-export const avaliarRoute = createRoute({ getParentRoute: () => rootRoute, path: 'avaliar/$id', component: Avaliar });
 
 const rotulos = ['', 'Muito ruim', 'Ruim', 'Mais ou menos', 'Bom', 'Ótimo!'];
 
-function Avaliar() {
+export function Avaliar() {
   const { id } = avaliarRoute.useParams();
   const { data, isPending, error } = useQuery({ queryKey: ['avaliacao', id], queryFn: () => getAvaliacaoPublica(id), retry: 1 });
   const [nota, setNota] = useState(0);

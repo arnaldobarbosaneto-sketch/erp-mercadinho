@@ -1,4 +1,3 @@
-import { createRoute } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -17,9 +16,7 @@ import { categoriasPagar, categoriasReceber, formaLabel, formasConta, type Conta
 import { lerValor, rodar } from '@/features/erp/acoes';
 import { useLoja } from '@/features/erp/loja';
 import { Empty, Field, Loading, Modal, PageHeading, Submit } from '@/features/erp/shared';
-import { appRoute } from './root';
 
-export const financeiroRoute = createRoute({ getParentRoute: () => appRoute, path: 'financeiro', component: Financeiro });
 
 const valorTexto = (n: number) => n.toFixed(2).replace('.', ',');
 const contasTxt = (n: number) => `${n} ${n === 1 ? 'conta' : 'contas'}`;
@@ -39,7 +36,7 @@ const origens: Record<string, string> = {
 const saidas = ['contas_pagas', 'devolucoes'];
 type ContaComNomes = Conta & { fornecedores: { nome: string } | null; lojas: { nome: string } | null };
 
-function Financeiro() {
+export function Financeiro() {
   const { loja, ativas } = useLoja();
   const [todas, setTodas] = useState(false);
   const [aba, setAba] = useState<'contas' | 'fixas' | 'fluxo' | 'resultado'>('contas');

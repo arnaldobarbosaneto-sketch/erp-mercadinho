@@ -1,4 +1,3 @@
-import { createRoute } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -11,11 +10,9 @@ import { dinheiro, numero } from '@/features/erp/format';
 import { novoPreco, precoSugerido } from '@/features/erp/precos';
 import { produtosQuery } from '@/features/erp/queries';
 import { Field, Loading, PageHeading, SearchField } from '@/features/erp/shared';
-import { appRoute } from './root';
 
-export const precosRoute = createRoute({ getParentRoute: () => appRoute, path: 'precos', component: Precos });
 
-function Precos() {
+export function Precos() {
   const qc = useQueryClient();
   const { data, isPending } = useQuery(produtosQuery());
   const [busca, setBusca] = useState('');

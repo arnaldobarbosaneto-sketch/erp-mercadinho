@@ -1,4 +1,3 @@
-import { createRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Download, LoaderCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -9,10 +8,8 @@ import { xmlsDasInutilizacoes, xmlsDasNotas } from '@/features/erp/fiscal';
 import { dinheiro, hoje, mesAnterior } from '@/features/erp/format';
 import { PRODUTO, SIMBOLO } from '@/features/erp/marca';
 import { Field } from '@/features/erp/shared';
-import { rootRoute } from './root';
 
 // página sem login: o contador digita o CNPJ da loja, a senha que a loja gerou e o mês
-export const contadorRoute = createRoute({ getParentRoute: () => rootRoute, path: 'contador', component: AreaContador });
 
 /** Junta todas as páginas da consulta (200 notas por vez). */
 async function buscarTudo(cnpj: string, senha: string, mes: string) {
@@ -54,7 +51,7 @@ export function pacoteDoContador(r: PaginaContador) {
   ];
 }
 
-function AreaContador() {
+export function AreaContador() {
   const [cnpj, setCnpj] = useState('');
   const [senha, setSenha] = useState('');
   const [mes, setMes] = useState(mesAnterior);

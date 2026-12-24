@@ -1,4 +1,3 @@
-import { createRoute } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
@@ -10,16 +9,14 @@ import { dinheiro, hoje, numero } from '@/features/erp/format';
 import { categoriasPagar } from '@/features/erp/model';
 import { lojasQuery } from '@/features/erp/queries';
 import { Empty, Field, Loading, Modal, PageHeading } from '@/features/erp/shared';
-import { appRoute } from './root';
 
-export const orcamentoRoute = createRoute({ getParentRoute: () => appRoute, path: 'orcamento', component: Orcamento });
 
 type Orc = { categoria: string; orcado: number; realizado: number; pct: number | null };
 type Meta = { id: string; loja: string; pessoa: string | null; meta: number; vendido: number; falta: number; por_dia: number | null; projecao: number | null; pct: number };
 type Dre = Record<string, number> & { mes?: string; loja?: string };
 const abas = ['Orçamento', 'Metas', 'Resultado 12 meses', 'Resultado por loja'] as const;
 
-function Orcamento() {
+export function Orcamento() {
   const [aba, setAba] = useState<(typeof abas)[number]>('Orçamento');
   const [mes, setMes] = useState(mesAtual());
   return (

@@ -31,6 +31,7 @@ import { Empty, Field, Loading, Modal, PageHeading, SearchField } from '@/featur
 import { cpfValido, emitirNota, fiscal, itemDaNota, nomeStatus, semNcm, type NotaLocal } from '@/features/erp/fiscal';
 import { estadoFiscalQuery } from '@/features/erp/fiscal-ajustes';
 import { useAssinatura } from '@/features/erp/assinatura';
+import { MandarCupom } from '@/features/erp/cupom-whatsapp';
 
 type Concluida = { id: string | null; total: number; troco: number; nota?: NotaLocal | { erro: string } };
 
@@ -870,12 +871,15 @@ function VendaConcluida({ venda, onNova }: { venda: Concluida; onNova: () => voi
           </p>
         )}
         {venda.id ? (
-          <Button asChild variant="outline" className="h-12">
-            <Link to="/comprovante/$id" params={{ id: venda.id }}>
-              <Printer />
-              Imprimir comprovante
-            </Link>
-          </Button>
+          <>
+            <MandarCupom vendaId={venda.id} esperarNota={!!venda.nota && 'chave' in venda.nota} />
+            <Button asChild variant="outline" className="h-12">
+              <Link to="/comprovante/$id" params={{ id: venda.id }}>
+                <Printer />
+                Imprimir comprovante
+              </Link>
+            </Button>
+          </>
         ) : (
           <p className="text-sm text-muted-foreground">Feita sem internet: o comprovante fica disponível em Vendas quando ela subir.</p>
         )}

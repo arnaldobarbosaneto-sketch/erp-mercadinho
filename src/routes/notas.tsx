@@ -1,4 +1,4 @@
-import { createRoute, Link } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
@@ -14,10 +14,8 @@ import { dataHora, dinheiro, hoje, quantidade } from '@/features/erp/format';
 import { useLoja } from '@/features/erp/loja';
 import type { Produto } from '@/features/erp/model';
 import { Empty, Field, Loading, Modal, PageHeading, Submit } from '@/features/erp/shared';
-import { appRoute } from './root';
+import { notaRoute } from './notas.rota';
 
-export const notasRoute = createRoute({ getParentRoute: () => appRoute, path: 'notas', component: Notas });
-export const notaRoute = createRoute({ getParentRoute: () => appRoute, path: 'nota/$chave', component: Danfe });
 
 // no programa do Windows: as notas deste computador; fora dele: a cópia do banco
 const notasQuery = (lojaId: string) => ({
@@ -37,7 +35,7 @@ const cor: Record<string, string> = {
 };
 const horas = (iso: string) => (Date.now() - new Date(iso).getTime()) / 36e5;
 
-function Notas() {
+export function Notas() {
   const qc = useQueryClient();
   const { loja } = useLoja();
   const dono = useAcesso().papel === 'dono';
@@ -256,7 +254,7 @@ function Inutilizar({ busy, onConfirmar }: { busy: boolean; onConfirmar: (i: num
 }
 
 // ===== DANFE NFC-e (80 mm) =====
-function Danfe() {
+export function Danfe() {
   const { chave } = notaRoute.useParams();
   const { data, isPending, error } = useQuery({
     queryKey: ['fiscal', 'nota', chave],

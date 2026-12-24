@@ -1,4 +1,3 @@
-import { createRoute } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Download, MessageCircle, Plus, Trash2 } from 'lucide-react';
@@ -14,9 +13,7 @@ import { dataHora, dinheiro, hoje, numero } from '@/features/erp/format';
 import { useLoja } from '@/features/erp/loja';
 import { Empty, Field, Loading, Modal, PageHeading } from '@/features/erp/shared';
 import { linkWhatsApp } from '@/features/erp/whatsapp';
-import { appRoute } from './root';
 
-export const mensagensRoute = createRoute({ getParentRoute: () => appRoute, path: 'mensagens', component: Mensagens });
 
 type Sugestao = { tipo: string; cliente_id: string | null; usuario_id: string | null; nome: string; telefone: string; referencia: string | null; dados: Record<string, unknown>; enviada: boolean };
 type Modelo = { id: string; tipo: string; nome: string; texto: string };
@@ -28,7 +25,7 @@ async function enviar(s: { tipo: string; telefone: string | null; texto: string;
   return rodar(() => fazer('registrar_envio', { p_tipo: s.tipo, p_texto: s.texto, p_cliente_id: s.cliente_id ?? null, p_usuario_id: s.usuario_id ?? null, p_referencia: s.referencia ?? null }));
 }
 
-function Mensagens() {
+export function Mensagens() {
   const dono = useAcesso().papel === 'dono';
   const abas = dono ? (['De hoje', 'Lista de transmissão', 'Modelos', 'Enviadas', 'Contatos'] as const) : (['De hoje', 'Enviadas'] as const);
   const [aba, setAba] = useState<string>('De hoje');

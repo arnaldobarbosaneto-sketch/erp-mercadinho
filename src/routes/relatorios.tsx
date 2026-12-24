@@ -1,4 +1,3 @@
-import { createRoute } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Download } from 'lucide-react';
@@ -10,9 +9,7 @@ import { dataBR, dinheiro, hoje, quantidade } from '@/features/erp/format';
 import { useLoja } from '@/features/erp/loja';
 import { clientesQuery } from '@/features/erp/queries';
 import { Empty, Loading, PageHeading } from '@/features/erp/shared';
-import { appRoute } from './root';
 
-export const relatoriosRoute = createRoute({ getParentRoute: () => appRoute, path: 'relatorios', component: Relatorios });
 
 const abas = [
   ['abc', 'Curva ABC'],
@@ -35,7 +32,7 @@ const pct = (n: number | null | undefined) => (n == null ? '—' : `${String(n).
 
 type Linha = Record<string, string | number | null>;
 
-function Relatorios() {
+export function Relatorios() {
   const { loja } = useLoja();
   const [aba, setAba] = useState<Aba>('abc');
   const [dias, setDias] = useState(30);

@@ -27,6 +27,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/lib/supabase';
 import { erro, Field } from '@/features/erp/shared';
+import { LINK_PRIVACIDADE, LINK_TERMOS, VERSAO_TERMOS } from '@/features/erp/termos';
 import { PRODUTO, SIMBOLO } from '@/features/erp/marca';
 import { ehSegmento, listaSegmentos, perfilDoSegmento, segmentos, type Segmento } from '@/features/erp/segmentos';
 import { rootRoute } from './root';
@@ -80,6 +81,7 @@ function Auth() {
   const [loja, setLoja] = useState('');
   const [nome, setNome] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
+  const [aceite, setAceite] = useState(false);
   const [mostrar, setMostrar] = useState(false);
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
@@ -111,7 +113,7 @@ function Auth() {
         options: {
           emailRedirectTo: redirect,
           // o ramo já monta o menu, a barra e a tela inicial; o nome da loja vira a primeira loja
-          data: { nome: nome.trim(), whatsapp: whatsapp.replace(/\D/g, '') || null, loja_inicial: loja.trim(), aparencia: perfilDoSegmento(ramo) },
+          data: { nome: nome.trim(), whatsapp: whatsapp.replace(/\D/g, '') || null, loja_inicial: loja.trim(), aparencia: perfilDoSegmento(ramo), termos: { versao: VERSAO_TERMOS, em: new Date().toISOString() } },
         },
       });
       if (error) return void toast.error(error.message === 'User already registered' ? 'Este e-mail já tem conta. Entre com ele.' : traduzir(error.message));
@@ -285,6 +287,20 @@ function Auth() {
               <Input className="h-11" type="email" autoComplete="email" placeholder="seu@email.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
             </Field>
             {campoSenha(true)}
+            <label className="flex items-start gap-3 text-sm">
+              <input type="checkbox" className="mt-0.5 size-5 shrink-0" required checked={aceite} onChange={(e) => setAceite(e.target.checked)} />
+              <span>
+                Li e aceito os{' '}
+                <a className="text-primary underline" href={LINK_TERMOS} target="_blank" rel="noreferrer">
+                  Termos de uso
+                </a>{' '}
+                e a{' '}
+                <a className="text-primary underline" href={LINK_PRIVACIDADE} target="_blank" rel="noreferrer">
+                  Política de privacidade
+                </a>
+                .
+              </span>
+            </label>
             <Button type="submit" disabled={busy} className="mt-1 h-11 w-full">
               {busy && <LoaderCircle className="animate-spin" />}
               Criar conta grátis

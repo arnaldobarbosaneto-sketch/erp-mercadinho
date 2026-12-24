@@ -1,4 +1,4 @@
-import { createRoute, Link } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -12,11 +12,8 @@ import { chamar, fazer, gravar, horas, mesAtual, mudarMes, nomeMes, tabela } fro
 import { dataBR, dataHora, dinheiro, hoje, numero } from '@/features/erp/format';
 import { useLoja } from '@/features/erp/loja';
 import { Empty, Field, Loading, Modal, PageHeading } from '@/features/erp/shared';
-import { appRoute } from './root';
+import { pontoRoute } from './pessoal.rota';
 
-export const pessoalRoute = createRoute({ getParentRoute: () => appRoute, path: 'pessoal', component: Pessoal });
-export const pontoRoute = createRoute({ getParentRoute: () => appRoute, path: 'ponto', component: MeuPonto });
-export const muralRoute = createRoute({ getParentRoute: () => appRoute, path: 'mural', component: Mural });
 
 type Pessoa = { usuario_id: string; nome: string; ativo: boolean; salario: number; jornada_min: number; comissao_pct: number; nascimento: string | null; telefone: string | null };
 type Espelho = { pessoa: string; trabalhado: number; previsto: number; banco_horas: number; atrasos: number; faltas: number;
@@ -29,7 +26,7 @@ const equipeQuery = { queryKey: ['erp', 'equipe-lista'], queryFn: () => tabela<P
 const atualizar = (qc: ReturnType<typeof useQueryClient>) => qc.invalidateQueries({ queryKey: ['erp'] });
 
 const abas = ['Hoje', 'Pessoas', 'Escala', 'Ponto', 'Folgas e faltas', 'Vales', 'Folha', 'Desempenho'] as const;
-function Pessoal() {
+export function Pessoal() {
   const [aba, setAba] = useState<(typeof abas)[number]>('Hoje');
   const equipe = useQuery(equipeQuery);
   if (equipe.isPending) return <Loading />;
@@ -518,7 +515,7 @@ function Desempenho() {
 }
 
 // ===== PONTO DE QUEM TRABALHA NO CAIXA =====
-function MeuPonto() {
+export function MeuPonto() {
   const { user } = pontoRoute.useRouteContext();
   const acesso = useAcesso();
   const { loja } = useLoja();
@@ -584,7 +581,7 @@ type Tarefa = { id: string; titulo: string; detalhe: string | null; responsavel_
 type Ocorrencia = { id: string; quem: string; tipo: string; texto: string; criado_em: string };
 const nomeOcorrencia: Record<string, string> = { ocorrencia: 'Ocorrência', turno: 'Recado de turno', quebra: 'Quebra/avaria', manutencao: 'Manutenção', cliente: 'Cliente' };
 
-function Mural() {
+export function Mural() {
   const acesso = useAcesso();
   const dono = acesso.papel === 'dono';
   const { loja } = useLoja();

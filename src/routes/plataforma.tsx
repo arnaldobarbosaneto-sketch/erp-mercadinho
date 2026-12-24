@@ -1,4 +1,3 @@
-import { createRoute } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
@@ -24,16 +23,14 @@ import { dataBR, dataHora, dinheiro, numero } from '@/features/erp/format';
 import { ehSegmento, segmentos } from '@/features/erp/segmentos';
 import { Empty, Field, Loading, Modal, PageHeading, Submit } from '@/features/erp/shared';
 import { linkWhatsApp } from '@/features/erp/whatsapp';
-import { appRoute } from './root';
 
-export const plataformaRoute = createRoute({ getParentRoute: () => appRoute, path: 'plataforma', component: Plataforma });
 
 const selectCls = 'h-10 w-full rounded-md border bg-background px-3 text-sm';
 const nomeSituacao = { ok: 'Em dia', avisar: 'Vence logo', atrasada: 'Atrasada', bloqueada: 'Só consulta' } as const;
 const corSituacao = { ok: 'status-open', avisar: 'bg-warning-soft', atrasada: 'bg-warning-soft', bloqueada: 'bg-destructive text-white' } as const;
 const nomeStatus = { teste: 'teste', ativa: 'pagante', cortesia: 'cortesia', cancelada: 'cancelada' } as const;
 
-function Plataforma() {
+export function Plataforma() {
   const { a } = useAssinatura();
   const contas = useQuery({ queryKey: ['erp', 'plataforma', 'contas'], queryFn: plataformaContas, enabled: !!a?.admin });
   const [busca, setBusca] = useState('');

@@ -1,4 +1,3 @@
-import { createRoute } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -12,14 +11,12 @@ import { useLoja } from '@/features/erp/loja';
 import { embalagensQuery, estoqueQuery } from '@/features/erp/queries';
 import { Scanner } from '@/features/erp/scanner';
 import { Empty, Loading, PageHeading, SearchField } from '@/features/erp/shared';
-import { appRoute } from './root';
 
-export const inventarioRoute = createRoute({ getParentRoute: () => appRoute, path: 'inventario', component: Inventario });
 
 // contagem guardada no aparelho: dá para contar aos poucos e terminar depois
 const chave = (lojaId: string) => `erp:inventario:${lojaId}`;
 
-function Inventario() {
+export function Inventario() {
   const qc = useQueryClient();
   const { loja } = useLoja();
   const estoque = useQuery(estoqueQuery(loja.id));

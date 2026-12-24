@@ -1,4 +1,3 @@
-import { createRoute } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
@@ -9,9 +8,7 @@ import { rodar } from '@/features/erp/acoes';
 import { hoje } from '@/features/erp/format';
 import { useLoja } from '@/features/erp/loja';
 import { Empty, Loading, PageHeading } from '@/features/erp/shared';
-import { appRoute } from './root';
 
-export const checklistRoute = createRoute({ getParentRoute: () => appRoute, path: 'checklist', component: Checklist });
 
 const momentos = [
   ['abrir', 'Ao abrir'],
@@ -31,7 +28,7 @@ function segunda(dia: string) {
   return d.toISOString().slice(0, 10);
 }
 
-function Checklist() {
+export function Checklist() {
   const qc = useQueryClient();
   const { loja } = useLoja();
   const dia = hoje();

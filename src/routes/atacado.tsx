@@ -1,4 +1,3 @@
-import { createRoute } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Plus, Trash2, UsersRound } from 'lucide-react';
@@ -11,11 +10,9 @@ import { texto } from '@/features/erp/produto-form';
 import { comTabela } from '@/features/erp/promocao';
 import { clientesQuery, produtosQuery, tabelasPrecoQuery } from '@/features/erp/queries';
 import { Empty, Field, Loading, Modal, PageHeading, SearchField, Submit } from '@/features/erp/shared';
-import { appRoute } from './root';
 
-export const atacadoRoute = createRoute({ getParentRoute: () => appRoute, path: 'atacado', component: Atacado });
 
-function Atacado() {
+export function Atacado() {
   const { data, isPending } = useQuery(tabelasPrecoQuery());
   const clientes = useQuery(clientesQuery());
   const [aberta, setAberta] = useState<string | null>(null);

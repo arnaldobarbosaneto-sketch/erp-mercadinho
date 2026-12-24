@@ -1,4 +1,3 @@
-import { createRoute } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Minus, Package, Plus, ShoppingCart } from 'lucide-react';
@@ -10,7 +9,7 @@ import { dataBR, dinheiro, quantidade } from '@/features/erp/format';
 import { Scanner } from '@/features/erp/scanner';
 import { Field, Loading, Modal, SearchField } from '@/features/erp/shared';
 import { linkWhatsApp, textoPedidoCliente } from '@/features/erp/whatsapp';
-import { rootRoute } from './root';
+import { vitrineRoute, consultaRoute, tvRoute } from './vitrine.rota';
 
 // Páginas sem login: só existem se a loja ligar a vitrine em Lojas.
 const vitrineQuery = (lojaId: string) => ({ queryKey: ['vitrine', lojaId], queryFn: () => getVitrine(lojaId), refetchInterval: 5 * 60_000, retry: 1 });
@@ -39,9 +38,8 @@ function Preco({ p, grande = false }: { p: ItemVitrine; grande?: boolean }) {
 }
 
 // ---------- catálogo e pedido pelo WhatsApp ----------
-export const vitrineRoute = createRoute({ getParentRoute: () => rootRoute, path: 'v/$lojaId', component: Catalogo });
 
-function Catalogo() {
+export function Catalogo() {
   const { lojaId } = vitrineRoute.useParams();
   const { data, isPending, error } = useQuery(vitrineQuery(lojaId));
   const [busca, setBusca] = useState('');
@@ -176,9 +174,8 @@ function FecharPedido({ loja, itens }: { loja: { nome: string; whatsapp: string 
 }
 
 // ---------- consulta de preço (tablet ou celular na loja, com leitor) ----------
-export const consultaRoute = createRoute({ getParentRoute: () => rootRoute, path: 'preco/$lojaId', component: Consulta });
 
-function Consulta() {
+export function Consulta() {
   const { lojaId } = consultaRoute.useParams();
   const { data, isPending, error } = useQuery(vitrineQuery(lojaId));
   const [busca, setBusca] = useState('');
@@ -231,9 +228,8 @@ function Consulta() {
 }
 
 // ---------- TV de ofertas ----------
-export const tvRoute = createRoute({ getParentRoute: () => rootRoute, path: 'tv/$lojaId', component: Tv });
 
-function Tv() {
+export function Tv() {
   const { lojaId } = tvRoute.useParams();
   const { data, isPending, error } = useQuery(vitrineQuery(lojaId));
   const [pagina, setPagina] = useState(0);

@@ -1,4 +1,3 @@
-import { createRoute } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { MessageCircle } from 'lucide-react';
@@ -9,11 +8,9 @@ import { sugestaoQuery } from '@/features/erp/queries';
 import { Empty, Loading, PageHeading } from '@/features/erp/shared';
 import { linkWhatsApp, textoPedido } from '@/features/erp/whatsapp';
 import type { Sugestao } from '@/features/erp/api';
-import { appRoute } from './root';
 
-export const sugestaoRoute = createRoute({ getParentRoute: () => appRoute, path: 'sugestao', component: SugestaoCompra });
 
-function SugestaoCompra() {
+export function SugestaoCompra() {
   const { loja } = useLoja();
   const [dias, setDias] = useState(7);
   const { data, isPending, error } = useQuery(sugestaoQuery(loja.id, dias));

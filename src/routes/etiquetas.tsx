@@ -1,4 +1,3 @@
-import { createRoute } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Printer, Tag, X } from 'lucide-react';
@@ -9,9 +8,7 @@ import type { Produto } from '@/features/erp/model';
 import { precoItem } from '@/features/erp/promocao';
 import { produtosQuery, promocoesQuery } from '@/features/erp/queries';
 import { Empty, Loading, PageHeading, SearchField } from '@/features/erp/shared';
-import { appRoute } from './root';
 
-export const etiquetasRoute = createRoute({ getParentRoute: () => appRoute, path: 'etiquetas', component: Etiquetas });
 
 export function Barras({ codigo, className = '' }: { codigo: string; className?: string }) {
   const bits = barrasEan13(codigo);
@@ -23,7 +20,7 @@ export function Barras({ codigo, className = '' }: { codigo: string; className?:
   );
 }
 
-function Etiquetas() {
+export function Etiquetas() {
   const produtos = useQuery(produtosQuery());
   const promocoes = useQuery(promocoesQuery());
   const [ids, setIds] = useState<string[]>([]);

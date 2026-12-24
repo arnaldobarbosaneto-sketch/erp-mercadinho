@@ -1,4 +1,3 @@
-import { createRoute } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -12,9 +11,7 @@ import { colunas, exemplosPlanilha, lerPlanilha, type Tipo } from '@/features/er
 import { baixar } from '@/features/erp/arquivos';
 import { produtosDosXmls } from '@/features/erp/xml-produtos';
 import { PageHeading } from '@/features/erp/shared';
-import { appRoute } from './root';
 
-export const importarRoute = createRoute({ getParentRoute: () => appRoute, path: 'importar', component: Importar });
 
 const exemplos: Record<Tipo, string> = {
   produtos: 'nome | código de barras | categoria | unidade (UN ou KG) | preço | custo | estoque | ncm (opcional)',
@@ -57,7 +54,7 @@ async function lerArquivo(arquivo: File) {
   }
 }
 
-function Importar() {
+export function Importar() {
   const qc = useQueryClient();
   const { loja } = useLoja();
   const [tipo, setTipo] = useState<Tipo>('produtos');

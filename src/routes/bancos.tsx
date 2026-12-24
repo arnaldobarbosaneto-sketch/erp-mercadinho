@@ -1,4 +1,3 @@
-import { createRoute } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowLeftRight, Landmark, Plus } from 'lucide-react';
@@ -10,9 +9,7 @@ import { dataBR, dinheiro, hoje, numero } from '@/features/erp/format';
 import { useLoja } from '@/features/erp/loja';
 import { lojasQuery } from '@/features/erp/queries';
 import { Empty, Field, Loading, Modal, PageHeading, Submit } from '@/features/erp/shared';
-import { appRoute } from './root';
 
-export const bancosRoute = createRoute({ getParentRoute: () => appRoute, path: 'bancos', component: Bancos });
 
 type Banco = { id: string; nome: string; tipo: string; ativo: boolean; saldo: number; saldo_inicial: number };
 type Recebivel = { id: string; forma: string; venda_em: string; previsto: string; bruto: number; taxa: number; liquido: number };
@@ -22,7 +19,7 @@ const selectCls = 'h-10 w-full rounded-md border bg-background px-3 text-sm';
 const bancosQuery = { queryKey: ['erp', 'bancos'], queryFn: () => chamar<Banco[]>('saldos_bancos') };
 const configQuery = { queryKey: ['erp', 'financeiro-config'], queryFn: async () => (await tabela<Record<string, unknown>>('financeiro_config'))[0] ?? {} };
 
-function Bancos() {
+export function Bancos() {
   const [aba, setAba] = useState<(typeof abas)[number]>('Saldos');
   return (
     <>

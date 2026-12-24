@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAparencia } from '@/features/erp/aparencia';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowLeftRight, FileText, MessageCircle, Printer, Undo2 } from 'lucide-react';
+import { ArrowLeftRight, FileText, Printer, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { operar } from '@/features/erp/api';
@@ -15,7 +15,7 @@ import { comprovanteQuery } from '@/features/erp/queries';
 import { cartKey, centavos, dataHora, dinheiro, numero, quantidade } from '@/features/erp/format';
 import { formaLabel, formas, type Forma } from '@/features/erp/model';
 import { useLoja } from '@/features/erp/loja';
-import { linkWhatsApp, textoComprovante } from '@/features/erp/whatsapp';
+import { MandarCupom } from '@/features/erp/cupom-whatsapp';
 import { trocaKey } from '@/features/erp/troca';
 import { Empty, Field, Loading, Modal } from '@/features/erp/shared';
 import { tabela } from '@/features/erp/avancado';
@@ -58,12 +58,7 @@ function Comprovante() {
           <Printer />
           Imprimir
         </Button>
-        <Button asChild variant="outline" className="h-12">
-          <a href={linkWhatsApp(venda.clientes?.telefone, textoComprovante(venda, itens, pagamentos))} target="_blank" rel="noreferrer">
-            <MessageCircle />
-            WhatsApp
-          </a>
-        </Button>
+        <MandarCupom vendaId={venda.id} />
         {!venda.cancelada_em && <NotaDaVenda venda={venda} itens={itens} />}
         {!venda.cancelada_em && <PedirAvaliacao venda={venda} loja={venda.lojas?.nome ?? ''} telefone={venda.clientes?.telefone} />}
         {podeDevolver && (

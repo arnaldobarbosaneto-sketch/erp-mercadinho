@@ -40,7 +40,7 @@ export function textoResumoDia(loja: string, r: Resumo, fechamento: { esperado: 
 type VendaTexto = { criado_em: string; subtotal: number; desconto: number; total: number; troco: number; lojas: { nome: string } | null };
 type ItemTexto = { descricao: string; quantidade: number; preco_unitario: number; total: number };
 
-export function textoComprovante(venda: VendaTexto, itens: ItemTexto[], pagamentos: { forma: string; valor: number }[]) {
+export function textoComprovante(venda: VendaTexto, itens: ItemTexto[], pagamentos: { forma: string; valor: number }[], nota?: { numero: number; url: string | null } | null) {
   const linhas = [
     `*${venda.lojas?.nome ?? 'Comprovante'}*`,
     dataHora(venda.criado_em),
@@ -52,7 +52,8 @@ export function textoComprovante(venda: VendaTexto, itens: ItemTexto[], pagament
     ...pagamentos.map((p) => `${formaLabel(p.forma)}: ${dinheiro(p.valor)}`),
     ...(venda.troco > 0 ? [`Troco: ${dinheiro(venda.troco)}`] : []),
     '',
-    'Não é documento fiscal.',
+    // com nota: o link do QR Code abre a NFC-e no site da SEFAZ
+    nota ? `Nota fiscal (NFC-e) nº ${nota.numero}${nota.url ? `\nConsulte: ${nota.url}` : ''}` : 'Não é documento fiscal.',
   ];
   return linhas.join('\n');
 }

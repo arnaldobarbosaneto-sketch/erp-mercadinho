@@ -1,4 +1,3 @@
-import { createRoute } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -14,11 +13,9 @@ import { texto } from '@/features/erp/produto-form';
 import { useLoja } from '@/features/erp/loja';
 import type { Loja } from '@/features/erp/model';
 import { Field, Modal, PageHeading, Submit } from '@/features/erp/shared';
-import { appRoute } from './root';
 
-export const lojasRoute = createRoute({ getParentRoute: () => appRoute, path: 'lojas', component: Lojas });
 
-function Lojas() {
+export function Lojas() {
   const { lojas, loja, setLojaId } = useLoja();
   const [editando, setEditando] = useState<Loja | 'nova' | null>(null);
 

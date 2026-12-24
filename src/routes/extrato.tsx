@@ -1,4 +1,3 @@
-import { createRoute } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -12,14 +11,12 @@ import { useLoja } from '@/features/erp/loja';
 import { categoriasPagar, categoriasReceber, type Conta } from '@/features/erp/model';
 import { lerOfx } from '@/features/erp/ofx';
 import { Empty, Field, Loading, Modal, PageHeading, Submit } from '@/features/erp/shared';
-import { appRoute } from './root';
 
-export const extratoRoute = createRoute({ getParentRoute: () => appRoute, path: 'extrato', component: Extrato });
 
 type Mov = Awaited<ReturnType<typeof getExtrato>>[number];
 const dias = (a: string, b: string) => Math.abs(new Date(a).getTime() - new Date(b).getTime()) / 86_400_000;
 
-function Extrato() {
+export function Extrato() {
   const qc = useQueryClient();
   const extrato = useQuery({ queryKey: ['erp', 'extrato'], queryFn: getExtrato });
   const contas = useQuery({ queryKey: ['erp', 'contas-todas'], queryFn: () => getTabela('contas') as Promise<Conta[]> });
