@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { chaveEmGrupos, cpfValido, emitenteDaLoja, itemDaNota, lerNFCe, semNcm } from './fiscal';
+import { chaveEmGrupos, cpfValido, emitenteDaLoja, itemDaNota, lerNFCe, notasParaContador, semNcm } from './fiscal';
 import type { Loja } from './model';
 
 // XML gerado pelo emissor do programa do Windows (desktop/nfce), autorizado em homologação
@@ -47,5 +47,20 @@ describe('NFC-e', () => {
     expect(emitenteDaLoja({ ...loja, cnpj: null, cod_municipio: '24' }).falta).toEqual(['CNPJ', 'código IBGE da cidade']);
     const p = { id: 'abcdef12-0000', nome: 'Queijo', codigo_barras: null, unidade: 'KG', ncm: '04069090', cest: null, cfop: '5405', csosn: '500', origem: 0 };
     expect(itemDaNota(p, 0.5, 20)).toMatchObject({ produto_id: 'abcdef12-0000', codigo: 'abcdef12', unidade: 'KG', cfop: '5405', csosn: '500', quantidade: 0.5, total: 20 });
+  });
+});
+
+describe('notasParaContador', () => {
+  it('leva só as notas de produção que a SEFAZ respondeu', () => {
+    const r = notasParaContador([
+      { chave: 'A', ambiente: 1, status: 'autorizada', xml: '<a/>', dono_id: 'd' },
+      { chave: 'B', ambiente: 2, status: 'autorizada', xml: '<b/>' }, // teste
+      { chave: 'C', ambiente: 1, status: 'cancelada', xml: '<c/>' },
+      { chave: 'D', ambiente: 1, status: 'contingencia', xml: '<d/>' },
+      { chave: 'E', ambiente: 1, status: 'rejeitada', xml: '<e/>' },
+    ]);
+    expect(r.arquivos.map((a) => a.nome)).toEqual(['notas/A-nfce.xml', 'notas/C-nfce.xml']);
+    expect(r.resumo).toEqual([{ chave: 'A', ambiente: 1, status: 'autorizada' }, { chave: 'C', ambiente: 1, status: 'cancelada' }]);
+    expect([r.canceladas, r.esperando]).toEqual([1, 1]);
   });
 });

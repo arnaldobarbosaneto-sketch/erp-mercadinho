@@ -262,3 +262,15 @@ export async function emitirNota(entrada: EntradaNota): Promise<NotaLocal | { er
 }
 // o Electron embrulha o erro: mostra só a mensagem
 export const erroDoWindows = (e: unknown) => (e instanceof Error ? e.message : String(e)).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+
+// pacote do contador: só produção (nota de teste não conta) e só o que a SEFAZ já respondeu
+export function notasParaContador(notas: Record<string, unknown>[]) {
+  const doMes = notas.filter((n) => Number(n.ambiente) === 1);
+  const valem = doMes.filter((n) => ['autorizada', 'cancelada', 'denegada'].includes(String(n.status)));
+  return {
+    arquivos: valem.filter((n) => n.xml).map((n) => ({ nome: `notas/${n.chave}-nfce.xml`, conteudo: String(n.xml) })),
+    resumo: valem.map(({ xml, dono_id, emitida_por, ...n }) => n), // eslint-disable-line @typescript-eslint/no-unused-vars
+    canceladas: valem.filter((n) => n.status === 'cancelada').length,
+    esperando: doMes.filter((n) => n.status === 'contingencia').length,
+  };
+}

@@ -3,6 +3,7 @@
 import { supabase } from '@/lib/supabase';
 import type { Cliente, Dre, Ficha, Fluxo, Fornecedor, Loja, Painel, Produto, Promocao, Resumo } from './model';
 import { centavos } from './format';
+import { livre } from './avancado';
 
 type Resposta = { data: unknown; error: { message: string; code?: string } | null };
 
@@ -202,12 +203,12 @@ export async function lancarDoExtrato({ data }: { data: { id: string; lojaId: st
 export const tabelasBackup = [
   'lojas', 'produtos', 'estoques', 'estoque_movimentos', 'embalagens', 'kit_itens', 'promocoes', 'clientes', 'autorizados', 'rancho_itens',
   'avisos', 'fiado_lancamentos', 'vendas', 'venda_itens', 'venda_pagamentos', 'devolucoes', 'devolucao_itens', 'caixas', 'caixa_movimentos',
-  'fornecedores', 'entradas', 'entrada_itens', 'contas', 'extrato',
+  'fornecedores', 'entradas', 'entrada_itens', 'contas', 'extrato', 'notas_fiscais', 'inutilizacoes',
 ] as const;
 // shortcut: páginas de 1000 sem ORDER BY; o Postgres devolve na mesma ordem se nada mudar durante o backup. Ordenar por chave se der diferença.
 export function getTabela(nome: (typeof tabelasBackup)[number], filtro?: { coluna: string; de: string; ate: string }) {
   return todas((de, ate) => {
-    let q = supabase.from(nome).select('*');
+    let q = livre.from(nome).select('*'); // notas_fiscais e inutilizacoes (018) ainda não estão nos tipos gerados
     if (filtro) q = q.gte(filtro.coluna, filtro.de).lte(filtro.coluna, filtro.ate);
     return q.range(de, ate);
   }) as Promise<Record<string, unknown>[]>;
