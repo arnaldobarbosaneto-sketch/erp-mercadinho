@@ -33,8 +33,8 @@
           ? d.planos
               .map(
                 (p) => `<article class="plano"><h3>${esc(p.nome)}</h3>
-                <p class="preco">${real(p.preco)} <small>por mês</small></p>
-                <p class="lojas">${p.max_lojas === null ? 'Lojas sem limite' : p.max_lojas === 1 ? 'Para 1 loja' : `Até ${p.max_lojas} lojas`}</p>
+                <p class="preco">${real(p.preco)} <small>por mês, por loja</small></p>
+                <p class="lojas">${p.nfce ? 'Caixa, estoque, fiado e nota fiscal (NFC-e)' : 'Caixa, estoque e fiado, sem nota fiscal'}</p>
                 <a class="botao" href="${raiz}#/auth?criar=1">Testar grátis</a></article>`,
               )
               .join('')

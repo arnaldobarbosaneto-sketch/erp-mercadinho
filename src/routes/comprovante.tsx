@@ -21,6 +21,7 @@ import { Empty, Field, Loading, Modal } from '@/features/erp/shared';
 import { tabela } from '@/features/erp/avancado';
 import { emitirNota, fiscal, itemDaNota, semNcm, type NotaLocal } from '@/features/erp/fiscal';
 import { estadoFiscalQuery } from '@/features/erp/fiscal-ajustes';
+import { useAssinatura } from '@/features/erp/assinatura';
 
 export const comprovanteRoute = createRoute({
   getParentRoute: () => appRoute,
@@ -263,6 +264,7 @@ function Devolucao({ dados, trocar, onPronto }: { dados: Dados; trocar: boolean;
 
 // NFC-e da venda: imprime a que já saiu ou emite agora (venda feita no celular, ou sem NCM na hora)
 function NotaDaVenda({ venda, itens }: { venda: Dados['venda']; itens: Dados['itens'] }) {
+  const planoComNota = useAssinatura().a?.nfce !== false;
   const qc = useQueryClient();
   const estado = useQuery(estadoFiscalQuery);
   const notas = useQuery({
@@ -284,7 +286,7 @@ function NotaDaVenda({ venda, itens }: { venda: Dados['venda']; itens: Dados['it
         </Link>
       </Button>
     );
-  if (!estado.data?.pronto || estado.data.config?.loja_id !== venda.loja_id || notas.isPending) return null;
+  if (!planoComNota || !estado.data?.pronto || estado.data.config?.loja_id !== venda.loja_id || notas.isPending) return null;
 
   async function emitir() {
     if (busy) return;

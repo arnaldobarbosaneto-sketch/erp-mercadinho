@@ -85,7 +85,7 @@ type ApiFiscal = {
   reemitir: (chave: string, e: Partial<EntradaNota>) => Promise<NotaLocal>;
   transmitir: () => Promise<NotaLocal[]>;
   cancelar: (chave: string, justificativa: string) => Promise<NotaLocal>;
-  inutilizar: (inicio: number, fim: number, justificativa: string) => Promise<{ protocolo: string; serie: number; inicio: number; fim: number; ambiente: number }>;
+  inutilizar: (inicio: number, fim: number, justificativa: string) => Promise<{ protocolo: string; serie: number; inicio: number; fim: number; ambiente: number; xml?: string }>;
   notas: () => Promise<NotaLocal[]>;
   nota: (chave: string) => Promise<NotaLocal | null>;
   naoSincronizadas: () => Promise<NotaLocal[]>;
@@ -263,14 +263,25 @@ export async function emitirNota(entrada: EntradaNota): Promise<NotaLocal | { er
 // o Electron embrulha o erro: mostra só a mensagem
 export const erroDoWindows = (e: unknown) => (e instanceof Error ? e.message : String(e)).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
 
+type ComXml = Record<string, unknown> & { chave?: unknown; xml?: unknown; evento_xml?: unknown };
+/** Arquivos XML para o contador: a nota e, se cancelada, o evento de cancelamento. */
+export const xmlsDasNotas = (notas: ComXml[]) =>
+  notas.flatMap((n) => [
+    ...(n.xml ? [{ nome: `notas/${n.chave}-nfce.xml`, conteudo: String(n.xml) }] : []),
+    ...(n.evento_xml ? [{ nome: `notas/${n.chave}-cancelamento.xml`, conteudo: String(n.evento_xml) }] : []),
+  ]);
+export const xmlsDasInutilizacoes = (lista: Record<string, unknown>[]) =>
+  lista.filter((i) => i.xml).map((i) => ({ nome: `inutilizacoes/serie${i.serie}_${i.inicio}-${i.fim}.xml`, conteudo: String(i.xml) }));
+
 // pacote do contador: só produção (nota de teste não conta) e só o que a SEFAZ já respondeu
-export function notasParaContador(notas: Record<string, unknown>[]) {
+export function notasParaContador(notas: ComXml[]) {
   const doMes = notas.filter((n) => Number(n.ambiente) === 1);
   const valem = doMes.filter((n) => ['autorizada', 'cancelada', 'denegada'].includes(String(n.status)));
   return {
-    arquivos: valem.filter((n) => n.xml).map((n) => ({ nome: `notas/${n.chave}-nfce.xml`, conteudo: String(n.xml) })),
-    resumo: valem.map(({ xml, dono_id, emitida_por, ...n }) => n), // eslint-disable-line @typescript-eslint/no-unused-vars
-    canceladas: valem.filter((n) => n.status === 'cancelada').length,
+    arquivos: xmlsDasNotas(valem),
+    resumo: valem.map(({ xml, evento_xml, dono_id, emitida_por, ...n }) => n), // eslint-disable-line @typescript-eslint/no-unused-vars
+    // cancelada antes da 022: o XML do cancelamento só está no programa do Windows
+    cancelamentosSemXml: valem.filter((n) => n.status === 'cancelada' && !n.evento_xml).length,
     esperando: doMes.filter((n) => n.status === 'contingencia').length,
   };
 }

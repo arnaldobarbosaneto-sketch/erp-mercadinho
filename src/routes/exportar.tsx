@@ -1,23 +1,23 @@
 import { createRoute } from '@tanstack/react-router';
 import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Archive, Briefcase, Download, Send } from 'lucide-react';
+import { Archive, Briefcase, Copy, Download, KeyRound, MessageCircle, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { getDre, getTabela, tabelasBackup } from '@/features/erp/api';
+import { contadorDesligar, contadorSenhaNova, contadorSituacao, getDre, getTabela, tabelasBackup } from '@/features/erp/api';
+import { rodar } from '@/features/erp/acoes';
+import { useLoja } from '@/features/erp/loja';
+import { SITE_URL } from '@/features/erp/marca';
+import { linkWhatsApp } from '@/features/erp/whatsapp';
 import { baixar, csv, zip } from '@/features/erp/arquivos';
-import { hoje } from '@/features/erp/format';
-import { notasParaContador } from '@/features/erp/fiscal';
+import { dataHora, hoje, mesAnterior } from '@/features/erp/format';
+import { notasParaContador, xmlsDasInutilizacoes } from '@/features/erp/fiscal';
 import { Field, PageHeading } from '@/features/erp/shared';
 import { appRoute } from './root';
 
 export const exportarRoute = createRoute({ getParentRoute: () => appRoute, path: 'exportar', component: Exportar });
 
-function mesAnterior() {
-  const d = new Date(`${hoje().slice(0, 7)}-01T12:00:00Z`);
-  d.setUTCMonth(d.getUTCMonth() - 1);
-  return d.toISOString().slice(0, 7);
-}
 const ultimoDia = (mes: string) => `${mes}-${String(new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0)).getUTCDate()).padStart(2, '0')}`;
 const tabela = (linhas: Record<string, unknown>[]) => (linhas.length ? csv(linhas as Record<string, string>[]) : '﻿(sem registros)');
 
@@ -53,8 +53,9 @@ function Exportar() {
         getTabela('inutilizacoes', noMes).then((l) => l.filter((i) => Number(i.ambiente) === 1)),
       ]);
       const nf = notasParaContador(notas);
-      const noWindows = nf.canceladas + inutilizacoes.length > 0
-        ? `\r\nCancelamentos (${nf.canceladas}) e inutilizações (${inutilizacoes.length}): o XML do evento fica no programa do Windows, em Notas fiscais > Exportar XMLs do mês.\r\n`
+      const inutSemXml = inutilizacoes.filter((i) => !i.xml).length;
+      const noWindows = nf.cancelamentosSemXml + inutSemXml > 0
+        ? `\r\nCancelamentos (${nf.cancelamentosSemXml}) e inutilizações (${inutSemXml}) feitos antes da atualização: o XML do evento fica no programa do Windows, em Notas fiscais > Exportar XMLs do mês.\r\n`
         : '';
       const esperando = nf.esperando ? `\r\n${nf.esperando} nota(s) emitida(s) sem internet ainda esperando a SEFAZ: não estão neste pacote.\r\n` : '';
       const idsVenda = new Set(vendas.map((v) => v.id));
@@ -72,8 +73,9 @@ function Exportar() {
       const blob = zip([
           { nome: 'LEIA-ME.txt', conteudo: `Movimento de ${mes} do mercadinho.\r\nArquivos CSV separados por ponto e vírgula (abrem no Excel).\r\nValores em reais; datas em horário de Brasília.\r\nPasta notas: XML de cada NFC-e autorizada ou cancelada no mês (produção).\r\n${noWindows}${esperando}` },
           { nome: 'notas_fiscais.csv', conteudo: tabela(nf.resumo) },
-          { nome: 'inutilizacoes.csv', conteudo: tabela(inutilizacoes) },
+          { nome: 'inutilizacoes.csv', conteudo: tabela(inutilizacoes.map(({ xml, ...i }) => i)) }, // eslint-disable-line @typescript-eslint/no-unused-vars
           ...nf.arquivos,
+          ...xmlsDasInutilizacoes(inutilizacoes),
           { nome: 'resultado.csv', conteudo: tabela(resultado) },
           { nome: 'vendas.csv', conteudo: tabela(vendas) },
           { nome: 'vendas_itens.csv', conteudo: tabela(itens) },
@@ -150,6 +152,7 @@ function Exportar() {
           </>
         )}
       </section>
+      <AcessoContador />
       <section className="metric-card grid max-w-xl gap-4">
         <h2 className="flex items-center gap-2 font-semibold">
           <Archive className="size-5" /> Backup completo
@@ -162,5 +165,90 @@ function Exportar() {
         </Button>
       </section>
     </>
+  );
+}
+
+const cnpjBonito = (c: string) => c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+
+// o contador baixa sozinho os XMLs do mês na Área do contador, com o CNPJ da loja e esta senha
+function AcessoContador() {
+  const { loja } = useLoja();
+  const qc = useQueryClient();
+  const chave = ['erp', 'contador', loja.id];
+  const situacao = useQuery({ queryKey: chave, queryFn: () => contadorSituacao(loja.id), retry: false });
+  const [senha, setSenha] = useState<string | null>(null);
+  const endereco = `${SITE_URL}#/contador`;
+  const s = situacao.data;
+  if (situacao.isError) return null; // banco ainda sem a migração 022
+  const texto = s?.cnpj && senha ? `Área do contador da ${loja.nome}: ${endereco}\nCNPJ: ${cnpjBonito(s.cnpj)}\nSenha: ${senha}` : '';
+
+  async function gerar() {
+    if (s?.ligado && !confirm('A senha atual para de funcionar. Gerar outra?')) return;
+    try {
+      setSenha(await contadorSenhaNova(loja.id));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Não deu para gerar a senha');
+    }
+    await qc.invalidateQueries({ queryKey: chave });
+  }
+  async function desligar() {
+    if (!confirm('O contador não vai mais conseguir baixar os XMLs. Desligar?')) return;
+    await rodar(() => contadorDesligar(loja.id));
+    setSenha(null);
+    await qc.invalidateQueries({ queryKey: chave });
+  }
+
+  return (
+    <section className="metric-card mb-6 grid max-w-xl gap-4">
+      <h2 className="flex items-center gap-2 font-semibold">
+        <KeyRound className="size-5" /> Acesso do contador
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        O contador entra na Área do contador com o CNPJ desta loja e uma senha, escolhe o mês e baixa os XMLs das notas fiscais sozinho, sem você precisar mandar.
+      </p>
+      {!s ? null : !s.cnpj ? (
+        <p className="text-sm">Primeiro cadastre o CNPJ da loja no programa do Windows, em Ajustes → Nota fiscal.</p>
+      ) : (
+        <>
+          <p className="text-sm">
+            {s.ligado ? (
+              <>
+                Ligado para o CNPJ <b>{cnpjBonito(s.cnpj)}</b>. {s.ultimo_uso ? `O contador baixou pela última vez em ${dataHora(s.ultimo_uso)}.` : 'O contador ainda não entrou.'}
+              </>
+            ) : (
+              <>Desligado. Gere a senha e mande para o contador.</>
+            )}
+          </p>
+          {senha && (
+            <div className="grid gap-3 rounded-lg border p-3">
+              <p className="text-sm">Anote ou mande agora: a senha aparece só desta vez.</p>
+              <p className="font-mono text-xl tracking-wider">{senha}</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Button asChild className="h-11">
+                  <a href={linkWhatsApp(null, texto)} target="_blank" rel="noreferrer">
+                    <MessageCircle />
+                    Mandar pelo WhatsApp
+                  </a>
+                </Button>
+                <Button className="h-11" variant="outline" onClick={() => navigator.clipboard.writeText(texto).then(() => toast.success('Copiado'), () => toast.error('Não deu para copiar'))}>
+                  <Copy />
+                  Copiar
+                </Button>
+              </div>
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button className="h-11" variant={senha ? 'outline' : 'default'} onClick={gerar}>
+              {s.ligado ? 'Trocar a senha' : 'Gerar senha do contador'}
+            </Button>
+            {s.ligado && (
+              <Button className="h-11" variant="ghost" onClick={desligar}>
+                Desligar
+              </Button>
+            )}
+          </div>
+        </>
+      )}
+    </section>
   );
 }

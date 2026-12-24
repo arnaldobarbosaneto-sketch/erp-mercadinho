@@ -53,3 +53,10 @@ export function lerCarrinho(raw: string | null): CartItem[] {
     return [];
   }
 }
+
+/** "2026-11" quando hoje é dezembro: o mês que o contador fecha. */
+export function mesAnterior(dia = hoje()) {
+  const d = new Date(`${dia.slice(0, 7)}-01T12:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() - 1);
+  return d.toISOString().slice(0, 7);
+}

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { chaveEmGrupos, cpfValido, emitenteDaLoja, itemDaNota, lerNFCe, notasParaContador, semNcm } from './fiscal';
+import { chaveEmGrupos, cpfValido, emitenteDaLoja, itemDaNota, lerNFCe, notasParaContador, semNcm, xmlsDasInutilizacoes } from './fiscal';
 import type { Loja } from './model';
 
 // XML gerado pelo emissor do programa do Windows (desktop/nfce), autorizado em homologação
@@ -55,12 +55,19 @@ describe('notasParaContador', () => {
     const r = notasParaContador([
       { chave: 'A', ambiente: 1, status: 'autorizada', xml: '<a/>', dono_id: 'd' },
       { chave: 'B', ambiente: 2, status: 'autorizada', xml: '<b/>' }, // teste
-      { chave: 'C', ambiente: 1, status: 'cancelada', xml: '<c/>' },
+      { chave: 'C', ambiente: 1, status: 'cancelada', xml: '<c/>', evento_xml: '<ev/>' },
+      { chave: 'F', ambiente: 1, status: 'cancelada', xml: '<f/>' }, // cancelada antes da 022: evento só no Windows
       { chave: 'D', ambiente: 1, status: 'contingencia', xml: '<d/>' },
       { chave: 'E', ambiente: 1, status: 'rejeitada', xml: '<e/>' },
     ]);
-    expect(r.arquivos.map((a) => a.nome)).toEqual(['notas/A-nfce.xml', 'notas/C-nfce.xml']);
-    expect(r.resumo).toEqual([{ chave: 'A', ambiente: 1, status: 'autorizada' }, { chave: 'C', ambiente: 1, status: 'cancelada' }]);
-    expect([r.canceladas, r.esperando]).toEqual([1, 1]);
+    expect(r.arquivos.map((a) => a.nome)).toEqual(['notas/A-nfce.xml', 'notas/C-nfce.xml', 'notas/C-cancelamento.xml', 'notas/F-nfce.xml']);
+    expect(r.resumo.map((n) => n.chave)).toEqual(['A', 'C', 'F']);
+    expect(r.resumo[1]).toEqual({ chave: 'C', ambiente: 1, status: 'cancelada' }); // sem XML nem dono no resumo
+    expect([r.cancelamentosSemXml, r.esperando]).toEqual([1, 1]);
+  });
+  it('inutilização com XML vira arquivo', () => {
+    expect(xmlsDasInutilizacoes([{ serie: 2, inicio: 1, fim: 1, xml: '<i/>' }, { serie: 2, inicio: 5, fim: 6, xml: null }])).toEqual([
+      { nome: 'inutilizacoes/serie2_1-1.xml', conteudo: '<i/>' },
+    ]);
   });
 });

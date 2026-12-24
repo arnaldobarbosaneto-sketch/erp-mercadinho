@@ -161,7 +161,7 @@ function Metric({ titulo, valor }: { titulo: string; valor: string }) {
 function RegistrarPagamento({ conta, onClose }: { conta: ContaPlataforma; onClose: () => void }) {
   const qc = useQueryClient();
   const [meses, setMeses] = useState('1');
-  const [valor, setValor] = useState(conta.preco ? conta.preco.toFixed(2).replace('.', ',') : '');
+  const [valor, setValor] = useState((conta.mensal ?? conta.preco) ? (conta.mensal ?? conta.preco)!.toFixed(2).replace('.', ',') : '');
   const [busy, setBusy] = useState(false);
   async function salvar(e: FormEvent) {
     e.preventDefault();
@@ -297,13 +297,13 @@ function Configuracoes() {
   return <FormConfig key={JSON.stringify(data)} inicial={data} />;
 }
 
-type PlanoForm = { id?: number; nome: string; preco: string; max_lojas: string; ativo: boolean };
+type PlanoForm = { id?: number; nome: string; preco: string; nfce: boolean; ativo: boolean };
 
 function FormConfig({ inicial }: { inicial: ConfigPlataforma }) {
   const qc = useQueryClient();
   const [c, setC] = useState({ ...inicial, pix_chave: inicial.pix_chave ?? '', pix_nome: inicial.pix_nome ?? '', whatsapp: inicial.whatsapp ?? '' });
   const [planos, setPlanos] = useState<PlanoForm[]>(
-    inicial.planos.map((p: Plano) => ({ id: p.id, nome: p.nome, preco: p.preco.toFixed(2).replace('.', ','), max_lojas: p.max_lojas === null ? '' : String(p.max_lojas), ativo: p.ativo })),
+    inicial.planos.map((p: Plano) => ({ id: p.id, nome: p.nome, preco: p.preco.toFixed(2).replace('.', ','), nfce: !!p.nfce, ativo: p.ativo })),
   );
   const [busy, setBusy] = useState(false);
   const mudarPlano = (i: number, campos: Partial<PlanoForm>) => setPlanos((ps) => ps.map((p, j) => (j === i ? { ...p, ...campos } : p)));
@@ -317,7 +317,7 @@ function FormConfig({ inicial }: { inicial: ConfigPlataforma }) {
       plataformaSalvarConfig({
         data: {
           ...c,
-          planos: lista.map((p, i) => ({ id: p.id, nome: p.nome.trim(), preco: numero(p.preco), max_lojas: p.max_lojas ? Number(p.max_lojas) : null, ativo: p.ativo, ordem: i + 1 })),
+          planos: lista.map((p, i) => ({ id: p.id, nome: p.nome.trim(), preco: numero(p.preco), nfce: p.nfce, ativo: p.ativo, ordem: i + 1 })),
         },
       }),
     );
@@ -358,19 +358,20 @@ function FormConfig({ inicial }: { inicial: ConfigPlataforma }) {
             <Field label="Nome">
               <Input value={p.nome} onChange={(e) => mudarPlano(i, { nome: e.target.value })} />
             </Field>
-            <Field label="Preço/mês (R$)">
+            <Field label="Preço/mês por loja (R$)">
               <Input inputMode="decimal" value={p.preco} onChange={(e) => mudarPlano(i, { preco: e.target.value })} />
             </Field>
-            <Field label="Máx. de lojas">
-              <Input type="number" min={1} value={p.max_lojas} placeholder="sem limite" onChange={(e) => mudarPlano(i, { max_lojas: e.target.value })} />
-            </Field>
+            <label className="flex h-10 items-center gap-2 text-sm">
+              <input type="checkbox" checked={p.nfce} onChange={(e) => mudarPlano(i, { nfce: e.target.checked })} />
+              Nota fiscal
+            </label>
             <label className="flex h-10 items-center gap-2 text-sm">
               <input type="checkbox" checked={p.ativo} onChange={(e) => mudarPlano(i, { ativo: e.target.checked })} />
               À venda
             </label>
           </div>
         ))}
-        <Button type="button" variant="outline" className="justify-self-start" onClick={() => setPlanos([...planos, { nome: '', preco: '', max_lojas: '', ativo: true }])}>
+        <Button type="button" variant="outline" className="justify-self-start" onClick={() => setPlanos([...planos, { nome: '', preco: '', nfce: false, ativo: true }])}>
           <Plus />
           Novo plano
         </Button>

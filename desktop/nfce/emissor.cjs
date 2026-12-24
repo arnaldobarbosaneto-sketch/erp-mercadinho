@@ -313,8 +313,10 @@ class Emissor {
     fs.mkdirSync(pasta, { recursive: true });
     const r = S.primeiro(ret, 'retInutNFe');
     const mes = X.dataHoraBR(this.agora()).slice(0, 7);
-    fs.writeFileSync(path.join(pasta, `${mes}_amb${this.ambiente}_serie${serie}_${inicio}-${fim}.xml`), `<ProcInutNFe xmlns="${X.NS}" versao="4.00">${assinado}${r ? r.toString() : ''}</ProcInutNFe>`);
-    return { protocolo: S.texto(ret, 'nProt'), serie, inicio, fim, ambiente: this.ambiente };
+    const xml = `<ProcInutNFe xmlns="${X.NS}" versao="4.00">${assinado}${r ? r.toString() : ''}</ProcInutNFe>`;
+    fs.writeFileSync(path.join(pasta, `${mes}_amb${this.ambiente}_serie${serie}_${inicio}-${fim}.xml`), xml);
+    // o XML vai junto para o banco: o contador baixa na Área do contador
+    return { protocolo: S.texto(ret, 'nProt'), serie, inicio, fim, ambiente: this.ambiente, xml };
   }
 
   async status() {

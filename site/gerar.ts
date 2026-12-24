@@ -59,12 +59,12 @@ const recursos: [string, string][] = [
   ['Preços e promoções', 'Promoção por período, leve 3 pague 2, tabela de atacado por cliente e etiquetas de gôndola para imprimir.'],
   ['Equipe', 'Cada funcionário com seu acesso: o caixa vende, só o dono vê lucro e mexe em preço.'],
   ['Mais de uma loja', 'Estoque e vendas de cada loja separados, com o resultado de todas juntas no painel.'],
-  ['Pacote do contador', 'Vendas, compras, contas e os XMLs das notas do mês prontos para mandar ao contador.'],
+  ['Área do contador', 'O contador entra com o CNPJ da loja e uma senha e baixa sozinho os XMLs das notas do mês. Vendas, compras e contas também saem prontas para mandar.'],
 ];
 
 const perguntas: [string, string][] = [
   ['Preciso de internet para vender?', 'Não. Se a internet cair, o caixa continua vendendo e guarda as vendas no aparelho. Quando a conexão volta, tudo é enviado sozinho. A nota fiscal sai em contingência e é transmitida depois.'],
-  ['O sistema emite nota fiscal?', 'Sim, a NFC-e (cupom fiscal eletrônico), direto na SEFAZ pelo programa do Windows, sem cobrança por nota. A loja precisa do certificado digital A1 e de estar credenciada para NFC-e na SEFAZ do estado. Hoje a emissão está em uso no Rio Grande do Norte; para outros estados, fale com a gente.'],
+  ['O sistema emite nota fiscal?', 'Sim, a NFC-e (cupom fiscal eletrônico), direto na SEFAZ pelo programa do Windows, sem cobrança por nota. Está no plano PDV + Nota fiscal. A loja precisa do certificado digital A1 e de estar credenciada para NFC-e na SEFAZ do estado. Hoje a emissão está em uso no Rio Grande do Norte; para outros estados, fale com a gente.'],
   ['Funciona no celular?', 'Sim. O dono acompanha vendas, estoque e fiado pelo celular, e dá para vender por ele também, usando a câmera como leitor de código de barras. Pode ser instalado como aplicativo na tela inicial.'],
   ['Que equipamentos eu preciso?', 'Um computador com Windows ou um celular. Leitor de código de barras USB, impressora térmica de cupom e balança (Toledo, Filizola, Urano ou com etiqueta de código de barras) são opcionais.'],
   ['Como funciona o teste grátis?', 'Você cria a conta, escolhe o ramo da loja e usa tudo por {dias} dias, sem cartão de crédito. Depois escolhe um plano.'],
@@ -72,7 +72,7 @@ const perguntas: [string, string][] = [
   ['E se eu atrasar?', 'O sistema avisa alguns dias antes de vencer. Depois do vencimento ainda há um prazo com aviso; passado esse prazo, fica só para consulta até o pagamento ser confirmado. Uma venda em andamento nunca é interrompida.'],
   ['Posso levar meus dados se sair?', 'Sim. Em Exportar e backup você baixa produtos, clientes, vendas e financeiro em planilha a qualquer momento.'],
   ['Já tenho produtos cadastrados em outro sistema. Perco tudo?', 'Não. Dá para importar produtos, clientes, fornecedores e o fiado de uma planilha, e o sistema já vem com mais de 40 mil produtos com nome e código de barras.'],
-  ['Tenho mais de uma loja. Serve?', 'Serve. O plano Rede atende várias lojas na mesma conta, cada uma com seu estoque e caixa, e o painel mostra o resultado de todas.'],
+  ['Tenho mais de uma loja. Serve?', 'Serve. Todas as lojas ficam na mesma conta, cada uma com seu estoque e caixa, e o painel mostra o resultado de todas. A mensalidade é por loja.'],
 ];
 
 const nav = (raiz: string, ativo: string) => {
@@ -119,7 +119,7 @@ const ctaFinal = (raiz: string) => `<section class="faixa-cta"><div class="largu
 </div></section>`;
 
 const rodape = (raiz: string) => `<footer class="rodape"><div class="largura rodape-linha">
-  <p>© ${new Date().getFullYear()} ${PRODUTO}. Sistema de gestão para o comércio do bairro.</p>
+  <p>© ${new Date().getFullYear()} ${PRODUTO}. Sistema de gestão para o comércio do bairro. <a href="${raiz}#/contador">Área do contador</a></p>
   <nav aria-label="Ramos">${(Object.keys(segmentos) as Segmento[]).map((s) => `<a href="${raiz}ramos/${s}.html">${esc(segmentos[s].nome)}</a>`).join('')}</nav>
 </div></footer>
 <a class="whats-flutuante" data-whats-flutuante hidden href="#" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp">
@@ -190,10 +190,10 @@ const paginaRecursos: Pagina = {
 const paginaPlanos: Pagina = {
   arquivo: 'planos.html',
   titulo: `Planos e preços | ${PRODUTO}`,
-  descricao: 'Mensalidade simples, paga por Pix, com teste grátis sem cartão. Todos os recursos em todos os planos: caixa, fiado, estoque e nota fiscal.',
+  descricao: 'Dois planos por loja: só o PDV, ou PDV com nota fiscal. Mensalidade paga por Pix, com teste grátis sem cartão.',
   corpo: (raiz) => `<section class="abertura abertura-curta"><div class="largura">
-  <h1>Um preço por mês, com tudo incluído</h1>
-  <p class="lead">Todos os planos têm todos os recursos. O que muda é quantas lojas você tem. Pagamento por Pix, sem fidelidade.</p>
+  <h1>Dois planos, preço por loja</h1>
+  <p class="lead">Os dois planos têm caixa, estoque, fiado, relatórios e o app no celular. O que muda é a nota fiscal. O preço é por loja, pago por Pix, sem fidelidade. No teste grátis vale tudo, inclusive a nota.</p>
 </div></section>
 <section class="secao"><div class="largura">
   <div class="planos" data-planos><p class="carregando">Carregando os planos…</p></div>

@@ -30,6 +30,7 @@ import { useLoja } from '@/features/erp/loja';
 import { Empty, Field, Loading, Modal, PageHeading, SearchField } from '@/features/erp/shared';
 import { cpfValido, emitirNota, fiscal, itemDaNota, nomeStatus, semNcm, type NotaLocal } from '@/features/erp/fiscal';
 import { estadoFiscalQuery } from '@/features/erp/fiscal-ajustes';
+import { useAssinatura } from '@/features/erp/assinatura';
 
 type Concluida = { id: string | null; total: number; troco: number; nota?: NotaLocal | { erro: string } };
 
@@ -474,7 +475,8 @@ function Finalizar({
   const [busy, setBusy] = useState(false);
   const [cpf, setCpf] = useState('');
   const estadoFiscal = useQuery({ ...estadoFiscalQuery, enabled: open && !!fiscal });
-  const emiteNota = !!estadoFiscal.data?.pronto && estadoFiscal.data.config?.loja_id === loja.id;
+  const planoComNota = useAssinatura().a?.nfce !== false;
+  const emiteNota = planoComNota && !!estadoFiscal.data?.pronto && estadoFiscal.data.config?.loja_id === loja.id;
 
   const cliente = clientes.data?.find((c) => c.cliente_id === clienteId);
   // cliente com tabela de atacado: mesmos preços que o banco vai cobrar

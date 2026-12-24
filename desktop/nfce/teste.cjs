@@ -369,6 +369,7 @@ test('cancelar, inutilizar e status', async () => {
   assert.ok(assinaturaValida(evento, cert));
   const i = await e.inutilizar(5, 9, 'Numeracao pulada por falha no sistema');
   assert.strictEqual(i.protocolo, '324260000077777');
+  assert.match(i.xml, /^<ProcInutNFe[\s\S]*<infInut[\s\S]*<\/ProcInutNFe>$/, 'devolve o XML para ir ao banco');
   valida(t.pedidos.at(-1).corpo.match(/<inutNFe[\s\S]*<\/inutNFe>/)[0], 'inutNFe_v4.00.xsd');
   assert.match(t.pedidos.at(-1).corpo, /Id="ID24261234567800019565001000000005000000009"/);
   assert.strictEqual(e.ultimoNumero(), 9, 'pula os inutilizados');

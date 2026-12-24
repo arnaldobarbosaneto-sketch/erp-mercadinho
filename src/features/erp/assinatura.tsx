@@ -119,7 +119,8 @@ function PagarModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const pagos = (planos.data ?? []).filter((p) => p.preco > 0);
   const plano = pagos.find((p) => p.id === (planoId ?? a?.plano_id)) ?? pagos[0];
-  const valor = plano ? Math.round(plano.preco * meses * 100) / 100 : 0;
+  const lojas = a?.lojas ?? 1; // preço por loja
+  const valor = plano ? Math.round(plano.preco * lojas * meses * 100) / 100 : 0;
   const codigo = a?.pix_chave && valor > 0 ? pixCopiaECola({ chave: a.pix_chave, nome: a.pix_nome || 'Mensalidade', cidade: a.pix_cidade || '', valor }) : '';
   useEffect(() => {
     if (codigo) void import('qrcode').then((m) => m.default.toDataURL(codigo, { margin: 1, width: 320 }))
@@ -146,12 +147,13 @@ function PagarModal({ open, onClose }: { open: boolean; onClose: () => void }) {
             <label key={p.id} className="flex items-center gap-3 rounded-md border p-3 text-sm">
               <input type="radio" name="plano" checked={plano?.id === p.id} onChange={() => setPlanoId(p.id)} />
               <span className="flex-1">
-                <b>{p.nome}</b> · {p.max_lojas === null ? 'lojas sem limite' : p.max_lojas === 1 ? '1 loja' : `até ${p.max_lojas} lojas`}
+                <b>{p.nome}</b> · {p.nfce === undefined ? (p.max_lojas === null ? 'lojas sem limite' : p.max_lojas === 1 ? '1 loja' : `até ${p.max_lojas} lojas`) : p.nfce ? 'com nota fiscal' : 'sem nota fiscal'}
               </span>
-              <span>{dinheiro(p.preco)}/mês</span>
+              <span>{dinheiro(p.preco)}/mês{p.nfce !== undefined && ' por loja'}</span>
             </label>
           ))}
         </div>
+        {lojas > 1 && <p className="text-sm text-muted-foreground">{lojas} lojas × {dinheiro(plano?.preco ?? 0)} por mês.</p>}
         <div className="grid grid-cols-4 gap-2" role="group" aria-label="Meses">
           {[1, 3, 6, 12].map((m) => (
             <Button key={m} variant={m === meses ? 'default' : 'outline'} onClick={() => setMeses(m)}>
@@ -199,7 +201,7 @@ export function AjustesAssinatura() {
           <p className="text-sm text-muted-foreground">
             {a.status === 'cortesia'
               ? 'Conta cortesia: sem mensalidade.'
-              : `${nomeStatus[a.status]} · plano ${a.plano ?? '-'}${a.preco ? ` (${dinheiro(a.preco)}/mês)` : ''} · ${situacao === 'bloqueada' ? 'venceu' : 'vence'} em ${dataBR(a.vence_em)}`}
+              : `${nomeStatus[a.status]} · plano ${a.plano ?? '-'}${a.preco ? ` (${dinheiro(a.mensal ?? a.preco)}/mês${(a.lojas ?? 1) > 1 ? `, ${a.lojas} lojas` : ''})` : ''} · ${situacao === 'bloqueada' ? 'venceu' : 'vence'} em ${dataBR(a.vence_em)}`}
           </p>
         </div>
         {a.admin && (
@@ -236,13 +238,13 @@ export function AjustesAssinatura() {
 }
 
 // Números do negócio a partir das contas (a mensalidade mensal conta só quem paga e não está travado)
-export function resumoPlataforma(contas: Pick<ContaPlataforma, 'status' | 'situacao' | 'preco'>[]) {
+export function resumoPlataforma(contas: Pick<ContaPlataforma, 'status' | 'situacao' | 'preco' | 'mensal'>[]) {
   const pagantes = contas.filter((c) => c.status === 'ativa' && c.situacao !== 'bloqueada');
   return {
     contas: contas.length,
     pagantes: pagantes.length,
     teste: contas.filter((c) => c.status === 'teste' && c.situacao !== 'bloqueada').length,
     atrasadas: contas.filter((c) => c.status !== 'cortesia' && c.status !== 'cancelada' && (c.situacao === 'atrasada' || c.situacao === 'bloqueada')).length,
-    mensal: Math.round(pagantes.reduce((s, c) => s + (c.preco ?? 0), 0) * 100) / 100,
+    mensal: Math.round(pagantes.reduce((s, c) => s + (c.mensal ?? c.preco ?? 0), 0) * 100) / 100,
   };
 }

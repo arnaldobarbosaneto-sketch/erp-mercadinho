@@ -758,6 +758,9 @@ export type Assinatura = {
   preco: number | null;
   max_lojas: number | null;
   plano_id: number | null;
+  lojas?: number; // a partir da 022: o preço é por loja
+  mensal?: number;
+  nfce?: boolean; // plano com nota (ou teste grátis); ausente antes da 022 = libera
   pix_chave: string | null;
   pix_nome: string | null;
   pix_cidade: string | null;
@@ -765,7 +768,7 @@ export type Assinatura = {
   informado: boolean;
   pagamentos: { valor: number; meses: number; status: 'informado' | 'confirmado' | 'recusado'; informado_em: string; confirmado_em: string | null }[];
 };
-export type Plano = { id: number; nome: string; preco: number; max_lojas: number | null; ativo: boolean; ordem: number };
+export type Plano = { id: number; nome: string; preco: number; max_lojas: number | null; ativo: boolean; ordem: number; nfce?: boolean };
 export async function minhaAssinatura() {
   return ou(await rpcLivre('minha_assinatura')) as Assinatura;
 }
@@ -793,6 +796,7 @@ export type ContaPlataforma = {
   plano_id: number | null;
   plano: string | null;
   preco: number | null;
+  mensal?: number | null;
   informado: { id: number; valor: number; meses: number; em: string } | null;
 };
 export type ConfigPlataforma = { pix_chave: string | null; pix_nome: string | null; pix_cidade: string; whatsapp: string | null; dias_teste: number; dias_aviso: number; dias_carencia: number; planos: Plano[] };
@@ -824,4 +828,31 @@ export async function plataformaInteressados() {
 }
 export async function plataformaAtender({ data }: { data: { id: number; atendido: boolean } }) {
   return comoEscrita(await rpcLivre('plataforma_atender', { p_id: data.id, p_atendido: data.atendido }));
+}
+
+// ---- área do contador (migração 022)
+export type SituacaoContador = { cnpj: string | null; ligado: boolean; criado_em: string | null; ultimo_uso: string | null };
+export async function contadorSituacao(lojaId: string) {
+  return ou(await rpcLivre('contador_situacao', { p_loja_id: lojaId })) as SituacaoContador;
+}
+export async function contadorSenhaNova(lojaId: string) {
+  return ou(await rpcLivre('contador_senha_nova', { p_loja_id: lojaId })) as string;
+}
+export async function contadorDesligar(lojaId: string) {
+  return comoEscrita(await rpcLivre('contador_desligar', { p_loja_id: lojaId }));
+}
+export type NotaContador = { chave: string; serie: number; numero: number; status: string; total: number; emitida_em: string; cancelada_em: string | null; protocolo: string | null; xml: string | null; evento_xml: string | null };
+export type PaginaContador = {
+  erro?: string;
+  loja: string;
+  cnpj: string;
+  mes: string;
+  notas: NotaContador[];
+  mais: boolean;
+  esperando: number | null;
+  inutilizacoes: { serie: number; inicio: number; fim: number; protocolo: string; justificativa: string; criado_em: string; xml: string | null }[] | null;
+};
+/** Página sem login: CNPJ + senha + mês. Erro de senha vem em `erro` (não é exceção). */
+export async function contadorXmls(cnpj: string, senha: string, mes: string, depois = '') {
+  return ou(await rpcLivre('contador_xmls', { p_cnpj: cnpj, p_senha: senha, p_mes: mes, p_depois: depois })) as PaginaContador;
 }

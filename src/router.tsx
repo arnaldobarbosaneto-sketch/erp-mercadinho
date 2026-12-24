@@ -38,6 +38,7 @@ import { muralRoute, pessoalRoute, pontoRoute } from './routes/pessoal';
 import { mensagensRoute } from './routes/mensagens';
 import { notaRoute, notasRoute } from './routes/notas';
 import { avaliarRoute } from './routes/avaliar';
+import { contadorRoute } from './routes/contador';
 import { consultaRoute, tvRoute, vitrineRoute } from './routes/vitrine';
 
 export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000, gcTime: 7 * 24 * 60 * 60 * 1000 } } });
@@ -49,6 +50,7 @@ const routeTree = rootRoute.addChildren([
   consultaRoute,
   tvRoute,
   avaliarRoute,
+  contadorRoute,
   appRoute.addChildren([
     indexRoute,
     painelRoute,

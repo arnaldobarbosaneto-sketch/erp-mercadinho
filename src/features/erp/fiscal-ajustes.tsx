@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useAssinatura } from './assinatura';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { FileKey2, Wifi } from 'lucide-react';
@@ -17,6 +18,16 @@ export const estadoFiscalQuery = { queryKey: ['fiscal', 'estado'], queryFn: () =
 
 // Ajustes → Nota fiscal: dados da loja para a SEFAZ, certificado A1 e ambiente (teste ou valendo)
 export function AjustesNotaFiscal() {
+  const { a } = useAssinatura();
+  if (a?.nfce === false)
+    return (
+      <section className="metric-card mb-4 grid max-w-xl gap-2">
+        <h2 className="font-semibold">Nota fiscal (NFC-e)</h2>
+        <p className="text-sm text-muted-foreground">
+          Seu plano é só o PDV. Para emitir nota fiscal, mude para o plano PDV + Nota fiscal em Ajustes → Assinatura, ao pagar a próxima mensalidade.
+        </p>
+      </section>
+    );
   if (!desktop)
     return (
       <section className="metric-card mb-4 grid max-w-xl gap-2">
