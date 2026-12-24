@@ -2,7 +2,6 @@ import { createRoute, Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
-import QRCode from 'qrcode';
 import { Ban, FolderDown, Printer, RefreshCw, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -272,7 +271,8 @@ function Danfe() {
   const [qr, setQr] = useState('');
   const nota = data ? lerNFCe(data.xml) : null;
   useEffect(() => {
-    if (nota?.qrCode) void QRCode.toDataURL(nota.qrCode, { margin: 0, width: 300, errorCorrectionLevel: 'M' }).then(setQr);
+    if (nota?.qrCode) void import('qrcode').then((m) => m.default.toDataURL(nota.qrCode, { margin: 0, width: 300, errorCorrectionLevel: 'M' }))
+      .then(setQr);
   }, [nota?.qrCode]);
   if (isPending) return <Loading />;
   if (error || !nota) return <Empty title="Nota não encontrada" description={error?.message} />;

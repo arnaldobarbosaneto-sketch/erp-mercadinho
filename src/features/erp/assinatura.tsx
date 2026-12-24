@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
-import QRCode from 'qrcode';
 import { toast } from 'sonner';
 import { Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -123,7 +122,8 @@ function PagarModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const valor = plano ? Math.round(plano.preco * meses * 100) / 100 : 0;
   const codigo = a?.pix_chave && valor > 0 ? pixCopiaECola({ chave: a.pix_chave, nome: a.pix_nome || 'Mensalidade', cidade: a.pix_cidade || '', valor }) : '';
   useEffect(() => {
-    if (codigo) void QRCode.toDataURL(codigo, { margin: 1, width: 320 }).then(setImg);
+    if (codigo) void import('qrcode').then((m) => m.default.toDataURL(codigo, { margin: 1, width: 320 }))
+      .then(setImg);
   }, [codigo]);
 
   async function jaPaguei() {

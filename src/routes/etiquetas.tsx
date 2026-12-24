@@ -80,7 +80,7 @@ function Etiquetas() {
             const fim = pr.promocao?.fim;
             return (
               <div key={p.id} className="relative flex break-inside-avoid flex-col rounded border-2 border-black bg-white p-2 text-black">
-                <button type="button" aria-label={`Tirar ${p.nome}`} className="no-print absolute top-1 right-1" onClick={() => setIds((x) => x.filter((i) => i !== p.id))}>
+                <button type="button" aria-label={`Tirar ${p.nome}`} className="no-print absolute top-0 right-0 p-2" onClick={() => setIds((x) => x.filter((i) => i !== p.id))}>
                   <X className="size-4" />
                 </button>
                 <span className="line-clamp-2 min-h-[2.5em] pr-4 text-sm leading-tight font-semibold uppercase">{p.nome}</span>

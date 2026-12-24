@@ -12,6 +12,8 @@ import { gerarContasFixas } from './api';
 import { TravaPin } from './preferencias';
 import { ChevronRight, Keyboard, LogOut, Menu, ShieldCheck } from 'lucide-react';
 import { AjudaAtalhos, rotaDaTecla } from './atalhos';
+import { ConviteInstalar } from './instalar';
+import { carregarLeitor } from './scanner';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase';
 import { LojaProvider, useLoja } from './loja';
@@ -106,6 +108,13 @@ function Layout() {
   const emMais = path === '/mais' || !barra.some((n) => ativo(n.to));
   const admin = useAssinatura().a?.admin;
   const [ajuda, setAjuda] = useState(false);
+  // câmera, QR do Pix e gráfico baixam depois que a tela abriu: ficam guardados para quando faltar internet
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (navigator.onLine) void Promise.all([carregarLeitor(), import('qrcode'), import('./grafico-dia')]).catch(() => {});
+    }, 4000);
+    return () => clearTimeout(t);
+  }, []);
   useEffect(() => {
     const rotas = permitidos.map((n) => n.to);
     function tecla(e: KeyboardEvent) {
@@ -195,6 +204,7 @@ function Layout() {
             </Button>
           </div>
         </header>
+        <ConviteInstalar />
         <FilaAviso />
         <NotasPendentes />
         <AvisoAssinatura />

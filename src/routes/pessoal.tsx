@@ -232,11 +232,11 @@ function PontoDono({ pessoas }: { pessoas: Pessoa[] }) {
             </option>
           ))}
         </select>
-        <Button variant="outline" size="sm" onClick={() => setMes(mudarMes(mes, -1))}>
+        <Button variant="outline" size="sm" className="min-w-11 md:min-w-0" onClick={() => setMes(mudarMes(mes, -1))} aria-label="Mês anterior">
           ‹
         </Button>
         <span className="self-center capitalize">{nomeMes(mes)}</span>
-        <Button variant="outline" size="sm" onClick={() => setMes(mudarMes(mes, 1))}>
+        <Button variant="outline" size="sm" className="min-w-11 md:min-w-0" onClick={() => setMes(mudarMes(mes, 1))} aria-label="Próximo mês">
           ›
         </Button>
         <Button size="sm" onClick={() => setCorrigir(true)}>
@@ -386,11 +386,11 @@ function Folha() {
   return (
     <div className="grid gap-3">
       <div className="no-print flex items-center gap-2">
-        <Button variant="outline" size="sm" onClick={() => setMes(mudarMes(mes, -1))}>
+        <Button variant="outline" size="sm" className="min-w-11 md:min-w-0" onClick={() => setMes(mudarMes(mes, -1))} aria-label="Mês anterior">
           ‹
         </Button>
         <span className="capitalize">{nomeMes(mes)}</span>
-        <Button variant="outline" size="sm" onClick={() => setMes(mudarMes(mes, 1))}>
+        <Button variant="outline" size="sm" className="min-w-11 md:min-w-0" onClick={() => setMes(mudarMes(mes, 1))} aria-label="Próximo mês">
           ›
         </Button>
         <Button
@@ -565,11 +565,11 @@ function MeuPonto() {
         )}
       </section>
       <div className="mb-2 flex items-center gap-2">
-        <Button variant="outline" size="sm" onClick={() => setMes(mudarMes(mes, -1))}>
+        <Button variant="outline" size="sm" className="min-w-11 md:min-w-0" onClick={() => setMes(mudarMes(mes, -1))} aria-label="Mês anterior">
           ‹
         </Button>
         <span className="capitalize">{nomeMes(mes)}</span>
-        <Button variant="outline" size="sm" onClick={() => setMes(mudarMes(mes, 1))}>
+        <Button variant="outline" size="sm" className="min-w-11 md:min-w-0" onClick={() => setMes(mudarMes(mes, 1))} aria-label="Próximo mês">
           ›
         </Button>
       </div>

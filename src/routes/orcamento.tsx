@@ -33,11 +33,11 @@ function Orcamento() {
         ))}
       </div>
       <div className="mb-4 flex items-center gap-2">
-        <Button size="sm" variant="outline" onClick={() => setMes(mudarMes(mes, -1))} aria-label="Mês anterior">
+        <Button size="sm" variant="outline" className="min-w-11 md:min-w-0" onClick={() => setMes(mudarMes(mes, -1))} aria-label="Mês anterior">
           ‹
         </Button>
         <span className="min-w-40 text-center font-medium capitalize">{nomeMes(mes)}</span>
-        <Button size="sm" variant="outline" onClick={() => setMes(mudarMes(mes, 1))} aria-label="Próximo mês">
+        <Button size="sm" variant="outline" className="min-w-11 md:min-w-0" onClick={() => setMes(mudarMes(mes, 1))} aria-label="Próximo mês">
           ›
         </Button>
       </div>

@@ -6,7 +6,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Camera, CheckCircle2, LoaderCircle, Minus, Plus, Printer, QrCode, Scale, Split, Trash2, UserPlus, X } from 'lucide-react';
-import QRCode from 'qrcode';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -362,8 +361,10 @@ function Pdv({
       <Scanner
         open={scanner}
         onClose={() => setScanner(false)}
+        continuo={itens.length ? `${itens.length} ${itens.length === 1 ? 'produto' : 'produtos'} · ${dinheiro(total)}` : 'Carrinho vazio'}
         onRead={(codigo) => {
-          setScanner(false);
+          // produto por kg pede o peso numa janela: a câmera fecha para ela aparecer
+          if (ativos.find((x) => x.codigo_barras === codigo.trim())?.unidade === 'KG') setScanner(false);
           porCodigo(codigo);
         }}
       />
@@ -781,11 +782,13 @@ function Finalizar({
             </div>
           )}
 
-          <Button className="h-14 text-base" disabled={busy} onClick={confirmar}>
-            {busy && <LoaderCircle className="animate-spin" />}
-            Confirmar venda · {dinheiro(total)}
-            <kbd className="ml-1 hidden rounded border border-current/30 px-1 font-mono text-xs opacity-80 md:inline">F10</kbd>
-          </Button>
+          <div className="sticky -bottom-6 -mx-6 -mb-6 border-t bg-background px-6 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+            <Button className="h-14 w-full text-base" disabled={busy} onClick={confirmar}>
+              {busy && <LoaderCircle className="animate-spin" />}
+              Confirmar venda · {dinheiro(total)}
+              <kbd className="ml-1 hidden rounded border border-current/30 px-1 font-mono text-xs opacity-80 md:inline">F10</kbd>
+            </Button>
+          </div>
         </div>
 
         <Modal open={mostrarPix} onClose={() => setMostrarPix(false)} title="Pix">
@@ -813,7 +816,8 @@ function PixQr({ valor }: { valor: number }) {
     ? pixCopiaECola({ chave: loja.pix_chave, nome: loja.pix_nome || loja.nome, cidade: loja.pix_cidade || '', valor })
     : '';
   useEffect(() => {
-    if (codigo) void QRCode.toDataURL(codigo, { margin: 1, width: 320 }).then(setImg);
+    if (codigo) void import('qrcode').then((m) => m.default.toDataURL(codigo, { margin: 1, width: 320 }))
+      .then(setImg);
   }, [codigo]);
   if (!codigo) return <p className="text-sm text-muted-foreground">Cadastre a chave Pix da loja em Mais → Lojas → Editar.</p>;
   return (

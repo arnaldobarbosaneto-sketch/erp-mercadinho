@@ -14,14 +14,18 @@ self.addEventListener('fetch', (e) => {
     // páginas do site (planos, ramos...) não substituem o sistema guardado para abrir sem internet
     const sistema = new URL('./', self.registration.scope).pathname;
     if (url.pathname !== sistema && url.pathname !== `${sistema}index.html`) return;
+    // sinal fraco: espera a rede até 3 s; depois abre o guardado (a versão nova fica para a próxima abertura)
+    const rede = fetch(req).then((r) => {
+      const copia = r.clone();
+      void caches.open(CACHE).then((c) => c.put('./', copia));
+      return r;
+    });
+    const guardado = () => caches.match('./');
+    rede.catch(() => {}); // sem rede depois de já ter aberto o guardado: nada a fazer
     e.respondWith(
-      fetch(req)
-        .then((r) => {
-          const copia = r.clone();
-          void caches.open(CACHE).then((c) => c.put('./', copia));
-          return r;
-        })
-        .catch(() => caches.match('./').then((r) => r ?? Response.error())),
+      Promise.race([rede, new Promise((ok) => setTimeout(ok, 3000))])
+        .then((r) => r ?? guardado().then((g) => g ?? rede))
+        .catch(() => guardado().then((g) => g ?? Response.error())),
     );
     return;
   }

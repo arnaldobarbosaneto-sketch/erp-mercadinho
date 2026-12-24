@@ -3,8 +3,7 @@ import { Satisfacao } from '@/features/erp/avaliacao';
 import { corDoTema } from '@/features/erp/aparencia';
 import { appRoute } from './root';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { lazy, Suspense, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { avisosProntosQuery, contasQuery, painelQuery } from '@/features/erp/queries';
@@ -58,6 +57,7 @@ function AvisosProntos({ loja }: { loja: string }) {
   );
 }
 
+const GraficoDia = lazy(() => import('@/features/erp/grafico-dia'));
 const diaCurto = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
 
 function Painel() {
@@ -144,15 +144,9 @@ function Painel() {
               <p className="text-sm text-muted-foreground">Nenhuma venda no período.</p>
             ) : (
               <div className="chart-frame">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={data.por_dia.map((d) => ({ ...d, rotulo: diaCurto(d.dia) }))}>
-                    <CartesianGrid vertical={false} stroke="var(--border)" />
-                    <XAxis dataKey="rotulo" tickLine={false} axisLine={false} fontSize={12} />
-                    <YAxis tickLine={false} axisLine={false} fontSize={12} width={70} tickFormatter={(v: number) => dinheiro(v)} />
-                    <Tooltip formatter={(v: number) => dinheiro(v)} labelFormatter={(l) => `Dia ${l}`} />
-                    <Bar dataKey="total" name="Faturamento" fill={corDoTema()} radius={[2, 2, 0, 0]} isAnimationActive={false} />
-                  </BarChart>
-                </ResponsiveContainer>
+                <Suspense>
+                  <GraficoDia dados={data.por_dia.map((d) => ({ ...d, rotulo: diaCurto(d.dia) }))} cor={corDoTema()} />
+                </Suspense>
               </div>
             )}
           </section>

@@ -113,7 +113,7 @@ function Inicio() {
                     type="button"
                     aria-label={`Cor ${c === 'marca' ? 'principal' : c} para ${n.label}`}
                     aria-pressed={b.cor === c}
-                    className={`size-6 rounded-full border-2 ${b.cor === c ? 'border-foreground' : 'border-transparent'} ${c === 'marca' ? 'bg-primary' : ''}`}
+                    className={`size-9 rounded-full border-2 md:size-6 ${b.cor === c ? 'border-foreground' : 'border-transparent'} ${c === 'marca' ? 'bg-primary' : ''}`}
                     style={c === 'marca' ? undefined : { backgroundColor: c }}
                     onClick={() => mudar(i, { cor: c })}
                   />
