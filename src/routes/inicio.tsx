@@ -11,7 +11,7 @@ import { PageHeading } from '@/features/erp/shared';
 import { appRoute } from './root';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { produtosQuery } from '@/features/erp/queries';
-import { importar } from '@/features/erp/api';
+import { andamentoDaLoja, importar } from '@/features/erp/api';
 import { rodar } from '@/features/erp/acoes';
 import { exemplosDoSegmento, segmentos, type Segmento } from '@/features/erp/segmentos';
 import { alertasQuery, ListaAlertas } from './analises';
@@ -170,10 +170,12 @@ function PrimeirosPassos({ segmento }: { segmento: Segmento }) {
   const [busy, setBusy] = useState(false);
   const s = segmentos[segmento];
   const semProdutos = produtos.data?.length === 0;
+  const andamento = useQuery({ queryKey: ['erp', 'andamento', loja.id], queryFn: () => andamentoDaLoja(loja.id) }).data;
   const passos = [
     { titulo: 'Cadastre seus produtos', texto: 'Um por um, pela câmera, ou de uma vez por planilha do Excel.', to: '/produtos', feito: produtos.data ? !semProdutos : false },
     ...s.passos.map((p) => ({ ...p, feito: false })),
-    { titulo: 'Abra o caixa e faça a primeira venda', texto: 'Informe o troco inicial e venda. O fechamento confere o dinheiro.', to: '/caixa', feito: false },
+    { titulo: 'Abra o caixa', texto: 'Informe o troco inicial. No fim do dia, o fechamento confere o dinheiro.', to: '/caixa', feito: !!andamento?.abriuCaixa },
+    { titulo: 'Faça a primeira venda', texto: 'Bipe ou busque o produto, toque em Finalizar e confirme. Para treinar, venda e depois cancele em Vendas.', to: '/vender', feito: !!andamento?.vendeu },
   ];
 
   async function exemplos() {

@@ -533,8 +533,19 @@ export async function marcarAvisado({ data: id }: { data: string }) {
 }
 
 export async function importar({ data }: { data: { tipo: string; lojaId: string; linhas: Record<string, string | number>[] } }) {
-  if (data.tipo === 'produtos' || data.tipo === 'clientes')
-    return comoEscrita(await supabase.rpc(data.tipo === 'produtos' ? 'importar_produtos' : 'importar_clientes', { p_loja_id: data.lojaId, p_linhas: data.linhas }));
+  if (data.tipo === 'clientes') return comoEscrita(await supabase.rpc('importar_clientes', { p_loja_id: data.lojaId, p_linhas: data.linhas }));
+  if (data.tipo === 'produtos') {
+    // de 200 em 200: o cadastro inteiro de uma loja passa do tempo que o banco dá para uma chamada
+    const soma = { criados: 0, atualizados: 0 };
+    for (let i = 0; i < data.linhas.length; i += 200) {
+      const r = comoEscrita(await supabase.rpc('importar_produtos', { p_loja_id: data.lojaId, p_linhas: data.linhas.slice(i, i + 200) }));
+      if (r.error) return { data: soma, error: i ? `${r.error}. As ${i} primeiras linhas já entraram; corrija e importe de novo, que não duplica.` : r.error };
+      const parte = r.data as unknown as typeof soma;
+      soma.criados += parte.criados;
+      soma.atualizados += parte.atualizados;
+    }
+    return { data: soma, error: null };
+  }
   // tipos da migração 015: os sem loja valem para todas
   const semLoja = data.tipo === 'fornecedores' || data.tipo === 'custos' || data.tipo === 'fiscais';
   const { data: r, error } = await (supabase as unknown as import('@supabase/supabase-js').SupabaseClient).rpc(`importar_${data.tipo}`, {
@@ -745,7 +756,7 @@ export async function operar({ data: op }: { data: Operacao }): Promise<{ data: 
 }
 
 // ---- assinatura (migração 020)
-const rpcLivre = (nome: string, args?: Record<string, unknown>) => (supabase as unknown as import('@supabase/supabase-js').SupabaseClient).rpc(nome, args);
+export const rpcLivre = (nome: string, args?: Record<string, unknown>) => (supabase as unknown as import('@supabase/supabase-js').SupabaseClient).rpc(nome, args);
 export type Situacao = 'ok' | 'avisar' | 'atrasada' | 'bloqueada';
 export type Assinatura = {
   status: 'teste' | 'ativa' | 'cortesia' | 'cancelada';
@@ -860,4 +871,21 @@ export async function contadorXmls(cnpj: string, senha: string, mes: string, dep
 // ---- o que o site público mostra (migração 021): WhatsApp de atendimento e dias de teste
 export async function sitePublico() {
   return ou(await rpcLivre('site_publico')) as { whatsapp: string | null; dias_teste: number };
+}
+
+// ---- erros dos aparelhos e exclusão de conta (migração 023)
+export type ErroApp = { id: number; loja: string | null; quem: string | null; tela: string; mensagem: string; detalhe: string | null; aparelho: string | null; vezes: number; ultimo_em: string };
+export async function plataformaErros() {
+  return ou(await rpcLivre('plataforma_erros')) as ErroApp[];
+}
+export async function plataformaErroResolvido(id: number) {
+  return comoEscrita(await rpcLivre('plataforma_erro_resolvido', { p_id: id }));
+}
+export async function plataformaExcluirConta(dono: string, email: string) {
+  return comoEscrita(await rpcLivre('plataforma_excluir_conta', { p_dono: dono, p_email: email }));
+}
+export type Andamento = { abriuCaixa: boolean; vendeu: boolean };
+export async function andamentoDaLoja(lojaId: string): Promise<Andamento> {
+  const [c, v] = await Promise.all((['caixas', 'vendas'] as const).map((t) => supabase.from(t).select('id').eq('loja_id', lojaId).limit(1)));
+  return { abriuCaixa: !!c.data?.length, vendeu: !!v.data?.length };
 }

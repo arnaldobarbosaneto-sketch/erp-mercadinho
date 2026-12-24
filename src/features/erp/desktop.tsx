@@ -5,6 +5,7 @@ import { Download, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Field } from './shared';
+import { avisarErro } from './erros';
 
 // Funções do programa para Windows (desktop/preload.cjs). No navegador não existe.
 type Desktop = {
@@ -31,7 +32,9 @@ export async function imprimirComprovante() {
   const nome = impressoraTermica();
   if (!desktop || !nome) return window.print();
   const erro = await desktop.imprimir(nome).catch((e: Error) => e.message);
-  if (erro) toast.error(`Não imprimiu: ${erro}`);
+  if (!erro) return;
+  avisarErro(erro, 'Não imprimiu');
+  toast.error(`Não imprimiu: ${erro}`);
 }
 
 export function AjustesComputador() {

@@ -13,6 +13,9 @@ import {
   plataformaRegistrar,
   plataformaSalvarConfig,
   plataformaAtender,
+  plataformaErroResolvido,
+  plataformaErros,
+  plataformaExcluirConta,
   plataformaInteressados,
   type ConfigPlataforma,
   type ContaPlataforma,
@@ -138,6 +141,7 @@ export function Plataforma() {
           </section>
         </>
       )}
+      <Erros />
       <Interessados />
       <Configuracoes />
       {registrar && <RegistrarPagamento conta={registrar} onClose={() => setRegistrar(null)} />}
@@ -241,7 +245,80 @@ function AjustarConta({ conta, onClose }: { conta: ContaPlataforma; onClose: () 
         </Field>
         <Submit busy={busy}>Salvar</Submit>
       </form>
+      {conta.email && <ExcluirConta conta={conta} onFeito={onClose} />}
     </Modal>
+  );
+}
+
+// pedido de exclusão (LGPD): digitar o e-mail evita apagar a conta errada
+function ExcluirConta({ conta, onFeito }: { conta: ContaPlataforma; onFeito: () => void }) {
+  const qc = useQueryClient();
+  const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function excluir() {
+    setBusy(true);
+    const r = await rodar(() => plataformaExcluirConta(conta.dono_id, email));
+    setBusy(false);
+    if (!r.ok) return;
+    toast.success('Conta e dados excluídos');
+    await qc.invalidateQueries({ queryKey: ['erp', 'plataforma'] });
+    onFeito();
+  }
+  return (
+    <details className="border-t pt-3 text-sm">
+      <summary className="cursor-pointer text-destructive">Excluir a conta e todos os dados</summary>
+      <div className="mt-3 grid gap-3">
+        <p>Apaga lojas, vendas, clientes, notas fiscais e os logins da equipe. Não tem volta. Antes, confirme que o cliente baixou o backup e os XMLs das notas em Exportar.</p>
+        <Field label={`Digite ${conta.email} para confirmar`}>
+          <Input value={email} autoComplete="off" onChange={(e) => setEmail(e.target.value)} />
+        </Field>
+        <Button variant="destructive" className="h-11" disabled={busy || email.trim().toLowerCase() !== conta.email!.toLowerCase()} onClick={excluir}>
+          Excluir para sempre
+        </Button>
+      </div>
+    </details>
+  );
+}
+
+// o que quebrou nos aparelhos das lojas (o aviso também chega no celular)
+function Erros() {
+  const qc = useQueryClient();
+  const { data } = useQuery({ queryKey: ['erp', 'plataforma', 'erros'], queryFn: plataformaErros, retry: false });
+  if (!data) return null; // shortcut: sem a migração 023 a seção só não aparece
+  async function resolver(id: number) {
+    const r = await rodar(() => plataformaErroResolvido(id));
+    if (r.ok) await qc.invalidateQueries({ queryKey: ['erp', 'plataforma', 'erros'] });
+  }
+  return (
+    <section className="section-band">
+      <h2 className="section-title mb-2">Erros nas lojas {data.length > 0 && <span className="badge bg-warning-soft">{data.length}</span>}</h2>
+      {data.length === 0 && <p className="text-sm text-muted-foreground">Nenhum erro em aberto.</p>}
+      {data.map((e) => (
+        <div key={e.id} className="list-row flex-wrap">
+          <span className="min-w-0 flex-1 basis-56">
+            <b className="block break-words">{e.mensagem}</b>
+            <span className="block text-xs text-muted-foreground">
+              {[e.loja ?? e.quem, e.tela, `${e.vezes}x`, dataHora(e.ultimo_em)].filter(Boolean).join(' · ')}
+            </span>
+          </span>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() =>
+              navigator.clipboard.writeText([e.mensagem, e.loja, e.tela, dataHora(e.ultimo_em), e.aparelho, e.detalhe].filter(Boolean).join('\n')).then(
+                () => toast.success('Copiado. Cole na conversa com o Claude.'),
+                () => toast.error('Não deu para copiar'),
+              )
+            }
+          >
+            Copiar
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => void resolver(e.id)}>
+            Resolvido
+          </Button>
+        </div>
+      ))}
+    </section>
   );
 }
 

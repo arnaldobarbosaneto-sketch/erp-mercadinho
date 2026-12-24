@@ -34,7 +34,7 @@ const nomesTipos: Record<Tipo, string> = {
   vendas_antigas: 'Vendas antigas',
 };
 const explicacao: Record<Tipo, string> = {
-  produtos: 'Código de barras que já existe atualiza o produto. As colunas ncm, cest e csosn (ICMS) são opcionais e servem para a nota fiscal.',
+  produtos: 'Produto com o mesmo código de barras ou o mesmo nome é atualizado, não duplica. As colunas ncm, cest e csosn (ICMS) são opcionais e servem para a nota fiscal.',
   clientes: 'Cliente com o mesmo nome é atualizado. O saldo só entra para cliente novo, para não lançar a dívida duas vezes.',
   fornecedores: 'Fornecedor com o mesmo nome ou CNPJ é completado com o que vier.',
   contas: 'Datas como 31/12/2026. Com "pago em" preenchido, a conta já entra paga. O fornecedor precisa estar cadastrado com o mesmo nome.',
@@ -107,7 +107,7 @@ export function Importar() {
           A primeira linha precisa ter o nome das colunas, nesta ordem ou em outra: <strong>{exemplos[tipo]}</strong>.
         </p>
         <p className="text-muted-foreground">
-          {tipo === 'produtos' ? `Produto com código de barras que já existe é atualizado. O estoque informado vira o estoque de ${loja.nome}.` : explicacao[tipo]}
+          {tipo === 'produtos' ? `Produto com o mesmo código de barras ou o mesmo nome é atualizado. O estoque informado vira o estoque de ${loja.nome}.` : explicacao[tipo]}
         </p>
         <button type="button" className="justify-self-start text-primary underline" onClick={() => baixar(`modelo-${tipo}.csv`, `\ufeff${exemplosPlanilha[tipo]}\r\n`)}>
           Baixar planilha modelo

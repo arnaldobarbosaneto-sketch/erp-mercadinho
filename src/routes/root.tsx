@@ -5,6 +5,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
 import { supabase } from '@/lib/supabase';
 import { Shell } from '@/features/erp/shell';
+import { avisarErro } from '@/features/erp/erros';
 
 export const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   component: () => (
@@ -13,6 +14,7 @@ export const rootRoute = createRootRouteWithContext<{ queryClient: QueryClient }
       <Toaster richColors position="top-center" closeButton />
     </>
   ),
+  onCatch: (error) => avisarErro(error, 'Tela quebrou'),
   errorComponent: ({ error }) => (
     <div className="flex min-h-[60dvh] flex-col items-center justify-center gap-3 px-6 text-center">
       <h1 className="text-2xl font-semibold">Algo deu errado</h1>

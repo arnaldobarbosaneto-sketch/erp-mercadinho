@@ -1,5 +1,6 @@
 import { toast } from 'sonner';
 import { erro } from './shared';
+import { avisarErro } from './erros';
 import { numero } from './format';
 
 // As server functions de escrita devolvem { data, error } em vez de lançar erro.
@@ -14,6 +15,7 @@ export async function rodar<T>(
     }
     return { ok: true, data: r.data };
   } catch (e) {
+    avisarErro(e);
     erro(e);
     return { ok: false };
   }

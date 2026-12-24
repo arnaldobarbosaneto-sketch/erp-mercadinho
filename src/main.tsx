@@ -4,6 +4,7 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
 import { RouterProvider } from '@tanstack/react-router';
 import { Confirmacoes } from './features/erp/confirmar';
+import { vigiarErros } from './features/erp/erros';
 import { supabase } from './lib/supabase';
 import { queryClient, router } from './router';
 import './styles.css';
@@ -34,6 +35,8 @@ supabase.auth.onAuthStateChange((event, session) => {
   queryClient.clear();
   if (event !== 'INITIAL_SESSION') void router.invalidate();
 });
+
+vigiarErros();
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register('./sw.js').catch(() => {});
 

@@ -1,5 +1,6 @@
 // Nota fiscal de consumidor (NFC-e): quem emite é o programa do Windows (desktop/nfce); aqui o sistema
 // monta os dados da venda, mostra as notas, imprime o DANFE e guarda uma cópia no banco.
+import { avisarErro } from './erros';
 import { fazer } from './avancado';
 import type { Loja, Produto } from './model';
 
@@ -255,8 +256,10 @@ export async function emitirNota(entrada: EntradaNota): Promise<NotaLocal | { er
   try {
     const nota = await fiscal.emitir(entrada);
     void sincronizarNotas();
+    if (nota.status === 'rejeitada') avisarErro(nota.motivo, 'Nota rejeitada');
     return nota;
   } catch (e) {
+    avisarErro(erroDoWindows(e), 'Nota não emitida');
     return { erro: erroDoWindows(e) };
   }
 }
