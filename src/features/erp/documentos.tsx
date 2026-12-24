@@ -82,7 +82,8 @@ export function LogoCupom() {
       c.drawImage(img, 0, 0, w, h);
       const px = c.getImageData(0, 0, w, h);
       const cinza = new Float32Array(w * h);
-      for (let i = 0; i < cinza.length; i++) cinza[i] = px.data[i * 4] * 0.299 + px.data[i * 4 + 1] * 0.587 + px.data[i * 4 + 2] * 0.114;
+      // contraste dobrado: cor escura vira preto e cor clara vira branco, com menos chuvisco no meio
+      for (let i = 0; i < cinza.length; i++) cinza[i] = Math.min(255, Math.max(0, (px.data[i * 4] * 0.299 + px.data[i * 4 + 1] * 0.587 + px.data[i * 4 + 2] * 0.114) * 2 - 128));
       pontilhar(cinza, w).forEach((v, i) => px.data.fill(v, i * 4, i * 4 + 3));
       c.putImageData(px, 0, 0);
       setPronto({ src: tela.toDataURL(), mm: w / 8 });
