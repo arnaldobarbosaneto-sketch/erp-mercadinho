@@ -5,12 +5,13 @@ import { fiscal, sincronizarNotas } from './fiscal';
 import { estadoFiscalQuery } from './fiscal-ajustes';
 import { FilaAviso } from './fila-aviso';
 import { useAvisosNoComputador } from './notificacoes';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { gerarContasFixas } from './api';
 import { TravaPin } from './preferencias';
-import { ChevronRight, LogOut, Menu, ShieldCheck } from 'lucide-react';
+import { ChevronRight, Keyboard, LogOut, Menu, ShieldCheck } from 'lucide-react';
+import { AjudaAtalhos, rotaDaTecla } from './atalhos';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase';
 import { LojaProvider, useLoja } from './loja';
@@ -104,6 +105,23 @@ function Layout() {
   const barra = rotasBarra.map((to) => nav.find((n) => n.to === to)!).filter(Boolean);
   const emMais = path === '/mais' || !barra.some((n) => ativo(n.to));
   const admin = useAssinatura().a?.admin;
+  const [ajuda, setAjuda] = useState(false);
+  useEffect(() => {
+    const rotas = permitidos.map((n) => n.to);
+    function tecla(e: KeyboardEvent) {
+      if (e.key === 'F1' && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        setAjuda(true);
+        return;
+      }
+      const to = rotaDaTecla(e, rotas);
+      if (!to) return;
+      e.preventDefault(); // F3 é "localizar" no navegador
+      if (to !== path) void navigate({ to });
+    }
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, [permitidos, path, navigate]);
 
   async function sair() {
     const { error } = await supabase.auth.signOut();
@@ -166,10 +184,16 @@ function Layout() {
               </span>
             )}
           </div>
-          <Button variant="ghost" onClick={sair} className="text-muted-foreground">
-            <LogOut />
-            Sair
-          </Button>
+          <div className="flex items-center">
+            <Button variant="ghost" onClick={() => setAjuda(true)} className="hidden text-muted-foreground md:inline-flex" title="Atalhos do teclado (F1)">
+              <Keyboard />
+              Atalhos
+            </Button>
+            <Button variant="ghost" onClick={sair} className="text-muted-foreground">
+              <LogOut />
+              Sair
+            </Button>
+          </div>
         </header>
         <FilaAviso />
         <NotasPendentes />
@@ -184,6 +208,7 @@ function Layout() {
           )}
         </main>
       </div>
+      <AjudaAtalhos open={ajuda} onClose={() => setAjuda(false)} nomes={Object.fromEntries(permitidos.map((n) => [n.to, n.label]))} />
       <nav className="bottom-nav no-print">
         {[...barra, { to: '/mais' as const, label: 'Mais', icon: Menu }].map((n) => {
           const marcado = n.to === '/mais' ? emMais : ativo(n.to);

@@ -1,0 +1,57 @@
+import { Modal } from './shared';
+
+// F5 (recarregar), F11 (tela cheia) e F12 ficam de fora: o navegador e o Windows já usam
+export const TECLAS = [
+  { tecla: 'F2', to: '/vender' },
+  { tecla: 'F3', to: '/produtos' },
+  { tecla: 'F4', to: '/caixa' },
+  { tecla: 'F6', to: '/vendas' },
+  { tecla: 'F7', to: '/fiado' },
+  { tecla: 'F8', to: '/notas' },
+  { tecla: 'F9', to: '/painel' },
+] as const;
+
+const DO_PDV = [
+  ['F2', 'Pôr o cursor na busca de produto'],
+  ['Enter', 'Adicionar o produto buscado ou bipado'],
+  ['F10', 'Finalizar a venda; na tela de pagamento, confirmar'],
+  ['Esc', 'Fechar a janela aberta'],
+] as const;
+
+type Tecla = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'altKey' | 'metaKey' | 'shiftKey'>;
+
+/** Rota que a tecla abre, ou null (com Ctrl/Alt é atalho do navegador; tela que a pessoa não pode ver não abre). */
+export function rotaDaTecla(e: Tecla, permitidas: readonly string[]): string | null {
+  if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return null;
+  const t = TECLAS.find((x) => x.tecla === e.key);
+  return t && permitidas.includes(t.to) ? t.to : null;
+}
+
+export function AjudaAtalhos({ open, onClose, nomes }: { open: boolean; onClose: () => void; nomes: Record<string, string> }) {
+  return (
+    <Modal open={open} onClose={onClose} title="Atalhos do teclado" description="Funcionam em qualquer tela do computador.">
+      <div className="grid gap-4 text-sm">
+        <Lista linhas={[['F1', 'Abrir esta lista'], ...TECLAS.filter((t) => nomes[t.to]).map((t) => [t.tecla, `Ir para ${nomes[t.to]}`] as const)]} />
+        <div className="grid gap-2">
+          <p className="font-medium">Na tela Vender</p>
+          <Lista linhas={DO_PDV} />
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function Lista({ linhas }: { linhas: readonly (readonly [string, string])[] }) {
+  return (
+    <dl className="grid grid-cols-[4.5rem_1fr] gap-x-3 gap-y-2">
+      {linhas.map(([k, v]) => (
+        <div key={k + v} className="contents">
+          <dt>
+            <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-xs">{k}</kbd>
+          </dt>
+          <dd>{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

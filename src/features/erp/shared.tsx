@@ -27,7 +27,9 @@ export function SearchField({
   placeholder = 'Buscar por nome...',
   autoFocus,
   children,
+  id,
 }: {
+  id?: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
@@ -44,6 +46,7 @@ export function SearchField({
         placeholder={placeholder}
         aria-label={placeholder}
         autoFocus={autoFocus}
+        id={id}
       />
       {children}
     </div>

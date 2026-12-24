@@ -216,6 +216,19 @@ function Pdv({
     );
   }
 
+  useEffect(() => {
+    function tecla(e: KeyboardEvent) {
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.key === 'F2') document.getElementById('busca-pdv')?.focus();
+      else if (e.key === 'F10' && !finalizando && !pesando && itens.length > 0) {
+        e.preventDefault();
+        setFinalizando(true);
+      }
+    }
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  });
+
   return (
     <>
       <PageHeading title="Vender" description="Bipe, busque ou leia o código pela câmera.">
@@ -250,7 +263,7 @@ function Pdv({
         }}
       >
         {/* foco automático: leitor de código USB/Bluetooth "digita" o código + Enter aqui */}
-        <SearchField value={busca} onChange={setBusca} placeholder="Nome ou código de barras" autoFocus>
+        <SearchField id="busca-pdv" value={busca} onChange={setBusca} placeholder="Nome ou código de barras" autoFocus>
           <Button type="button" variant="outline" size="icon" className="size-11 shrink-0 md:size-10" aria-label="Ler código pela câmera" onClick={() => setScanner(true)}>
             <Camera />
           </Button>
@@ -339,7 +352,7 @@ function Pdv({
           <p className="text-sm text-muted-foreground">Total a pagar</p>
           <p className="total-visor">{dinheiro(total)}</p>
         </div>
-        <Button className="h-12 px-8 text-base md:h-12" disabled={itens.length === 0} onClick={() => setFinalizando(true)}>
+        <Button className="h-12 px-8 text-base md:h-12" disabled={itens.length === 0} onClick={() => setFinalizando(true)} title="F10">
           Finalizar
         </Button>
       </div>
@@ -501,6 +514,16 @@ function Finalizar({
     if (livre) setPartes((ps) => [...ps, { forma: livre.value, valor: '' }]);
   }
   const tirar = (i: number) => setPartes((ps) => ps.filter((_, j) => j !== i).map((p, j, arr) => (j === arr.length - 1 ? { ...p, valor: '' } : p)));
+
+  useEffect(() => {
+    function tecla(e: KeyboardEvent) {
+      if (e.key !== 'F10' || e.ctrlKey || e.altKey || e.metaKey || !open || mostrarPix || novoCliente) return;
+      e.preventDefault();
+      void confirmar();
+    }
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  });
 
   async function confirmar() {
     if (busy) return;
@@ -761,6 +784,7 @@ function Finalizar({
           <Button className="h-14 text-base" disabled={busy} onClick={confirmar}>
             {busy && <LoaderCircle className="animate-spin" />}
             Confirmar venda · {dinheiro(total)}
+            <kbd className="ml-1 hidden rounded border border-current/30 px-1 font-mono text-xs opacity-80 md:inline">F10</kbd>
           </Button>
         </div>
 
