@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
 import { RouterProvider } from '@tanstack/react-router';
+import { Confirmacoes } from './features/erp/confirmar';
 import { supabase } from './lib/supabase';
 import { queryClient, router } from './router';
 import './styles.css';
@@ -47,6 +48,7 @@ createRoot(document.getElementById('root')!).render(
       }}
     >
       <RouterProvider router={router} />
+      <Confirmacoes />
     </PersistQueryClientProvider>
   </StrictMode>,
 );

@@ -1,5 +1,7 @@
 import { createRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { confirmar } from '@/features/erp/confirmar';
+import { toast } from 'sonner';
 import { useState } from 'react';
 import { z } from 'zod';
 import { AlertTriangle, ChevronRight, Download, Info, MessageCircle, Sparkles } from 'lucide-react';
@@ -123,10 +125,10 @@ function Resultado({ tipo }: { tipo: string }) {
           <Button
             size="sm"
             onClick={async () => {
-              if (!confirm(`Pôr o mínimo sugerido em todos os produtos de ${loja.nome}?`)) return;
+              if (!(await confirmar(`Pôr o mínimo sugerido em todos os produtos de ${loja.nome}?`))) return;
               const x = await rodar(() => fazer('aplicar_minimos', { p_loja_id: loja.id }));
               if (x.ok) {
-                alert(`${x.data} produto(s) atualizados`);
+                toast.success(`${x.data} produto(s) atualizados`);
                 await qc.invalidateQueries({ queryKey: ['erp'] });
               }
             }}

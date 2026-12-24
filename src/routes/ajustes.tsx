@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { AjustesComputador } from '@/features/erp/desktop';
+import { confirmar } from '@/features/erp/confirmar';
 import { AjustesNotaFiscal } from '@/features/erp/fiscal-ajustes';
 import { AjustesNotificacoes } from '@/features/erp/notificacoes';
 import { useState } from 'react';
@@ -184,7 +185,7 @@ function EntrarEquipe() {
       className="metric-card mb-4 grid max-w-xl gap-3"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (!confirm('Entrar na equipe de outra loja? Esta conta passa a trabalhar como caixa daquela loja.')) return;
+        if (!(await confirmar('Entrar na equipe de outra loja? Esta conta passa a trabalhar como caixa daquela loja.', 'Entrar na equipe'))) return;
         setBusy(true);
         const r = await rodar(() => entrarEquipe({ data: codigo.trim().toUpperCase() }));
         setBusy(false);

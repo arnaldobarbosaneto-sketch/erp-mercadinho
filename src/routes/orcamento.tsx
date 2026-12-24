@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -102,7 +103,7 @@ function Orcamentos({ mes }: { mes: string }) {
           variant="ghost"
           onClick={async () => {
             const r = await rodar(() => gravar('orcamentos', 'upsert', linhas.filter((l) => Number(l.orcado) > 0).map((l) => ({ mes: mudarMes(mes, 1), categoria: l.categoria, valor: l.orcado }))));
-            if (r.ok) alert('Orçamento copiado para o próximo mês');
+            if (r.ok) toast.success('Orçamento copiado para o próximo mês');
           }}
         >
           Copiar este orçamento para o próximo mês

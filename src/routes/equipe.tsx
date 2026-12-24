@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { confirmar } from '@/features/erp/confirmar';
 import { useState } from 'react';
 import { History, MessageCircle, Plus, Trash2, UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -66,7 +67,7 @@ export function Equipe() {
               variant="ghost"
               aria-label={`Tirar ${m.nome} da equipe`}
               onClick={async () => {
-                if (!confirm(`Tirar ${m.nome} da equipe? Ela perde o acesso à sua loja; as vendas que fez continuam no sistema.`)) return;
+                if (!(await confirmar(`Tirar ${m.nome} da equipe? Ela perde o acesso à sua loja; as vendas que fez continuam no sistema.`, 'Tirar da equipe'))) return;
                 const r = await rodar(() => removerMembro({ data: m.usuario_id }));
                 if (r.ok) await atualizar();
               }}

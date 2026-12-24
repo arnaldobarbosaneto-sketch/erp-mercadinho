@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { Download, MessageCircle, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -150,7 +151,7 @@ function Lista() {
                   variant="ghost"
                   onClick={async () => {
                     const ofertas = await chamar<{ nome: string; preco_venda: number; preco_promocao: number | null }[]>('oferta_personalizada', { p_cliente_id: a.id });
-                    if (!ofertas.length) return alert('Esse cliente ainda não tem compras identificadas');
+                    if (!ofertas.length) return void toast.error('Esse cliente ainda não tem compras identificadas');
                     const lista = ofertas.map((o) => `${o.nome} por ${dinheiro(Number(o.preco_promocao ?? o.preco_venda))}`).join(', ');
                     const t = preencher(textoDoTipo(modelos.data ?? [], 'promocao'), { nome: a.nome, loja: loja.nome, ofertas: lista });
                     if ((await enviar({ tipo: 'promocao', telefone: a.telefone, texto: t, cliente_id: a.id })).ok) setFeitos((s) => new Set(s).add(a.id));

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useAssinatura } from './assinatura';
+import { confirmar } from './confirmar';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { FileKey2, Wifi } from 'lucide-react';
@@ -84,7 +85,7 @@ function Formulario({ est }: { est: EstadoFiscal | null }) {
   async function salvar(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
-    if (ambiente === 1 && !confirm('Valendo (produção): as notas passam a ter valor fiscal. A loja já está credenciada na SEFAZ-RN para NFC-e?')) return;
+    if (ambiente === 1 && !(await confirmar('Valendo (produção): as notas passam a ter valor fiscal. A loja já está credenciada na SEFAZ-RN para NFC-e?', 'Ligar produção'))) return;
     setBusy(true);
     try {
       const dados = {

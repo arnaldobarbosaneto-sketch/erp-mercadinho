@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { confirmar } from '@/features/erp/confirmar';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Check, Clock, Pin, Plus, Printer, Trash2 } from 'lucide-react';
@@ -627,7 +628,7 @@ export function Mural() {
                   <Button size="sm" variant="ghost" onClick={async () => (await rodar(() => gravar('comunicados', 'update', { fixado: !c.fixado }, { id: c.id }))).ok && atualizar(qc)}>
                     {c.fixado ? 'Desafixar' : 'Fixar'}
                   </Button>
-                  <Button size="icon" variant="ghost" aria-label="Apagar" onClick={async () => confirm('Apagar o comunicado?') && (await rodar(() => gravar('comunicados', 'delete', null, { id: c.id }))).ok && atualizar(qc)}>
+                  <Button size="icon" variant="ghost" aria-label="Apagar" onClick={async () => (await confirmar('Apagar o comunicado?', 'Apagar')) && (await rodar(() => gravar('comunicados', 'delete', null, { id: c.id }))).ok && atualizar(qc)}>
                     <Trash2 />
                   </Button>
                 </div>

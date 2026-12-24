@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Switch } from '@/components/ui/switch';
+import { confirmar } from './confirmar';
 import { Button } from '@/components/ui/button';
 import { useAparencia } from './aparencia';
 import { grupos, nav } from './nav';
@@ -14,7 +15,7 @@ export function RamoEMenu() {
 
   async function aplicar() {
     if (!ramo) return;
-    if (!confirm(`Usar o menu, a barra de baixo e a tela inicial de ${segmentos[ramo].nome}? Seus produtos e vendas não mudam.`)) return;
+    if (!(await confirmar(`Usar o menu, a barra de baixo e a tela inicial de ${segmentos[ramo].nome}? Seus produtos e vendas não mudam.`))) return;
     await salvar({ ...perfilDoSegmento(ramo), passosOk: false });
   }
   const alternar = (to: string, ligada: boolean) => void salvar({ ocultas: ligada ? aparencia.ocultas.filter((o) => o !== to) : [...aparencia.ocultas, to] });

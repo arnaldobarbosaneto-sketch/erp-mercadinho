@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { confirmar } from './confirmar';
 import { toast } from 'sonner';
 import { CloudOff, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -55,8 +56,8 @@ export function FilaAviso() {
                   size="sm"
                   variant="ghost"
                   className="text-destructive"
-                  onClick={() => {
-                    if (confirm('Descartar esta venda? Ela não vai entrar no sistema.')) descartarVenda(v.chave);
+                  onClick={async () => {
+                    if (await confirmar('Descartar esta venda? Ela não vai entrar no sistema.', 'Descartar')) descartarVenda(v.chave);
                   }}
                 >
                   Descartar

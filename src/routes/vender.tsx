@@ -3,7 +3,7 @@ import { appRoute } from './root';
 import { useAparencia } from '@/features/erp/aparencia';
 import { segmentos } from '@/features/erp/segmentos';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Camera, CheckCircle2, LoaderCircle, Minus, Plus, Printer, QrCode, Scale, Split, Trash2, UserPlus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -48,16 +48,17 @@ function Vender() {
   const produtos = useQuery(produtosQuery());
   const promocoes = useQuery(promocoesQuery());
   const [concluida, setConcluida] = useState<Concluida | null>(null);
+  const [lido, setLido] = useState(''); // código bipado na tela de venda concluída: já entra na próxima venda
 
   if (caixa.isPending || produtos.isPending) return <Loading />;
   // sem internet a busca falha, mas o que ficou guardado no aparelho serve para vender
   if (!caixa.data || !produtos.data) {
     return <Empty title="Não foi possível carregar o PDV" description={(caixa.error ?? produtos.error)?.message} />;
   }
-  if (concluida) return <VendaConcluida venda={concluida} onNova={() => setConcluida(null)} />;
+  if (concluida) return <VendaConcluida venda={concluida} onNova={(codigo = '') => (setLido(codigo), setConcluida(null))} />;
   if (!caixa.data.resumo) return <CaixaFechado />;
   // sem promoções carregadas o carrinho mostra o preço normal; o banco aplica a promoção na venda do mesmo jeito
-  return <Pdv userId={user.id} produtos={produtos.data} promocoes={promocoes.data ?? []} onConcluida={setConcluida} />;
+  return <Pdv userId={user.id} produtos={produtos.data} promocoes={promocoes.data ?? []} onConcluida={setConcluida} codigoInicial={lido} />;
 }
 
 function CaixaFechado() {
@@ -102,11 +103,13 @@ function Pdv({
   produtos,
   promocoes,
   onConcluida,
+  codigoInicial = '',
 }: {
   userId: string;
   produtos: Produto[];
   promocoes: Promocao[];
   onConcluida: (v: Concluida) => void;
+  codigoInicial?: string;
 }) {
   const navigate = useNavigate();
   const { loja } = useLoja();
@@ -217,9 +220,24 @@ function Pdv({
     );
   }
 
+  // o que foi bipado na tela "Venda concluída" entra como primeiro item
+  const inicial = useRef(codigoInicial);
+  useEffect(() => {
+    const c = inicial.current.trim();
+    inicial.current = '';
+    if (/^\d{8,14}$/.test(c)) porCodigo(c);
+    else if (c) setBusca(c);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     function tecla(e: KeyboardEvent) {
       if (e.ctrlKey || e.altKey || e.metaKey) return;
+      // cursor fora de qualquer campo (depois de um clique, de uma janela): o leitor de código e a digitação vão para a busca
+      const alvo = e.target as HTMLElement;
+      if (e.key.length === 1 && !alvo.closest?.('input, textarea, select, [contenteditable="true"], [role="dialog"], [role="alertdialog"]')) {
+        document.getElementById('busca-pdv')?.focus();
+        return;
+      }
       if (e.key === 'F2') document.getElementById('busca-pdv')?.focus();
       else if (e.key === 'F10' && !finalizando && !pesando && itens.length > 0) {
         e.preventDefault();
@@ -845,7 +863,25 @@ function PixQr({ valor }: { valor: number }) {
 
 const formaLabelCurta = (f: Forma) => formas.find((x) => x.value === f)?.label.toLowerCase() ?? f;
 
-function VendaConcluida({ venda, onNova }: { venda: Concluida; onNova: () => void }) {
+function VendaConcluida({ venda, onNova }: { venda: Concluida; onNova: (codigo?: string) => void }) {
+  // o caixa bipa o produto do próximo cliente sem tocar em "Nova venda": o leitor digita o código + Enter
+  const nova = useRef(onNova);
+  nova.current = onNova;
+  useEffect(() => {
+    let lido = '';
+    function tecla(e: KeyboardEvent) {
+      if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+      if (e.key === 'Enter' && lido) {
+        e.preventDefault();
+        nova.current(lido);
+      } else if (e.key.length === 1 && !(e.target as HTMLElement).closest?.('input, textarea, select')) {
+        e.preventDefault();
+        lido += e.key;
+      }
+    }
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, []);
   return (
     <div className="mx-auto flex max-w-md flex-col items-center py-10 text-center">
       <CheckCircle2 className="size-16 text-success" />
@@ -883,7 +919,7 @@ function VendaConcluida({ venda, onNova }: { venda: Concluida; onNova: () => voi
         ) : (
           <p className="text-sm text-muted-foreground">Feita sem internet: o comprovante fica disponível em Vendas quando ela subir.</p>
         )}
-        <Button className="h-12" onClick={onNova}>
+        <Button className="h-12" onClick={() => onNova()}>
           Nova venda
         </Button>
       </div>

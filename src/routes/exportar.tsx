@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { confirmar } from '@/features/erp/confirmar';
 import { toast } from 'sonner';
 import { Archive, Briefcase, Copy, Download, KeyRound, MessageCircle, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -180,7 +181,7 @@ function AcessoContador() {
   const texto = s?.cnpj && senha ? `Área do contador da ${loja.nome}: ${endereco}\nCNPJ: ${cnpjBonito(s.cnpj)}\nSenha: ${senha}` : '';
 
   async function gerar() {
-    if (s?.ligado && !confirm('A senha atual para de funcionar. Gerar outra?')) return;
+    if (s?.ligado && !(await confirmar('A senha atual para de funcionar. Gerar outra?', 'Gerar outra'))) return;
     try {
       setSenha(await contadorSenhaNova(loja.id));
     } catch (e) {
@@ -189,7 +190,7 @@ function AcessoContador() {
     await qc.invalidateQueries({ queryKey: chave });
   }
   async function desligar() {
-    if (!confirm('O contador não vai mais conseguir baixar os XMLs. Desligar?')) return;
+    if (!(await confirmar('O contador não vai mais conseguir baixar os XMLs. Desligar?', 'Desligar'))) return;
     await rodar(() => contadorDesligar(loja.id));
     setSenha(null);
     await qc.invalidateQueries({ queryKey: chave });

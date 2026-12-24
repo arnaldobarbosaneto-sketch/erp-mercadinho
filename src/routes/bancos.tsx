@@ -1,5 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { confirmar } from '@/features/erp/confirmar';
+import { toast } from 'sonner';
 import { ArrowLeftRight, Landmark, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -326,7 +328,7 @@ function Cartao() {
   const bancoId = banco || bancos.data?.find((b) => b.ativo)?.id || '';
 
   async function receber() {
-    if (!bancoId) return alert('Cadastre o banco em Saldos primeiro');
+    if (!bancoId) return void toast.error('Cadastre o banco em Saldos primeiro');
     const r = await rodar(() => fazer('receber_recebiveis', { p_ids: [...marcados], p_banco: bancoId }));
     if (r.ok) {
       setMarcados(new Set());
@@ -334,9 +336,9 @@ function Cartao() {
     }
   }
   async function antecipar() {
-    if (!bancoId) return alert('Cadastre o banco em Saldos primeiro');
+    if (!bancoId) return void toast.error('Cadastre o banco em Saldos primeiro');
     const s = await chamar<{ liquido: number; custo: number; recebe: number; taxa_mes: number }>('simular_antecipacao', { p_ids: [...marcados] });
-    if (!confirm(`Antecipar ${dinheiro(Number(s.liquido))} custa ${dinheiro(Number(s.custo))} (${s.taxa_mes}% ao mês). Você recebe hoje ${dinheiro(Number(s.recebe))}. Confirmar?`)) return;
+    if (!(await confirmar(`Antecipar ${dinheiro(Number(s.liquido))} custa ${dinheiro(Number(s.custo))} (${s.taxa_mes}% ao mês). Você recebe hoje ${dinheiro(Number(s.recebe))}.`, 'Antecipar'))) return;
     const r = await rodar(() => fazer('antecipar_recebiveis', { p_ids: [...marcados], p_banco: bancoId }));
     if (r.ok) {
       setMarcados(new Set());
@@ -480,7 +482,7 @@ function Emprestimos() {
               );
               setBusy(false);
               if (r.ok) {
-                alert(`${r.data} parcelas lançadas em Contas a pagar`);
+                toast.success(`${r.data} parcelas lançadas em Contas a pagar`);
                 setTab(null);
                 await atualizar(qc);
               }
@@ -548,7 +550,7 @@ function Impostos() {
         onClick={async () => {
           const r = await rodar(() => fazer('lancar_imposto', { p_mes: mes, p_loja_id: loja.id }));
           if (r.ok) {
-            alert('DAS lançado em Contas a pagar');
+            toast.success('DAS lançado em Contas a pagar');
             await atualizar(qc);
           }
         }}
@@ -746,7 +748,7 @@ function Ajustes() {
           </Button>
         </div>
         {Boolean(c.fechado_ate) && (
-          <Button variant="ghost" onClick={async () => confirm('Reabrir o financeiro?') && (await rodar(() => fazer('fechar_financeiro', { p_ate: null }))).ok && atualizar(qc)}>
+          <Button variant="ghost" onClick={async () => (await confirmar('Reabrir o financeiro?', 'Reabrir')) && (await rodar(() => fazer('fechar_financeiro', { p_ate: null }))).ok && atualizar(qc)}>
             Reabrir
           </Button>
         )}
