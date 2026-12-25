@@ -28,7 +28,7 @@ Sistema de gestão para mercadinho, feito para usar no celular:
 - **Extras**: checklist de abrir/fechar a loja e da semana, modo escuro, PIN para abrir o app no celular do balcão e balança ligada ao computador (Chrome/Edge, cabo USB/serial, protocolo Toledo/Filizola).
 - **Catálogo aberto**: no cadastro de produto novo, procure por nome, marca ou código no catálogo de produtos brasileiros (alimentos, higiene, limpeza), gerado todo mês pelo GitHub Actions (`.github/workflows/catalogo.yml` + `scripts/catalogo.py`) a partir do Open Food Facts e guardado em `catalogo/br.tsv.gz`. Os dados são do Open Food Facts, sob a licença ODbL, e o arquivo gerado segue a mesma licença. Código que não está no arquivo ainda é procurado ao vivo no Open Food Facts.
 
-App: **https://arnaldobarbosaneto-sketch.github.io/erp-mercadinho/**
+App: **https://ecilasistemas.com.br/**
 No celular, abra o link e use "Adicionar à tela inicial" para ele virar um app.
 
 ## Programa para Windows
@@ -50,7 +50,7 @@ Sem certificado de assinatura, o Windows avisa "editor desconhecido" na primeira
 ## Configuração do Supabase (uma vez)
 
 1. **Authentication → URL Configuration**
-   - Site URL: `https://arnaldobarbosaneto-sketch.github.io/erp-mercadinho/`
+   - Site URL: `https://ecilasistemas.com.br/`
    - Redirect URLs: adicione o mesmo endereço.
 2. Entre no app e crie sua conta em **Criar conta** (confirme o e-mail).
 3. Opcional: depois de criar sua conta, em **Authentication → Sign In / Providers**, desligue **Allow new users to sign up** para ninguém mais se cadastrar.

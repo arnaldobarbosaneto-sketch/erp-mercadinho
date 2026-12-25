@@ -1,3 +1,4 @@
+import { SITE_URL } from '@/features/erp/marca';
 import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { confirmar } from '@/features/erp/confirmar';
@@ -15,7 +16,6 @@ import { Empty, Field, Loading, Modal, PageHeading, Submit } from '@/features/er
 import { linkWhatsApp } from '@/features/erp/whatsapp';
 
 
-const LINK_SISTEMA = 'https://arnaldobarbosaneto-sketch.github.io/erp-mercadinho/';
 
 export function Equipe() {
   const qc = useQueryClient();
@@ -152,7 +152,7 @@ function Convidar({ open, onClose, onFeito }: { open: boolean; onClose: () => vo
     onClose();
   };
   const mensagem = (c: string) =>
-    `Oi, ${nome.trim().split(/\s+/)[0]}! Para entrar no caixa da loja:\n1. Abra ${LINK_SISTEMA}\n2. Crie sua conta com seu e-mail\n3. Vá em Ajustes > Entrar numa equipe e digite o código ${c}\nO código vale por 7 dias.`;
+    `Oi, ${nome.trim().split(/\s+/)[0]}! Para entrar no caixa da loja:\n1. Abra ${SITE_URL}\n2. Crie sua conta com seu e-mail\n3. Vá em Ajustes > Entrar numa equipe e digite o código ${c}\nO código vale por 7 dias.`;
 
   return (
     <Modal open={open} onClose={fechar} title="Convidar caixa" description="A pessoa cria a conta dela e digita o código. Cada código serve uma vez e vale 7 dias.">
