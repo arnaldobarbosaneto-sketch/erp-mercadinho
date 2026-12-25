@@ -5,20 +5,11 @@ const { app, BrowserWindow, ipcMain, session, shell } = require('electron');
 const path = require('node:path');
 const { autoUpdater } = require('electron-updater');
 const fiscal = require('./nfce/ipc.cjs');
+const { URL_GITHUB, URL_DOMINIO, doSistema, ler, guardar } = require('./enderecos.cjs');
 
-const URL_APP = 'https://arnaldobarbosaneto-sketch.github.io/erp-mercadinho/';
-const ORIGEM = new URL(URL_APP).origin;
 const OFFLINE = path.join(__dirname, 'offline.html');
+const arqEndereco = () => path.join(app.getPath('userData'), 'endereco.json');
 
-// só o próprio sistema pode usar as funções do computador
-const doSistema = (url) => {
-  try {
-    const u = new URL(url);
-    return u.origin === ORIGEM && u.pathname.startsWith('/erp-mercadinho/');
-  } catch {
-    return false;
-  }
-};
 // links de WhatsApp, GitHub etc. abrem no navegador do computador
 const abrirFora = (url) => {
   if (/^(https?:|mailto:|whatsapp:)/.test(url)) void shell.openExternal(url);
@@ -55,7 +46,10 @@ function criarJanela() {
   janela.webContents.on('did-fail-load', (_e, codigo, _desc, url, principal) => {
     if (principal && codigo !== -3 && doSistema(url)) void janela.loadFile(OFFLINE);
   });
-  void janela.loadURL(URL_APP);
+  janela.webContents.on('did-navigate', (_e, url, codigo) => {
+    if (codigo === 200) guardar(arqEndereco(), url);
+  });
+  void janela.loadURL(ler(arqEndereco()));
 }
 
 function permissoes() {
@@ -63,7 +57,7 @@ function permissoes() {
   const permitidas = new Set(['media', 'serial', 'clipboard-sanitized-write', 'fullscreen', 'notifications']);
   ses.setPermissionRequestHandler((wc, permissao, ok) => ok(permitidas.has(permissao) && doSistema(wc.getURL())));
   ses.setPermissionCheckHandler((wc, permissao) => permitidas.has(permissao) && !!wc && doSistema(wc.getURL()));
-  ses.setDevicePermissionHandler((d) => d.deviceType === 'serial' && d.origin === ORIGEM);
+  ses.setDevicePermissionHandler((d) => d.deviceType === 'serial' && [URL_GITHUB, URL_DOMINIO].some((e) => new URL(e).origin === d.origin));
   // balança: usa a primeira porta serial (o Electron não mostra a janelinha de escolha do Chrome)
   ses.on('select-serial-port', (e, portas, _wc, escolher) => {
     e.preventDefault();
@@ -102,7 +96,9 @@ function funcoes() {
     janela.show();
     janela.focus();
   });
-  ipcMain.handle('tentar-de-novo', () => janela?.loadURL(URL_APP));
+  // o do GitHub leva ao endereço certo mesmo se o domínio mudar
+  let vez = 0;
+  ipcMain.handle('tentar-de-novo', () => janela?.loadURL(vez++ % 2 ? URL_GITHUB : ler(arqEndereco())));
   fiscal.registrar(conferir);
 }
 

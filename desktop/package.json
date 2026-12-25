@@ -1,7 +1,7 @@
 {
   "name": "erp-mercadinho",
   "productName": "ERP Mercadinho",
-  "version": "1.2.6",
+  "version": "1.2.7",
   "description": "ERP Mercadinho para Windows",
   "author": "Arnaldo Barbosa Neto",
   "license": "UNLICENSED",
@@ -9,7 +9,7 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win --publish always",
-    "test": "node --test nfce/teste.cjs"
+    "test": "node --test nfce/teste.cjs enderecos.teste.cjs"
   },
   "dependencies": {
     "@xmldom/xmldom": "^0.8.15",
@@ -27,6 +27,7 @@
     "files": [
       "main.cjs",
       "preload.cjs",
+      "enderecos.cjs",
       "offline.html",
       "icone.png",
       "nfce/**",
