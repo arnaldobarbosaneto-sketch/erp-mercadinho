@@ -5,7 +5,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { generateRequestDetails, generateVAPIDKeys } from 'npm:web-push-neo@0.1.2';
 
-const CONTATO = 'https://arnaldobarbosaneto-sketch.github.io/erp-mercadinho/';
+const CONTATO = 'https://ecilasistemas.com.br/';
 type Chaves = { publica: string; privada: string };
 type Aparelho = { endpoint: string; p256dh: string; auth: string };
 type Aviso = { id: number; titulo: string; corpo: string; rota: string; tipo: string; aparelhos: Aparelho[] };

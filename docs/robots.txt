@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://arnaldobarbosaneto-sketch.github.io/erp-mercadinho/sitemap.xml
+Sitemap: https://ecilasistemas.com.br/sitemap.xml
