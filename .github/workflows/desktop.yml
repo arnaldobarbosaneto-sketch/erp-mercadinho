@@ -25,6 +25,23 @@ jobs:
       - run: npm install --no-audit --no-fund
       # emissor de NFC-e: nota com defeito não vira versão nova
       - run: npm test
-      - run: npx electron-builder --win --publish ${{ github.ref == 'refs/heads/main' && 'always' || 'never' }}
+      - run: npx electron-builder --win --publish never
+      # os três arquivos sobem juntos: sem o latest.yml os computadores não ficam sabendo da versão
+      - name: Publicar a versão
+        if: github.ref == 'refs/heads/main'
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          v=$(node -p "require('./package.json').version")
+          arquivos=("dist/ERP-Mercadinho-Setup-$v.exe" "dist/ERP-Mercadinho-Setup-$v.exe.blockmap" dist/latest.yml)
+          ls -l "${arquivos[@]}"
+          grep -q "path: ERP-Mercadinho-Setup-$v.exe" dist/latest.yml
+          if ! gh release view "v$v" > /dev/null 2>&1; then
+            gh release create "v$v" "${arquivos[@]}" --title "$v" --notes "" --target "$GITHUB_SHA"
+          elif gh release view "v$v" --json assets --jq '.assets[].name' | grep -qx latest.yml; then
+            echo "::notice::v$v já está publicada: aumente a versão em desktop/package.json para lançar outra"
+          else
+            gh release upload "v$v" "${arquivos[@]}" --clobber
+          fi

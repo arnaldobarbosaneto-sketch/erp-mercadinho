@@ -41,7 +41,8 @@
       "oneClick": true,
       "perMachine": false,
       "createDesktopShortcut": true,
-      "shortcutName": "ERP Mercadinho"
+      "shortcutName": "ERP Mercadinho",
+      "artifactName": "ERP-Mercadinho-Setup-${version}.${ext}"
     },
     "publish": [
       {
