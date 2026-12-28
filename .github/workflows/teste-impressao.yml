@@ -15,14 +15,14 @@ jobs:
           mkdir e45 e33
           (cd e45 && npm init -y >/dev/null && npm i electron@45.8.2 --no-audit --no-fund && node node_modules/electron/install.js)
           (cd e33 && npm init -y >/dev/null && npm i electron@33 --no-audit --no-fund && node node_modules/electron/install.js)
-          pip install pypdf
+          pip install pypdfium2 pillow numpy
       - name: imprimir
         shell: pwsh
         run: |
           Set-Service Spooler -StartupType Manual; Start-Service Spooler
           Get-Printer | Format-Table Name,DriverName,PortName
           Get-PrinterDriver | Format-Table Name
-          $env:CSS = "$pwd/src/styles.css"
+          $env:CSS = (Get-ChildItem docs/assets/index-*.css | Select-Object -First 1).FullName
           foreach ($c in @(@('v45-antes','e45','{}'),@('v45-corrigido','e45','{"usePrinterDefaultPageSize":true}'),@('v33','e33','{}'))) {
             $arq = "C:\saida\$($c[0]).pdf"; New-Item -Force -ItemType Directory C:\saida | Out-Null
             Add-PrinterPort -Name $arq
@@ -36,7 +36,7 @@ jobs:
             "== $($c[0])"; Get-Content o.txt; Get-Content e.txt | Select-Object -Last 5
           }
           Start-Sleep 5
-          python -c "import glob,pypdf;[print('PDF',f,len(r.pages),[round(float(x)/72*25.4) for x in r.pages[0].mediabox[2:]],repr(r.pages[0].extract_text()[:60])) for f in sorted(glob.glob('C:/saida/*.pdf')) for r in [pypdf.PdfReader(f)]]"
+          python desktop/teste-impressao/tinta.py
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: pdfs, path: 'C:\saida' }
