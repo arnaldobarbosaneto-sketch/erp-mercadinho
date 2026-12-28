@@ -1,22 +1,27 @@
 import { useEffect, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
+import { useAparencia } from './aparencia';
 import { operar, saveProduto } from './api';
 import { lerValor, rodar } from './acoes';
 import { buscarNomeNoCatalogo, nomeDoItem } from './catalogo';
+import { segmentos } from './segmentos';
 import { SugestoesCatalogo } from './sugestoes-catalogo';
-import { margem, numero } from './format';
+import { comPercentual, margem, numero } from './format';
 import { useLoja } from './loja';
-import type { ItemEstoque, Produto } from './model';
+import { categoriasProduto, type ItemEstoque, type Produto } from './model';
+import { produtosQuery } from './queries';
 import { Scanner } from './scanner';
 import { Field, SearchField, Submit } from './shared';
 import { tabela } from './avancado';
 
 export const texto = (n: number | null | undefined) => (n == null || n === 0 ? '' : String(n).replace('.', ','));
+
+const centavosTexto = (n: number) => n.toFixed(2).replace('.', ',');
 
 export function ProdutoForm({
   item,
@@ -35,9 +40,18 @@ export function ProdutoForm({
   const [codigo, setCodigo] = useState(item?.codigo_barras ?? codigoInicial ?? '');
   const [nome, setNome] = useState(item?.nome ?? '');
   const [categoria, setCategoria] = useState(item?.categoria ?? '');
+  const [outraCategoria, setOutraCategoria] = useState(false);
+  const produtos = useQuery(produtosQuery());
+  const { segmento } = useAparencia().aparencia;
+  const sugeridas: string[] = segmento && segmento !== 'mercadinho' ? segmentos[segmento].exemplos.map((e) => String(e[1])) : categoriasProduto;
+  const categorias = [...new Set([...sugeridas, ...(produtos.data ?? []).map((p) => p.categoria ?? ''), categoria])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt-BR'));
   const [unidade, setUnidade] = useState<'UN' | 'KG'>(item?.unidade === 'KG' ? 'KG' : 'UN');
   const [custo, setCusto] = useState(texto(item?.preco_custo));
   const [venda, setVenda] = useState(texto(item?.preco_venda));
+  // compra e percentuais só ajudam na conta: o banco guarda o custo e o preço de venda
+  const [compra, setCompra] = useState(custo);
+  const [pctCusto, setPctCusto] = useState('');
+  const [lucro, setLucro] = useState<string | null>(null); // null = mostra o lucro do preço digitado
   const [estoqueInicial, setEstoqueInicial] = useState('');
   const [minimo, setMinimo] = useState('');
   const [ativo, setAtivo] = useState(item?.ativo ?? true);
@@ -62,6 +76,27 @@ export function ProdutoForm({
     setFiscal((f) => ({ ...f, [campo]: valor }));
     setMexeuFiscal(true);
   };
+
+  const lucroAtual = (numero(venda || '0') / numero(custo || '0') - 1) * 100;
+  // só quem digitou o % de lucro tem o preço refeito quando o custo muda
+  function aplicarLucro(custoTxt: string, pct: string | null) {
+    const v = comPercentual(numero(custoTxt || '0'), numero(pct || '0'));
+    if (pct?.trim() && v > 0) setVenda(centavosTexto(v));
+  }
+  function mudarCompra(valor: string, pct: string) {
+    setCompra(valor);
+    setPctCusto(pct);
+    const c = comPercentual(numero(valor || '0'), numero(pct || '0'));
+    if (!Number.isFinite(c)) return;
+    setCusto(centavosTexto(c));
+    aplicarLucro(centavosTexto(c), lucro);
+  }
+  function mudarCusto(valor: string) {
+    setCusto(valor);
+    setCompra(valor);
+    setPctCusto('');
+    aplicarLucro(valor, lucro);
+  }
 
   const m = margem(numero(custo || '0'), numero(venda || '0'));
 
@@ -150,7 +185,10 @@ export function ProdutoForm({
       )}
       <Field label="Código de barras">
         <div className="flex gap-2">
-          <Input inputMode="numeric" value={codigo} onChange={(e) => setCodigo(e.target.value)} onBlur={() => void sugerirNome(codigo)} placeholder="Opcional" />
+          <Input inputMode="numeric" value={codigo} onChange={(e) => setCodigo(e.target.value)} onBlur={() => void sugerirNome(codigo)}
+            onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} // o leitor manda Enter: não pode salvar sozinho
+            placeholder="Opcional"
+          />
           <Button type="button" variant="outline" size="icon" className="size-11 shrink-0" aria-label="Ler código pela câmera" onClick={() => setScanner(true)}>
             <Camera />
           </Button>
@@ -161,8 +199,25 @@ export function ProdutoForm({
         {sugerido && <span className="text-xs font-normal text-muted-foreground">Nome sugerido pelo catálogo (dados do Open Food Facts, licença ODbL). Confira antes de salvar.</span>}
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Categoria">
-          <Input value={categoria} onChange={(e) => setCategoria(e.target.value)} placeholder="Ex.: Mercearia" />
+        <Field label="Categoria (grupo)">
+          {outraCategoria ? (
+            <Input autoFocus value={categoria} onChange={(e) => setCategoria(e.target.value)} placeholder="Nome da categoria" />
+          ) : (
+            <select
+              value={categoria}
+              onChange={(e) => {
+                const outra = e.target.value === '+';
+                setOutraCategoria(outra);
+                setCategoria(outra ? '' : e.target.value);
+              }}
+            >
+              <option value="">Sem categoria</option>
+              {categorias.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+              <option value="+">Outra (digitar)…</option>
+            </select>
+          )}
         </Field>
         <Field label="Unidade">
           <select value={unidade} onChange={(e) => setUnidade(e.target.value === 'KG' ? 'KG' : 'UN')}>
@@ -175,20 +230,50 @@ export function ProdutoForm({
         <Field label="Onde fica na loja">
           <Input value={localizacao} onChange={(e) => setLocalizacao(e.target.value)} placeholder="Ex.: corredor 2" />
         </Field>
-        <Field label="Grupo (variações)">
+        <Field label="Variações (sabor, tamanho)">
           <Input value={grupo} onChange={(e) => setGrupo(e.target.value)} placeholder="Ex.: Refrigerante 2L" />
         </Field>
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Preço de custo">
-          <Input inputMode="decimal" value={custo} onChange={(e) => setCusto(e.target.value)} placeholder="0,00" />
+      <div className="grid grid-cols-3 items-end gap-3">
+        <Field label="Valor de compra">
+          <Input inputMode="decimal" value={compra} onChange={(e) => mudarCompra(e.target.value, pctCusto)} placeholder="0,00" />
         </Field>
-        <Field label="Preço de venda *">
-          <Input required inputMode="decimal" value={venda} onChange={(e) => setVenda(e.target.value)} placeholder="0,00" />
+        <Field label="% de custo">
+          <Input inputMode="decimal" value={pctCusto} onChange={(e) => mudarCompra(compra, e.target.value)} placeholder="Frete, imposto" />
+        </Field>
+        <Field label="Preço de custo">
+          <Input inputMode="decimal" value={custo} onChange={(e) => mudarCusto(e.target.value)} placeholder="0,00" />
         </Field>
       </div>
+      <div className="grid grid-cols-3 items-end gap-3">
+        <Field label="% de lucro">
+          <Input
+            inputMode="decimal"
+            value={lucro ?? (Number.isFinite(lucroAtual) && venda ? lucroAtual.toFixed(1).replace('.', ',') : '')}
+            onChange={(e) => {
+              setLucro(e.target.value);
+              aplicarLucro(custo, e.target.value);
+            }}
+            placeholder="0"
+          />
+        </Field>
+        <div className="col-span-2">
+          <Field label="Preço de venda *">
+            <Input
+              required
+              inputMode="decimal"
+              value={venda}
+              onChange={(e) => {
+                setVenda(e.target.value);
+                setLucro(null);
+              }}
+              placeholder="0,00"
+            />
+          </Field>
+        </div>
+      </div>
       <p className="-mt-2 text-sm text-muted-foreground">
-        Margem: <strong className={m < 0 ? 'text-destructive' : 'text-foreground'}>{Number.isFinite(m) ? m.toFixed(1).replace('.', ',') : '0'}%</strong>
+        Margem sobre a venda: <strong className={m < 0 ? 'text-destructive' : 'text-foreground'}>{Number.isFinite(m) ? m.toFixed(1).replace('.', ',') : '0'}%</strong>
         {item && ' · o custo é atualizado pela média nas entradas de mercadoria'}
       </p>
       {!item && !semEstoqueInicial && (
@@ -201,7 +286,7 @@ export function ProdutoForm({
           </Field>
         </div>
       )}
-      <details className="rounded-lg border p-3" open={mexeuFiscal || undefined}>
+      <details className="rounded-lg border p-3" open>
         <summary className="cursor-pointer text-sm font-medium">Dados fiscais (nota fiscal)</summary>
         <div className="mt-3 grid gap-3">
           <div className="grid grid-cols-2 gap-3">
@@ -212,10 +297,10 @@ export function ProdutoForm({
               <Input inputMode="numeric" value={fiscal.cest} onChange={(e) => mudarFiscal('cest', e.target.value)} />
             </Field>
           </div>
-          <Field label="ICMS">
+          <Field label="Alíquota (ICMS)">
             <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={fiscal.csosn} onChange={(e) => mudarFiscal('csosn', e.target.value)}>
-              <option value="102">102 · Normal do Simples</option>
-              <option value="500">500 · Substituição tributária (bebida, cigarro, ...)</option>
+              <option value="102">102 · Tributado pelo Simples (7%, 12%, 17%, 25%)</option>
+              <option value="500">500 · Substituição tributária, FF (bebida, cigarro...)</option>
               <option value="103">103 · Isento pela faixa do Simples</option>
               <option value="300">300 · Imune</option>
               <option value="400">400 · Não tributado</option>
@@ -228,7 +313,7 @@ export function ProdutoForm({
               <option value="2">2 · Importado comprado no Brasil</option>
             </select>
           </Field>
-          <p className="text-xs text-muted-foreground">Na dúvida, copie o NCM e o CEST da nota do fornecedor e confirme o ICMS com o contador.</p>
+          <p className="text-xs text-muted-foreground">No Simples a nota não leva a porcentagem: o imposto é pago no DAS. Na dúvida, copie o NCM e o CEST da nota do fornecedor e confirme a alíquota com o contador.</p>
         </div>
       </details>
       <label className="flex items-center justify-between gap-3 text-sm font-medium">

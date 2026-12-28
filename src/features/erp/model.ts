@@ -48,6 +48,8 @@ export const formasConta = [
 ] as const;
 export type FormaConta = (typeof formasConta)[number]['value'];
 export const categoriasPagar = ['Mercadoria', 'Aluguel', 'Energia', 'Água', 'Internet e telefone', 'Salários', 'Impostos', 'Manutenção', 'Embalagens', 'Retirada do dono', 'Outras'];
+// sugestões para a categoria do produto; as que a loja já usa entram na mesma lista
+export const categoriasProduto = ['Achocolatados', 'Bebidas e refrigerantes', 'Cereais', 'Cigarros', 'Conservas', 'Descartáveis', 'Doces e balas', 'Frios', 'Higiene', 'Hortifrúti', 'Laticínios', 'Limpeza', 'Massas', 'Mercearia', 'Padaria'];
 export const categoriasReceber = ['Outras receitas', 'Aluguel recebido', 'Serviços'];
 export type CartItem = { produto: Produto; quantidade: number };
 export type Ficha = {

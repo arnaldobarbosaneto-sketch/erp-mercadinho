@@ -66,3 +66,6 @@ export function separarQuantidade(busca: string): { qtd: number | null; texto: s
   const m = busca.match(/^\s*(\d+(?:[.,]\d+)?)\s*\*(.*)$/);
   return m ? { qtd: Number(m[1].replace(',', '.')), texto: m[2].trim() } : { qtd: null, texto: busca.trim() };
 }
+
+/** Soma um percentual e arredonda em centavos: compra + % de custo, custo + % de lucro. */
+export const comPercentual = (valor: number, pct: number) => Math.round((valor * (1 + pct / 100) + 1e-9) * 100) / 100;

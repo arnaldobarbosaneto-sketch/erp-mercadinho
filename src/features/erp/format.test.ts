@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { centavos, itensRPC, lerCarrinho, margem, numero, periodo, separarQuantidade } from './format';
+import { centavos, itensRPC, lerCarrinho, margem, numero, periodo, separarQuantidade, comPercentual } from './format';
 import { totalCarrinho } from './promocao';
 import type { CartItem, Produto } from './model';
 
@@ -66,4 +66,11 @@ describe('separarQuantidade', () => {
     expect(separarQuantidade('7893500020134')).toEqual({ qtd: null, texto: '7893500020134' });
     expect(separarQuantidade('*arroz')).toEqual({ qtd: null, texto: '*arroz' });
   });
+});
+
+it('comPercentual soma o percentual em centavos', () => {
+  expect(comPercentual(10, 12)).toBe(11.2);
+  expect(comPercentual(11.2, 30)).toBe(14.56);
+  expect(comPercentual(1.005, 0)).toBe(1.01);
+  expect(comPercentual(10, -10)).toBe(9);
 });
