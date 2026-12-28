@@ -7,7 +7,7 @@ import { useAparencia } from './aparencia';
 import { dinheiro, quantidade } from './format';
 import { useLoja } from './loja';
 import { PRODUTO, SIMBOLO } from './marca';
-import type { CartItem, Produto, Promocao } from './model';
+import type { CartItem, ItemEstoque, Produto, Promocao } from './model';
 import { descricaoPromocao, precoItem } from './promocao';
 import { estoqueQuery } from './queries';
 import { Empty, SearchField } from './shared';
@@ -183,7 +183,15 @@ function Visor({ nome, valor, grande }: { nome: string; valor: string; grande?: 
 }
 
 /** F3: ver preço e estoque sem mexer na venda; tocar no produto põe na venda. */
-export function ConsultaProduto({ produtos, onEscolher }: { produtos: Produto[]; onEscolher: (p: Produto) => void }) {
+export function ConsultaProduto({
+  produtos,
+  onEscolher,
+  onAlterar,
+}: {
+  produtos: Produto[];
+  onEscolher: (p: Produto) => void;
+  onAlterar?: (item: ItemEstoque) => void; // só o dono
+}) {
   const { loja } = useLoja();
   const estoque = useQuery(estoqueQuery(loja.id));
   const [busca, setBusca] = useState('');
@@ -197,16 +205,23 @@ export function ConsultaProduto({ produtos, onEscolher }: { produtos: Produto[];
         {lista.map((p) => {
           const e = estoque.data?.find((x) => x.produto_id === p.id);
           return (
-            <button key={p.id} type="button" className="list-row w-full text-left hover:bg-accent" onClick={() => onEscolher(p)}>
-              <span className="min-w-0 flex-1">
-                <span className="block font-medium">{p.nome}</span>
-                <span className="block text-xs text-muted-foreground">
-                  {p.codigo_barras ?? 'Sem código'}
-                  {e && ` · estoque ${quantidade(e.quantidade)} ${un(p)}`}
+            <div key={p.id} className="list-row">
+              <button type="button" className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left hover:bg-accent" onClick={() => onEscolher(p)}>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{p.nome}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {p.codigo_barras ?? 'Sem código'}
+                    {e && ` · estoque ${quantidade(e.quantidade)} ${un(p)}`}
+                  </span>
                 </span>
-              </span>
-              <span className="text-lg font-semibold">{dinheiro(p.preco_venda)}</span>
-            </button>
+                <span className="text-lg font-semibold">{dinheiro(p.preco_venda)}</span>
+              </button>
+              {onAlterar && e && (
+                <Button type="button" variant="outline" size="sm" aria-label={`Alterar ${p.nome}`} onClick={() => onAlterar(e)}>
+                  Alterar
+                </Button>
+              )}
+            </div>
           );
         })}
       </div>

@@ -16,7 +16,7 @@ const DO_PDV = [
   ['↑ ↓', 'Escolher o produto na busca ou o item da venda'],
   ['Enter', 'Adicionar o produto buscado ou bipado'],
   ['F2', 'Pôr o cursor na busca; depois da venda, começar outra'],
-  ['F3', 'Consultar preço e estoque'],
+  ['F3', 'Consultar preço e estoque; o dono também altera o produto'],
   ['F4', 'Finalizar a venda'],
   ['F5', 'Cancelar a venda'],
   ['F6', 'Cancelar o item marcado'],

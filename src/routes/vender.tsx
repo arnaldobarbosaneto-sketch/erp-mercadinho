@@ -23,7 +23,7 @@ import { clienteDaVendaKey } from '@/features/erp/cliente-extras';
 import { operar, type PagamentoVenda } from '@/features/erp/api';
 import { enviarVenda, fiadoPendente, guardarVenda, type VendaPendente } from '@/features/erp/fila';
 import { cartKey, centavos, dataHora, dinheiro, itensRPC, lerCarrinho, numero, quantidade, separarQuantidade } from '@/features/erp/format';
-import { bandeiras, formaLabel, formas, type CartItem, type Forma, type Produto, type Promocao } from '@/features/erp/model';
+import { bandeiras, formaLabel, formas, type ItemEstoque, type CartItem, type Forma, type Produto, type Promocao } from '@/features/erp/model';
 import { comTabela, descricaoPromocao, precoItem, quantidadePelaEtiqueta, totalCarrinho } from '@/features/erp/promocao';
 import { lerEtiqueta, semZeros } from '@/features/erp/balanca';
 import { SugestoesCatalogo } from '@/features/erp/sugestoes-catalogo';
@@ -129,6 +129,7 @@ function Pdv({
   const [marcado, setMarcado] = useState<number | null>(null); // resultado da busca escolhido com as setas
   const [selecionado, setSelecionado] = useState<string | null>(null); // item da venda em que o F6 mexe
   const [consultando, setConsultando] = useState(false);
+  const [alterando, setAlterando] = useState<ItemEstoque | null>(null);
   const [cadastro, setCadastro] = useState<{ codigo?: string; qtd?: number } | null>(null);
   const [scanner, setScanner] = useState(false);
   const [pesando, setPesando] = useState<{ produto: Produto; texto: string; index?: number } | null>(null);
@@ -550,7 +551,27 @@ function Pdv({
             setConsultando(false);
             adicionar(p, null);
           }}
+          onAlterar={
+            dono
+              ? (item) => {
+                  setConsultando(false);
+                  setAlterando(item);
+                }
+              : undefined
+          }
         />
+      </Modal>
+
+      <Modal open={!!alterando} onClose={() => setAlterando(null)} title="Alterar produto">
+        {alterando && (
+          <ProdutoForm
+            item={alterando}
+            onSalvo={() => {
+              setAlterando(null);
+              toast.success('Produto alterado');
+            }}
+          />
+        )}
       </Modal>
 
       <Modal open={!!cadastro} onClose={() => setCadastro(null)} title="Novo produto">
