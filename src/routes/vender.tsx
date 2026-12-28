@@ -5,7 +5,7 @@ import { segmentos } from '@/features/erp/segmentos';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Camera, CheckCircle2, LoaderCircle, Minus, Plus, Printer, QrCode, Scale, Split, Trash2, UserPlus, X } from 'lucide-react';
+import { Banknote, Camera, CheckCircle2, CreditCard, HandCoins, LoaderCircle, Minus, Plus, Printer, QrCode, Scale, Split, Trash2, UserPlus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -23,7 +23,7 @@ import { clienteDaVendaKey } from '@/features/erp/cliente-extras';
 import { operar, type PagamentoVenda } from '@/features/erp/api';
 import { enviarVenda, fiadoPendente, guardarVenda, type VendaPendente } from '@/features/erp/fila';
 import { cartKey, centavos, dataHora, dinheiro, itensRPC, lerCarrinho, numero, quantidade, separarQuantidade } from '@/features/erp/format';
-import { formas, type CartItem, type Forma, type Produto, type Promocao } from '@/features/erp/model';
+import { bandeiras, formaLabel, formas, type CartItem, type Forma, type Produto, type Promocao } from '@/features/erp/model';
 import { comTabela, descricaoPromocao, precoItem, quantidadePelaEtiqueta, totalCarrinho } from '@/features/erp/promocao';
 import { lerEtiqueta, semZeros } from '@/features/erp/balanca';
 import { SugestoesCatalogo } from '@/features/erp/sugestoes-catalogo';
@@ -32,7 +32,7 @@ import { Scanner } from '@/features/erp/scanner';
 import { ClienteForm } from '@/features/erp/cliente-form';
 import { useLoja } from '@/features/erp/loja';
 import { Empty, Field, Loading, Modal, PageHeading, SearchField } from '@/features/erp/shared';
-import { cpfValido, emitirNota, fiscal, itemDaNota, nomeStatus, semNcm, type NotaLocal } from '@/features/erp/fiscal';
+import { cpfValido, emitirNota, fiscal, itemDaNota, nomeStatus, semNcm, type EntradaNota, type NotaLocal } from '@/features/erp/fiscal';
 import { estadoFiscalQuery } from '@/features/erp/fiscal-ajustes';
 import { useAssinatura } from '@/features/erp/assinatura';
 import { MandarCupom } from '@/features/erp/cupom-whatsapp';
@@ -133,8 +133,9 @@ function Pdv({
   const [scanner, setScanner] = useState(false);
   const [pesando, setPesando] = useState<{ produto: Produto; texto: string; index?: number } | null>(null);
   const [finalizando, setFinalizando] = useState(false);
+  const [canceladas, setCanceladas] = useState(0);
   const [troca, setTroca] = useState<Troca | null>(() => (typeof window === 'undefined' ? null : lerTroca(localStorage.getItem(trocaKey(userId)))));
-  const [clienteInicial] = useState<string | null>(() => {
+  const [clienteInicial, setClienteInicial] = useState<string | null>(() => {
     try {
       const v = localStorage.getItem(clienteDaVendaKey(userId));
       localStorage.removeItem(clienteDaVendaKey(userId));
@@ -238,6 +239,13 @@ function Pdv({
     setCadastro({ codigo, qtd });
   }
 
+  // a venda seguinte não pode herdar desconto, cliente nem forma de pagamento da cancelada
+  function cancelarVenda() {
+    setCarrinho([]);
+    setClienteInicial(null);
+    setCanceladas((n) => n + 1);
+  }
+
   function retirar(i: number) {
     if (!itens[i]) return;
     toast.info(`Retirado: ${itens[i].produto.nome}`);
@@ -287,7 +295,7 @@ function Pdv({
     {
       tecla: 'F5',
       label: 'Cancelar venda',
-      fazer: () => void perguntar('Cancelar a venda e tirar todos os itens?', 'Cancelar a venda').then((sim) => sim && setCarrinho([])),
+      fazer: () => void perguntar('Cancelar a venda e tirar todos os itens?', 'Cancelar a venda').then((sim) => sim && cancelarVenda()),
       desligado: vazio,
     },
     { tecla: 'F6', label: 'Cancelar item', fazer: () => retirar(atual), desligado: vazio },
@@ -403,7 +411,7 @@ function Pdv({
       <>
       <PageHeading title="Vender" description="Bipe, busque ou leia o código pela câmera.">
         {carrinho.length > 0 && (
-          <Button variant="outline" onClick={() => setCarrinho([])}>
+          <Button variant="outline" onClick={cancelarVenda}>
             <Trash2 />
             Limpar
           </Button>
@@ -559,6 +567,8 @@ function Pdv({
       </Modal>
 
       <Finalizar
+        key={canceladas}
+        balcao={balcao}
         open={finalizando}
         onClose={() => setFinalizando(false)}
         itens={itens}
@@ -583,9 +593,11 @@ function Pdv({
   );
 }
 
-type Parte = { forma: Forma; valor: string };
+type Parte = { forma: Forma; valor: string; bandeira?: string; autorizacao?: string };
+const ehCartao = (f: Forma) => f === 'debito' || f === 'credito';
 
 function Finalizar({
+  balcao,
   open,
   onClose,
   itens,
@@ -595,6 +607,7 @@ function Finalizar({
   clienteInicial,
   onConcluida,
 }: {
+  balcao: boolean; // computador: janela com os valores ao lado e as formas nas teclas
   open: boolean;
   onClose: () => void;
   itens: CartItem[];
@@ -616,6 +629,7 @@ function Finalizar({
   const [escolhendoCliente, setEscolhendoCliente] = useState(false);
   const [comprador, setComprador] = useState('');
   const [mostrarPix, setMostrarPix] = useState(false);
+  const [cartao, setCartao] = useState<{ i: number; forma: 'debito' | 'credito'; bandeira: string; autorizacao: string } | null>(null);
   const cadastros = useQuery({ ...cadastrosClienteQuery(clienteId ?? ''), enabled: open && !!clienteId });
   const autorizados = clienteId ? (cadastros.data?.autorizados ?? []) : [];
   const [buscaCliente, setBuscaCliente] = useState('');
@@ -653,6 +667,8 @@ function Finalizar({
   const emDinheiro = iDinheiro >= 0 ? valorDe(iDinheiro) : 0;
   const recebido = recebidoTxt.trim() ? numero(recebidoTxt) : null;
   const troco = recebido !== null && Number.isFinite(recebido) ? centavos(recebido - emDinheiro) : 0;
+  // sem digitar o recebido em dinheiro, ainda falta receber
+  const pago = centavos(credito + partes.reduce((s, _, i) => s + (i === iDinheiro ? 0 : valorDe(i)), 0) + (iDinheiro >= 0 && recebido !== null && Number.isFinite(recebido) ? recebido : 0));
   const temFiado = partes.some((p) => p.forma === 'fiado');
   const iPix = partes.findIndex((p) => p.forma === 'pix');
   const listaClientes = (clientes.data ?? [])
@@ -660,20 +676,51 @@ function Finalizar({
     .slice(0, 8);
 
   const mudar = (i: number, p: Partial<Parte>) => setPartes((ps) => ps.map((x, j) => (j === i ? { ...x, ...p } : x)));
+  const trocarForma = (i: number, forma: Forma) => mudar(i, { forma, bandeira: undefined, autorizacao: undefined });
   function dividir() {
     const livre = formas.find((f) => !partes.some((p) => p.forma === f.value));
     if (livre) setPartes((ps) => [...ps, { forma: livre.value, valor: '' }]);
   }
   const tirar = (i: number) => setPartes((ps) => ps.filter((_, j) => j !== i).map((p, j, arr) => (j === arr.length - 1 ? { ...p, valor: '' } : p)));
 
+  // as teclas valem para a única forma ou, no pagamento dividido, para a última (a do restante)
+  function escolher(forma: Forma) {
+    const i = partes.length - 1;
+    if (partes.some((p, j) => j !== i && p.forma === forma)) return void toast.error(`${formaLabel(forma)} já está neste pagamento`);
+    trocarForma(i, forma);
+    if (forma === 'dinheiro') setTimeout(() => document.getElementById('recebido-pdv')?.focus());
+  }
+  function abrirCartao(i = partes.length - 1) {
+    const p = partes[i];
+    setCartao({ i, forma: p.forma === 'debito' ? 'debito' : 'credito', bandeira: p.bandeira ?? '', autorizacao: p.autorizacao ?? '' });
+  }
+  function guardarCartao() {
+    if (!cartao) return;
+    const { i, forma, bandeira, autorizacao } = cartao;
+    if (partes.some((p, j) => j !== i && p.forma === forma)) return void toast.error(`${formaLabel(forma)} já está neste pagamento`);
+    mudar(i, { forma, bandeira: bandeira || undefined, autorizacao: autorizacao.trim() || undefined });
+    setCartao(null);
+  }
+
   useEffect(() => {
+    if (!open) return;
+    const teclas: Record<string, () => void> = {
+      F1: () => escolher('dinheiro'),
+      F3: () => abrirCartao(),
+      F4: () => escolher('fiado'),
+      F8: () => escolher('pix'),
+      F10: () => void confirmar(),
+      F11: onClose,
+    };
     function tecla(e: KeyboardEvent) {
-      // segurar a tecla que abriu o pagamento não pode confirmar a venda
-      if ((e.key !== 'F4' && e.key !== 'F10') || e.repeat || e.ctrlKey || e.altKey || e.metaKey || !open || mostrarPix || novoCliente) return;
+      if (!/^F([1-9]|1[01])$/.test(e.key) || e.ctrlKey || e.altKey || e.metaKey) return;
+      // com o pagamento aberto nenhuma tecla recarrega a página nem troca de tela
       e.preventDefault();
-      void confirmar();
+      e.stopPropagation();
+      if (e.repeat || busy || mostrarPix || novoCliente || cartao) return;
+      teclas[e.key]?.();
     }
-    window.addEventListener('keydown', tecla, true); // antes do atalho geral, em que F4 abre o Caixa
+    window.addEventListener('keydown', tecla, true);
     return () => window.removeEventListener('keydown', tecla, true);
   });
 
@@ -752,8 +799,12 @@ function Finalizar({
     // NFC-e: depois da venda gravada; se não sair, a venda continua valendo
     let nota: Concluida['nota'];
     if (emiteNota && faltaNcm.length === 0) {
-      const pagNota = partes.map((p, i) => ({ forma: p.forma, valor: i === iDinheiro && rec !== null ? rec : valorDe(i) }));
-      if (credito > 0) pagNota.push({ forma: 'troca' as Forma, valor: credito });
+      const pagNota: EntradaNota['pagamentos'] = partes.map((p, i) => ({
+        forma: p.forma,
+        valor: i === iDinheiro && rec !== null ? rec : valorDe(i),
+        ...(ehCartao(p.forma) && { bandeira: p.bandeira, autorizacao: p.autorizacao }),
+      }));
+      if (credito > 0) pagNota.push({ forma: 'troca', valor: credito });
       nota = await emitirNota({
         loja_id: loja.id,
         venda_id: id,
@@ -780,7 +831,15 @@ function Finalizar({
 
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
-      <SheetContent side="bottom" className="max-h-[92dvh] overflow-y-auto rounded-t-xl">
+      <SheetContent
+        side="bottom"
+        className={balcao ? 'pgto' : 'max-h-[92dvh] overflow-y-auto rounded-t-xl'}
+        onOpenAutoFocus={(e) => {
+          if (!balcao) return;
+          e.preventDefault(); // começa no valor recebido, não no botão de fechar
+          (document.getElementById('recebido-pdv') ?? (e.currentTarget as HTMLElement)).focus();
+        }}
+      >
         <SheetHeader>
           <SheetTitle>Finalizar venda</SheetTitle>
           <SheetDescription>
@@ -789,12 +848,37 @@ function Finalizar({
             {troca && ` · troca −${dinheiro(credito)} · a pagar ${dinheiro(Math.max(centavos(total - credito), 0))}`}
           </SheetDescription>
         </SheetHeader>
-        <div className="mx-auto grid w-full max-w-lg gap-5 px-4 pb-6">
-          {partes.length === 1 ? (
+        <div className={balcao ? 'pgto-corpo' : 'contents'}>
+        <div className={balcao ? 'grid min-w-0 content-start gap-4' : 'mx-auto grid w-full max-w-lg gap-5 px-4 pb-6'}>
+          {balcao && partes.length === 1 && (
+            <div className="grid gap-2">
+              <div className="grid grid-cols-2 gap-2">
+                {FORMAS_TECLA.map((f) => {
+                  const marcada = f.forma ? partes[0].forma === f.forma : ehCartao(partes[0].forma);
+                  return (
+                    <Button key={f.tecla} type="button" className="h-13 justify-start text-base" variant={marcada ? 'default' : 'outline'} aria-pressed={marcada} onClick={() => (f.forma ? escolher(f.forma) : abrirCartao())}>
+                      <f.icon className="!size-5" />
+                      <kbd className="font-sans font-bold">{f.tecla}</kbd> {f.label}
+                    </Button>
+                  );
+                })}
+              </div>
+              {ehCartao(partes[0].forma) && (
+                <p className="text-sm">
+                  {[formaLabel(partes[0].forma), bandeiras.find((b) => b.codigo === partes[0].bandeira)?.nome, partes[0].autorizacao && `transação ${partes[0].autorizacao}`].filter(Boolean).join(' · ')}
+                </p>
+              )}
+              <Button type="button" variant="ghost" className="justify-self-start" onClick={dividir}>
+                <Split />
+                Dividir em mais de uma forma
+              </Button>
+            </div>
+          )}
+          {balcao && partes.length === 1 ? null : partes.length === 1 ? (
             <div className="grid gap-2">
               <div className="payment-grid">
                 {formas.map((f) => (
-                  <Button key={f.value} type="button" className="h-14" variant={partes[0].forma === f.value ? 'default' : 'outline'} onClick={() => mudar(0, { forma: f.value })}>
+                  <Button key={f.value} type="button" className="h-14" variant={partes[0].forma === f.value ? 'default' : 'outline'} onClick={() => trocarForma(0, f.value)}>
                     {f.label}
                   </Button>
                 ))}
@@ -809,7 +893,7 @@ function Finalizar({
               <p className="text-sm font-medium">Pagamento dividido</p>
               {partes.map((p, i) => (
                 <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2">
-                  <select aria-label="Forma" value={p.forma} onChange={(e) => mudar(i, { forma: e.target.value as Forma })}>
+                  <select aria-label="Forma" value={p.forma} onChange={(e) => trocarForma(i, e.target.value as Forma)}>
                     {formas.map((f) => (
                       <option key={f.value} value={f.value} disabled={partes.some((x, j) => j !== i && x.forma === f.value)}>
                         {f.label}
@@ -824,9 +908,16 @@ function Finalizar({
                       <span className="text-xs text-muted-foreground">o restante</span>
                     </p>
                   )}
-                  <Button type="button" variant="ghost" size="icon" className="size-11" aria-label="Tirar esta forma" onClick={() => tirar(i)}>
-                    <X />
-                  </Button>
+                  <span className="flex">
+                    {emiteNota && ehCartao(p.forma) && (
+                      <Button type="button" variant="ghost" size="icon" className="size-11" aria-label="Dados do cartão" onClick={() => abrirCartao(i)}>
+                        <CreditCard />
+                      </Button>
+                    )}
+                    <Button type="button" variant="ghost" size="icon" className="size-11" aria-label="Tirar esta forma" onClick={() => tirar(i)}>
+                      <X />
+                    </Button>
+                  </span>
                 </div>
               ))}
               {partes.length < formas.length && (
@@ -861,14 +952,16 @@ function Finalizar({
           )}
 
           {iDinheiro >= 0 && (
-            <div className="grid grid-cols-2 items-end gap-3">
+            <div className={balcao ? 'grid' : 'grid grid-cols-2 items-end gap-3'}>
               <Field label={partes.length > 1 ? 'Recebido em dinheiro' : 'Valor recebido'}>
-                <Input inputMode="decimal" value={recebidoTxt} onChange={(e) => setRecebidoTxt(e.target.value)} placeholder={dinheiro(emDinheiro)} />
+                <Input id="recebido-pdv" className={balcao ? 'h-12 text-xl' : ''} inputMode="decimal" value={recebidoTxt} onChange={(e) => setRecebidoTxt(e.target.value)} placeholder={dinheiro(emDinheiro)} />
               </Field>
-              <div className="pb-2">
-                <p className="text-sm text-muted-foreground">Troco</p>
-                <p className={`text-2xl font-semibold ${troco < 0 ? 'text-destructive' : ''}`}>{dinheiro(troco)}</p>
-              </div>
+              {!balcao && (
+                <div className="pb-2">
+                  <p className="text-sm text-muted-foreground">Troco</p>
+                  <p className={`text-2xl font-semibold ${troco < 0 ? 'text-destructive' : ''}`}>{dinheiro(troco)}</p>
+                </div>
+              )}
             </div>
           )}
 
@@ -901,11 +994,17 @@ function Finalizar({
                 </div>
               ) : (
                 <>
-                  <SearchField value={buscaCliente} onChange={setBuscaCliente} placeholder="Buscar cliente">
-                    <Button type="button" variant="outline" size="icon" className="size-12 shrink-0" aria-label="Novo cliente" onClick={() => setNovoCliente(true)}>
-                      <UserPlus />
-                    </Button>
-                  </SearchField>
+                  <div
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && e.target instanceof HTMLInputElement && buscaCliente.trim() && listaClientes[0]) setClienteId(listaClientes[0].cliente_id);
+                    }}
+                  >
+                    <SearchField value={buscaCliente} onChange={setBuscaCliente} placeholder="Buscar cliente" autoFocus={balcao}>
+                      <Button type="button" variant="outline" size="icon" className="size-12 shrink-0" aria-label="Novo cliente" onClick={() => setNovoCliente(true)}>
+                        <UserPlus />
+                      </Button>
+                    </SearchField>
+                  </div>
                   {clientes.isPending ? (
                     <Loading />
                   ) : (
@@ -933,15 +1032,88 @@ function Finalizar({
             </div>
           )}
 
+          {!balcao && (
           <div className="sticky -bottom-6 -mx-6 -mb-6 border-t bg-background px-6 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
             <Button className="h-14 w-full text-base" disabled={busy} onClick={confirmar}>
               {busy && <LoaderCircle className="animate-spin" />}
               Confirmar venda · {dinheiro(total)}
-              <kbd className="ml-1 hidden rounded border border-current/30 px-1 font-mono text-xs opacity-80 md:inline">F4</kbd>
+              <kbd className="ml-1 hidden rounded border border-current/30 px-1 font-mono text-xs opacity-80 md:inline">F10</kbd>
             </Button>
           </div>
+          )}
         </div>
+        {balcao && (
+          <aside className="pgto-valores">
+            <dl>
+              <Linha nome="Valor dos produtos" valor={subtotal} />
+              <Linha nome="Desconto" valor={centavos(subtotal - total)} />
+              {troca && <Linha nome="Crédito da troca" valor={credito} />}
+              <Linha nome="Total" valor={total} grande />
+              <Linha nome="Pago" valor={pago} />
+              <Linha nome="Falta receber" valor={Math.max(centavos(total - pago), 0)} />
+              <Linha nome="Troco" valor={Math.max(centavos(pago - total), 0)} grande />
+            </dl>
+          </aside>
+        )}
+        </div>
+        {balcao && (
+          <div className="pgto-acoes">
+            <Button type="button" variant="outline" className="h-13 text-base" disabled={busy} onClick={onClose}>
+              <kbd className="font-sans font-bold">F11</kbd> Voltar para a venda
+            </Button>
+            <Button type="button" className="h-13 text-base" disabled={busy} onClick={confirmar}>
+              {busy && <LoaderCircle className="animate-spin" />}
+              <kbd className="font-sans font-bold">F10</kbd> Confirmar venda
+            </Button>
+          </div>
+        )}
 
+        <Modal open={!!cartao} onClose={() => setCartao(null)} title="Dados do cartão" description={emiteNota ? 'A bandeira e o número da transação vão na nota fiscal e podem ficar em branco.' : undefined}>
+          {cartao && (
+            <form
+              className="grid gap-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                guardarCartao();
+              }}
+              onKeyDown={(e) => {
+                // Enter numa lista não envia o formulário sozinho
+                if (e.key === 'Enter' && e.target instanceof HTMLSelectElement) {
+                  e.preventDefault();
+                  guardarCartao();
+                }
+              }}
+            >
+              <Field label="Tipo de operação">
+                <select autoFocus value={cartao.forma} onChange={(e) => setCartao({ ...cartao, forma: e.target.value as 'debito' | 'credito' })}>
+                  <option value="credito">Crédito</option>
+                  <option value="debito">Débito</option>
+                </select>
+              </Field>
+              {emiteNota && (
+                <>
+                  <Field label="Bandeira">
+                    <select value={cartao.bandeira} onChange={(e) => setCartao({ ...cartao, bandeira: e.target.value })}>
+                      <option value="">Não informar</option>
+                      {bandeiras.map((b) => (
+                        <option key={b.codigo} value={b.codigo}>
+                          {b.nome}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label="Número da transação">
+                    <Input value={cartao.autorizacao} maxLength={40} onChange={(e) => setCartao({ ...cartao, autorizacao: e.target.value })} placeholder="Autorização no papel da maquininha" />
+                  </Field>
+                </>
+              )}
+              <Button type="submit" className="h-12">
+                OK
+              </Button>
+            </form>
+          )}
+        </Modal>
         <Modal open={mostrarPix} onClose={() => setMostrarPix(false)} title="Pix">
           {mostrarPix && iPix >= 0 && <PixQr valor={valorDe(iPix)} />}
         </Modal>
@@ -956,6 +1128,23 @@ function Finalizar({
         </Modal>
       </SheetContent>
     </Sheet>
+  );
+}
+
+// as mesmas teclas do sistema que a loja usava antes
+const FORMAS_TECLA: { tecla: string; label: string; forma?: Forma; icon: typeof QrCode }[] = [
+  { tecla: 'F1', label: 'Dinheiro', forma: 'dinheiro', icon: Banknote },
+  { tecla: 'F3', label: 'Cartão', icon: CreditCard },
+  { tecla: 'F4', label: 'Fiado', forma: 'fiado', icon: HandCoins },
+  { tecla: 'F8', label: 'Pix', forma: 'pix', icon: QrCode },
+];
+
+function Linha({ nome, valor, grande }: { nome: string; valor: number; grande?: boolean }) {
+  return (
+    <div className={grande ? 'pgto-linha pgto-grande' : 'pgto-linha'}>
+      <dt>{nome}</dt>
+      <dd>{dinheiro(valor)}</dd>
+    </div>
   );
 }
 

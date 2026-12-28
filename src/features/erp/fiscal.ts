@@ -74,7 +74,7 @@ export type EntradaNota = {
   cpf?: string;
   itens: ItemNota[];
   desconto: number;
-  pagamentos: { forma: string; valor: number }[];
+  pagamentos: { forma: string; valor: number; bandeira?: string; autorizacao?: string }[];
 };
 type ApiFiscal = {
   estado: () => Promise<EstadoFiscal>;

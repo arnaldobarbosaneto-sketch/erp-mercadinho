@@ -67,6 +67,16 @@ export const formas: { value: Forma; label: string }[] = [
   { value: 'credito', label: 'Crédito' },
   { value: 'fiado', label: 'Fiado' },
 ];
+// códigos da tabela de bandeiras da nota fiscal (tBand)
+export const bandeiras = [
+  { codigo: '01', nome: 'Visa' },
+  { codigo: '02', nome: 'Mastercard' },
+  { codigo: '06', nome: 'Elo' },
+  { codigo: '07', nome: 'Hipercard' },
+  { codigo: '03', nome: 'American Express' },
+  { codigo: '05', nome: 'Diners' },
+  { codigo: '99', nome: 'Outra' },
+];
 export const formaLabel = (value: string) =>
   [...formas, ...formasConta, { value: 'misto', label: 'Dividido' }, { value: 'troca', label: 'Troca' }].find((f) => f.value === value)?.label ?? value;
 export type Painel = {

@@ -17,12 +17,21 @@ const DO_PDV = [
   ['Enter', 'Adicionar o produto buscado ou bipado'],
   ['F2', 'Pôr o cursor na busca; depois da venda, começar outra'],
   ['F3', 'Consultar preço e estoque'],
-  ['F4', 'Finalizar a venda; na tela de pagamento, confirmar (F10 também)'],
+  ['F4', 'Finalizar a venda'],
   ['F5', 'Cancelar a venda'],
   ['F6', 'Cancelar o item marcado'],
   ['F8', 'Cadastrar produto (só o dono)'],
   ['F11', 'Ler a balança, na janela do peso'],
   ['Esc', 'Fechar a janela aberta'],
+] as const;
+
+const DO_PAGAMENTO = [
+  ['F1', 'Dinheiro'],
+  ['F3', 'Cartão (débito ou crédito)'],
+  ['F4', 'Fiado'],
+  ['F8', 'Pix'],
+  ['F10', 'Confirmar a venda'],
+  ['F11', 'Voltar para a venda'],
 ] as const;
 
 type Tecla = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'altKey' | 'metaKey' | 'shiftKey'>;
@@ -42,6 +51,10 @@ export function AjudaAtalhos({ open, onClose, nomes }: { open: boolean; onClose:
         <div className="grid gap-2">
           <p className="font-medium">Na tela Vender</p>
           <Lista linhas={DO_PDV} />
+        </div>
+        <div className="grid gap-2">
+          <p className="font-medium">No pagamento</p>
+          <Lista linhas={DO_PAGAMENTO} />
         </div>
       </div>
     </Modal>

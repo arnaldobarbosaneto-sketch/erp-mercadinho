@@ -101,7 +101,7 @@ function validar(n) {
  * n = { ambiente: 1|2, serie, numero, emissao: Date, contingencia?: { dhCont: Date, xJust },
  *       emitente: { cnpj, ie, razao, fantasia, crt, endereco: { logradouro, numero, bairro, codMunicipio, municipio, uf, cep, fone } },
  *       cpf?, itens: [{ codigo, ean, nome, ncm, cest, cfop, csosn, origem, unidade, quantidade, total }],
- *       desconto, pagamentos: [{ forma, valor }], troco, respTec?: { cnpj, contato, email, fone }, cNF? }
+ *       desconto, pagamentos: [{ forma, valor, bandeira?, autorizacao? }], troco, respTec?: { cnpj, contato, email, fone }, cNF? }
  */
 function montarNFCe(n, aleatorio) {
   validar(n);
@@ -178,7 +178,7 @@ function montarNFCe(n, aleatorio) {
           `<detPag><tPag>${t}</tPag>` +
           (t === '99' ? tag('xPag', p.forma === 'troca' ? 'Vale troca' : String(p.forma)) : '') +
           `<vPag>${n2(p.valor)}</vPag>` +
-          (['03', '04', '17'].includes(t) ? '<card><tpIntegra>2</tpIntegra></card>' : '') +
+          (['03', '04', '17'].includes(t) ? `<card><tpIntegra>2</tpIntegra>${tag('tBand', /^\d{2}$/.test(p.bandeira) ? p.bandeira : '')}${tag('cAut', String(p.autorizacao ?? '').slice(0, 40))}</card>` : '') +
           `</detPag>`
         );
       })

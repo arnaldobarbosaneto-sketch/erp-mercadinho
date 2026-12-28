@@ -162,6 +162,21 @@ test('NFC-e: monta, assina, QR Code e confere com o esquema oficial', async () =
   assert.strictEqual(Math.round(vDescs.reduce((a, b) => a + b, 0) * 100), 122);
 });
 
+test('cartão da maquininha: bandeira e autorização na nota, no esquema oficial', async () => {
+  const t = sefaz((url, corpo) => retLote(chaveDe(corpo), 100));
+  await novoEmissor(t).emitir({
+    ...venda,
+    pagamentos: [
+      { forma: 'credito', valor: 30, bandeira: '01', autorizacao: ' 12<34 ' },
+      { forma: 'debito', valor: 27, bandeira: 'Visa' }, // código inválido fica de fora
+    ],
+  });
+  const enviNFe = t.pedidos[0].corpo.match(/<enviNFe[\s\S]*<\/enviNFe>/)[0];
+  valida(enviNFe, 'enviNFe_v4.00.xsd');
+  assert.match(enviNFe, /<tPag>03<\/tPag><vPag>30\.00<\/vPag><card><tpIntegra>2<\/tpIntegra><tBand>01<\/tBand><cAut>12&lt;34<\/cAut><\/card>/);
+  assert.match(enviNFe, /<tPag>04<\/tPag><vPag>27\.00<\/vPag><card><tpIntegra>2<\/tpIntegra><\/card>/);
+});
+
 test('rejeição: guarda o motivo e reemite com o mesmo número depois de corrigir', async () => {
   let rejeitar = true;
   const t = sefaz((url, corpo) => retLote(chaveDe(corpo), rejeitar ? 778 : 100, rejeitar ? 'Informado NCM inexistente' : 'Autorizado'));
