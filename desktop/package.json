@@ -1,7 +1,7 @@
 {
   "name": "erp-mercadinho",
   "productName": "ERP Mercadinho",
-  "version": "1.2.7",
+  "version": "1.2.8",
   "description": "ERP Mercadinho para Windows",
   "author": "Arnaldo Barbosa Neto",
   "license": "UNLICENSED",
@@ -18,8 +18,8 @@
     "xml-crypto": "^6.4.0"
   },
   "devDependencies": {
-    "electron": "^33.2.1",
-    "electron-builder": "^25.1.8"
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.1"
   },
   "build": {
     "appId": "br.com.erpmercadinho.app",
@@ -55,6 +55,17 @@
   "overrides": {
     "electron-updater": {
       "semver": "^7.8.6"
+    },
+    "app-builder-lib": {
+      "minimatch": "^11.0.28",
+      "semver": "^7.8.6",
+      "tar": "^8.2.3"
+    },
+    "@electron/universal": {
+      "minimatch": "^11.0.28"
+    },
+    "node-gyp": {
+      "tar": "^8.2.3"
     }
   }
 }

@@ -4,7 +4,7 @@ name: App para Windows
 
 on:
   push:
-    branches: [main]
+    branches: [main, seguranca-windows]
     paths: ['desktop/**', '.github/workflows/desktop.yml']
   workflow_dispatch:
 
@@ -25,6 +25,6 @@ jobs:
       - run: npm install --no-audit --no-fund
       # emissor de NFC-e: nota com defeito não vira versão nova
       - run: npm test
-      - run: npx electron-builder --win --publish always
+      - run: npx electron-builder --win --publish ${{ github.ref == 'refs/heads/main' && 'always' || 'never' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
