@@ -4,7 +4,7 @@ name: App para Windows
 
 on:
   push:
-    branches: [main, seguranca-windows]
+    branches: [main]
     paths: ['desktop/**', '.github/workflows/desktop.yml']
   workflow_dispatch:
 
