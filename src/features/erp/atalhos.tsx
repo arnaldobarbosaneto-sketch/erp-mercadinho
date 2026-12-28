@@ -12,9 +12,16 @@ export const TECLAS = [
 ] as const;
 
 const DO_PDV = [
-  ['F2', 'Pôr o cursor na busca de produto'],
+  ['2*', 'Antes do código ou do nome: põe 2 de uma vez (ex.: 2*arroz)'],
+  ['↑ ↓', 'Escolher o produto na busca ou o item da venda'],
   ['Enter', 'Adicionar o produto buscado ou bipado'],
-  ['F10', 'Finalizar a venda; na tela de pagamento, confirmar'],
+  ['F2', 'Pôr o cursor na busca; depois da venda, começar outra'],
+  ['F3', 'Consultar preço e estoque'],
+  ['F4', 'Finalizar a venda; na tela de pagamento, confirmar (F10 também)'],
+  ['F5', 'Cancelar a venda'],
+  ['F6', 'Cancelar o item marcado'],
+  ['F8', 'Cadastrar produto (só o dono)'],
+  ['F11', 'Ler a balança, na janela do peso'],
   ['Esc', 'Fechar a janela aberta'],
 ] as const;
 
@@ -29,7 +36,7 @@ export function rotaDaTecla(e: Tecla, permitidas: readonly string[]): string | n
 
 export function AjudaAtalhos({ open, onClose, nomes }: { open: boolean; onClose: () => void; nomes: Record<string, string> }) {
   return (
-    <Modal open={open} onClose={onClose} title="Atalhos do teclado" description="Funcionam em qualquer tela do computador.">
+    <Modal open={open} onClose={onClose} title="Atalhos do teclado" description="No Vender, valem primeiro os comandos da venda.">
       <div className="grid gap-4 text-sm">
         <Lista linhas={[['F1', 'Abrir esta lista'], ...TECLAS.filter((t) => nomes[t.to]).map((t) => [t.tecla, `Ir para ${nomes[t.to]}`] as const)]} />
         <div className="grid gap-2">

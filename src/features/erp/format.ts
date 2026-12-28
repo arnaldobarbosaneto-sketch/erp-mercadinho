@@ -60,3 +60,9 @@ export function mesAnterior(dia = hoje()) {
   d.setUTCMonth(d.getUTCMonth() - 1);
   return d.toISOString().slice(0, 7);
 }
+
+/** "2*7891234567890" ou "0,350*tomate": quantidade antes do *, produto depois. Sem *, a quantidade é null. */
+export function separarQuantidade(busca: string): { qtd: number | null; texto: string } {
+  const m = busca.match(/^\s*(\d+(?:[.,]\d+)?)\s*\*(.*)$/);
+  return m ? { qtd: Number(m[1].replace(',', '.')), texto: m[2].trim() } : { qtd: null, texto: busca.trim() };
+}

@@ -1,4 +1,4 @@
-import { createRoute, Link, useNavigate } from '@tanstack/react-router';
+import { createRoute, Link } from '@tanstack/react-router';
 import { appRoute } from './root';
 import { useAparencia } from '@/features/erp/aparencia';
 import { segmentos } from '@/features/erp/segmentos';
@@ -13,12 +13,16 @@ import { cadastrosClienteQuery, caixaQuery, clientesQuery, embalagensQuery, prod
 import { pesar } from '@/features/erp/balanca-serial';
 import { baudBalanca, visaoPdv } from '@/features/erp/preferencias';
 import { GradeProdutos } from '@/features/erp/grade-produtos';
+import { Balcao, ConsultaProduto, useTelaLarga, type Comando } from '@/features/erp/pdv-balcao';
+import { ProdutoForm } from '@/features/erp/produto-form';
+import { useAcesso } from '@/features/erp/acesso';
+import { confirmar as perguntar } from '@/features/erp/confirmar';
 import { pixCopiaECola } from '@/features/erp/pix';
 import { lerTroca, trocaKey, type Troca } from '@/features/erp/troca';
 import { clienteDaVendaKey } from '@/features/erp/cliente-extras';
 import { operar, type PagamentoVenda } from '@/features/erp/api';
 import { enviarVenda, fiadoPendente, guardarVenda, type VendaPendente } from '@/features/erp/fila';
-import { cartKey, centavos, dataHora, dinheiro, itensRPC, lerCarrinho, numero, quantidade } from '@/features/erp/format';
+import { cartKey, centavos, dataHora, dinheiro, itensRPC, lerCarrinho, numero, quantidade, separarQuantidade } from '@/features/erp/format';
 import { formas, type CartItem, type Forma, type Produto, type Promocao } from '@/features/erp/model';
 import { comTabela, descricaoPromocao, precoItem, quantidadePelaEtiqueta, totalCarrinho } from '@/features/erp/promocao';
 import { lerEtiqueta, semZeros } from '@/features/erp/balanca';
@@ -111,7 +115,6 @@ function Pdv({
   onConcluida: (v: Concluida) => void;
   codigoInicial?: string;
 }) {
-  const navigate = useNavigate();
   const { loja } = useLoja();
   const embalagens = useQuery(embalagensQuery());
   const chave = cartKey(userId);
@@ -121,6 +124,12 @@ function Pdv({
   const [busca, setBusca] = useState('');
   const { aparencia } = useAparencia();
   const [grade] = useState(() => visaoPdv(aparencia.segmento ? segmentos[aparencia.segmento].pdv : 'lista') === 'grade');
+  const balcao = useTelaLarga() && !grade;
+  const dono = useAcesso().papel === 'dono';
+  const [marcado, setMarcado] = useState<number | null>(null); // resultado da busca escolhido com as setas
+  const [selecionado, setSelecionado] = useState<string | null>(null); // item da venda em que o F6 mexe
+  const [consultando, setConsultando] = useState(false);
+  const [cadastro, setCadastro] = useState<{ codigo?: string; qtd?: number } | null>(null);
   const [scanner, setScanner] = useState(false);
   const [pesando, setPesando] = useState<{ produto: Produto; texto: string; index?: number } | null>(null);
   const [finalizando, setFinalizando] = useState(false);
@@ -159,49 +168,90 @@ function Pdv({
 
   const ativos = produtos.filter((p) => p.ativo);
   const atalhos = ativos.filter((p) => p.atalho);
-  const termo = busca.trim().toLowerCase();
+  const { qtd: multiplicador, texto: procurado } = separarQuantidade(busca); // "2*arroz"
+  const termo = procurado.toLowerCase();
   const resultados = termo
     ? ativos
         .filter((p) => p.nome.toLowerCase().includes(termo) || (p.codigo_barras ?? '').includes(termo))
         .slice(0, 20)
     : [];
+  // número solto não escolhe sozinho entre vários: um código curto errado viraria outro produto
+  const iMarcado = marcado ?? (/^\d+$/.test(termo) && resultados.length > 1 ? -1 : 0);
+  const achado = itens.findIndex((i) => i.produto.id === selecionado);
+  const atual = achado >= 0 ? achado : itens.length - 1;
+
+  function buscar(texto: string) {
+    setBusca(texto);
+    setMarcado(null);
+  }
 
   function somar(produto: Produto, qtd: number) {
+    setSelecionado(produto.id);
     setCarrinho((c) => {
       const i = c.findIndex((x) => x.produto.id === produto.id);
-      if (i < 0) return [...c, { produto, quantidade: qtd }];
+      if (i < 0) return [...c, { produto, quantidade: Math.round(qtd * 1e6) / 1e6 }];
       return c.map((x, j) => (j === i ? { ...x, quantidade: Math.round((x.quantidade + qtd) * 1e6) / 1e6 } : x));
     });
   }
 
-  function adicionar(produto: Produto) {
-    setBusca('');
-    if (produto.unidade === 'KG') setPesando({ produto, texto: '' });
+  function adicionar(produto: Produto, qtd = multiplicador) {
+    if (qtd !== null && !quantidadeServe(qtd, produto.unidade === 'KG')) return;
+    buscar('');
+    if (qtd !== null) somar(produto, qtd);
+    else if (produto.unidade === 'KG') setPesando({ produto, texto: '' });
     else somar(produto, 1);
   }
 
-  function porCodigo(codigo: string) {
+  function quantidadeServe(qtd: number, aceitaFracao: boolean) {
+    if (!(qtd > 0 && qtd <= 9999)) return void toast.error('Quantidade inválida antes do *. Ex.: 2*código');
+    if (!aceitaFracao && !Number.isInteger(qtd)) return void toast.error('Este produto é vendido por unidade: use um número inteiro antes do *');
+    return true;
+  }
+
+  function porCodigo(codigo: string, qtd = multiplicador) {
     const p = ativos.find((x) => x.codigo_barras === codigo.trim());
-    if (p) return adicionar(p);
+    if (p) return adicionar(p, qtd);
+    if (qtd !== null && !quantidadeServe(qtd, false)) return; // caixas, etiquetas e produto novo: só número inteiro
+    const vezes = qtd ?? 1;
     const emb = embalagens.data?.find((e) => e.codigo_barras === codigo.trim());
     const daCaixa = emb && ativos.find((x) => x.id === emb.produto_id);
     if (emb && daCaixa) {
-      setBusca('');
-      somar(daCaixa, Number(emb.fator));
-      return void toast.success(`${emb.descricao || 'Caixa'}: ${quantidade(Number(emb.fator))} × ${daCaixa.nome}`);
+      buscar('');
+      somar(daCaixa, Number(emb.fator) * vezes);
+      return void toast.success(`${emb.descricao || 'Caixa'}: ${quantidade(Number(emb.fator) * vezes)} × ${daCaixa.nome}`);
     }
     const etiqueta = lerEtiqueta(codigo, loja);
     if (etiqueta) {
       const prod = ativos.find((x) => x.unidade === 'KG' && x.codigo_barras && semZeros(x.codigo_barras) === etiqueta.codigo);
       if (!prod) return void toast.error(`Etiqueta da balança: nenhum produto por kg com o código ${etiqueta.codigo}`);
-      const q = etiqueta.tipo === 'peso' ? etiqueta.valor : quantidadePelaEtiqueta(prod, etiqueta.valor, promocoes);
-      setBusca('');
+      const q = (etiqueta.tipo === 'peso' ? etiqueta.valor : quantidadePelaEtiqueta(prod, etiqueta.valor, promocoes)) * vezes;
+      buscar('');
       somar(prod, q);
       return void toast.success(`${prod.nome}: ${quantidade(q)} kg`);
     }
-    toast.error('Produto não cadastrado', {
-      action: { label: 'Cadastrar', onClick: () => void navigate({ to: '/produtos', search: { novo: codigo.trim() } }) },
-    });
+    toast.error('Produto não cadastrado', dono ? { action: { label: 'Cadastrar', onClick: () => cadastrar(codigo.trim(), vezes) } } : undefined);
+  }
+
+  // cadastro sem sair da venda: vindo de um código bipado, o produto salvo já entra na venda
+  function cadastrar(codigo?: string, qtd?: number) {
+    buscar('');
+    setCadastro({ codigo, qtd });
+  }
+
+  function retirar(i: number) {
+    if (!itens[i]) return;
+    toast.info(`Retirado: ${itens[i].produto.nome}`);
+    setSelecionado(null);
+    setCarrinho((c) => c.filter((_, j) => j !== i));
+  }
+
+  async function lerBalanca() {
+    try {
+      const kg = await pesar(baudBalanca()!);
+      setPesando((p) => (p ? { ...p, texto: String(kg).replace('.', ',') } : p));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Não deu para ler a balança');
+    }
   }
 
   function confirmarPeso() {
@@ -226,8 +276,23 @@ function Pdv({
     const c = inicial.current.trim();
     inicial.current = '';
     if (/^\d{8,14}$/.test(c)) porCodigo(c);
-    else if (c) setBusca(c);
+    else if (c) buscar(c);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const vazio = itens.length === 0;
+  const comandos: Comando[] = [
+    { tecla: 'F2', label: 'Código do produto', fazer: () => document.getElementById('busca-pdv')?.focus() },
+    { tecla: 'F3', label: 'Consultar produto', fazer: () => setConsultando(true) },
+    { tecla: 'F4', label: 'Finalizar venda', fazer: () => setFinalizando(true), desligado: vazio },
+    {
+      tecla: 'F5',
+      label: 'Cancelar venda',
+      fazer: () => void perguntar('Cancelar a venda e tirar todos os itens?', 'Cancelar a venda').then((sim) => sim && setCarrinho([])),
+      desligado: vazio,
+    },
+    { tecla: 'F6', label: 'Cancelar item', fazer: () => retirar(atual), desligado: vazio },
+    { tecla: 'F8', label: 'Cadastrar produto', fazer: () => cadastrar(/^\d{8,14}$/.test(termo) ? termo : undefined), desligado: !dono },
+  ];
 
   useEffect(() => {
     function tecla(e: KeyboardEvent) {
@@ -238,18 +303,104 @@ function Pdv({
         document.getElementById('busca-pdv')?.focus();
         return;
       }
-      if (e.key === 'F2') document.getElementById('busca-pdv')?.focus();
-      else if (e.key === 'F10' && !finalizando && !pesando && itens.length > 0) {
+      if (e.key === 'F11' && pesando && baudBalanca()) {
         e.preventDefault();
-        setFinalizando(true);
+        if (!e.repeat) void lerBalanca();
+        return;
       }
+      const c = comandos.find((x) => x.tecla === (e.key === 'F10' ? 'F4' : e.key));
+      if (!c) return;
+      // aqui a tecla é da venda: não recarrega a página (F5) nem troca de tela
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.repeat || c.desligado || document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+      c.fazer();
     }
-    window.addEventListener('keydown', tecla);
-    return () => window.removeEventListener('keydown', tecla);
+    window.addEventListener('keydown', tecla, true);
+    return () => window.removeEventListener('keydown', tecla, true);
   });
+
+  const avisoTroca = troca && (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
+      <span>
+        Troca: o cliente tem <strong>{dinheiro(troca.valor)}</strong> de crédito da venda de {dataHora(troca.quando)}. Passe o que ele vai levar.
+      </span>
+      <Button size="sm" variant="ghost" onClick={encerrarTroca}>
+        Cancelar troca
+      </Button>
+    </div>
+  );
+
+  const campoBusca = (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!termo) return;
+        const exato = ativos.find((p) => p.codigo_barras === procurado);
+        if (exato) adicionar(exato);
+        else if (resultados.length === 1) adicionar(resultados[0]);
+        else if (marcado === null && /^\d{8,14}$/.test(procurado)) porCodigo(procurado); // leitor USB: etiqueta da balança ou código não cadastrado
+        else if (resultados[iMarcado]) adicionar(resultados[iMarcado]);
+      }}
+      onKeyDown={(e) => {
+        const passo = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+        if (!passo) return;
+        e.preventDefault();
+        const mover = (i: number, n: number) => Math.min(Math.max(i + passo, 0), n - 1);
+        if (resultados.length) setMarcado(mover(iMarcado, resultados.length));
+        else if (!termo && itens.length) setSelecionado(itens[mover(atual, itens.length)].produto.id);
+      }}
+    >
+      {/* foco automático: leitor de código USB/Bluetooth "digita" o código + Enter aqui */}
+      <SearchField id="busca-pdv" value={busca} onChange={buscar} placeholder="Nome ou código de barras" autoFocus>
+        <Button type="button" variant="outline" size="icon" className="size-11 shrink-0 md:size-10" aria-label="Ler código pela câmera" onClick={() => setScanner(true)}>
+          <Camera />
+        </Button>
+      </SearchField>
+    </form>
+  );
+
+  const listaResultados = (
+    <div className="mt-2 rounded-lg border bg-card">
+      {resultados.length === 0 ? (
+        <div className="grid gap-2 p-4">
+          <p className="text-sm text-muted-foreground">Nenhum produto cadastrado com esse nome.</p>
+          {dono && <SugestoesCatalogo termo={procurado} acao="Cadastrar" onEscolher={(c) => cadastrar(c.codigo, multiplicador ?? 1)} />}
+        </div>
+      ) : (
+        resultados.map((p, i) => (
+          <button key={p.id} type="button" className={`flex w-full items-center gap-3 border-b px-4 py-3 text-left last:border-0 hover:bg-muted ${i === iMarcado ? 'bg-accent' : ''}`} onClick={() => adicionar(p)}>
+            <span className="min-w-0 flex-1 truncate">{p.nome}</span>
+            <span className="text-sm text-muted-foreground">{p.unidade}</span>
+            <span className="font-medium">{dinheiro(p.preco_venda)}</span>
+          </button>
+        ))
+      )}
+    </div>
+  );
 
   return (
     <>
+      {balcao ? (
+        <Balcao
+          itens={itens}
+          atual={atual}
+          total={total}
+          promocoes={promocoes}
+          comandos={comandos}
+          aviso={avisoTroca}
+          rapidos={atalhos}
+          onRapido={(p) => adicionar(p)}
+          onSelecionar={setSelecionado}
+          onQtd={mudarQtd}
+          onPeso={(i) => setPesando({ produto: itens[i].produto, texto: quantidade(itens[i].quantidade), index: i })}
+          onRemover={retirar}
+        >
+          {campoBusca}
+          {termo && listaResultados}
+        </Balcao>
+      ) : (
+      <>
       <PageHeading title="Vender" description="Bipe, busque ou leia o código pela câmera.">
         {carrinho.length > 0 && (
           <Button variant="outline" onClick={() => setCarrinho([])}>
@@ -259,55 +410,15 @@ function Pdv({
         )}
       </PageHeading>
 
-      {troca && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm">
-          <span>
-            Troca: o cliente tem <strong>{dinheiro(troca.valor)}</strong> de crédito da venda de {dataHora(troca.quando)}. Passe o que ele vai levar.
-          </span>
-          <Button size="sm" variant="ghost" onClick={encerrarTroca}>
-            Cancelar troca
-          </Button>
-        </div>
-      )}
+      {avisoTroca}
       <div className={grade ? 'contents lg:grid lg:grid-cols-[minmax(0,1fr)_440px] lg:items-start lg:gap-6' : 'contents'}>
       <div className="contents lg:block lg:min-w-0">
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!termo) return;
-          const exato = ativos.find((p) => p.codigo_barras === busca.trim());
-          if (exato) adicionar(exato);
-          else if (resultados.length === 1) adicionar(resultados[0]);
-          else if (/^\d{8,14}$/.test(busca.trim())) porCodigo(busca.trim()); // leitor USB: etiqueta da balança ou código não cadastrado
-        }}
-      >
-        {/* foco automático: leitor de código USB/Bluetooth "digita" o código + Enter aqui */}
-        <SearchField id="busca-pdv" value={busca} onChange={setBusca} placeholder="Nome ou código de barras" autoFocus>
-          <Button type="button" variant="outline" size="icon" className="size-11 shrink-0 md:size-10" aria-label="Ler código pela câmera" onClick={() => setScanner(true)}>
-            <Camera />
-          </Button>
-        </SearchField>
-      </form>
+      {campoBusca}
 
       {grade && (termo ? resultados.length > 0 : true) ? (
-        <GradeProdutos produtos={termo ? resultados : ativos} promocoes={promocoes} onEscolher={adicionar} filtrar={!termo} />
+        <GradeProdutos produtos={termo ? resultados : ativos} promocoes={promocoes} onEscolher={(p) => adicionar(p)} filtrar={!termo} />
       ) : termo && (
-        <div className="mt-2 rounded-lg border bg-card">
-          {resultados.length === 0 ? (
-            <div className="grid gap-2 p-4">
-              <p className="text-sm text-muted-foreground">Nenhum produto cadastrado com esse nome.</p>
-              <SugestoesCatalogo termo={busca} acao="Cadastrar" onEscolher={(c) => void navigate({ to: '/produtos', search: { novo: c.codigo } })} />
-            </div>
-          ) : (
-            resultados.map((p) => (
-              <button key={p.id} type="button" className="flex w-full items-center gap-3 border-b px-4 py-3 text-left last:border-0 hover:bg-muted" onClick={() => adicionar(p)}>
-                <span className="min-w-0 flex-1 truncate">{p.nome}</span>
-                <span className="text-sm text-muted-foreground">{p.unidade}</span>
-                <span className="font-medium">{dinheiro(p.preco_venda)}</span>
-              </button>
-            ))
-          )}
-        </div>
+        listaResultados
       )}
 
       {!grade && !termo && atalhos.length > 0 && (
@@ -357,7 +468,7 @@ function Pdv({
                 {preco.promocao && <span className="block text-xs font-normal text-muted-foreground line-through">{dinheiro(preco.normal)}</span>}
                 {dinheiro(preco.total)}
               </span>
-              <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label="Remover" onClick={() => setCarrinho((c) => c.filter((_, j) => j !== i))}>
+              <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label="Remover" onClick={() => retirar(i)}>
                 <Trash2 />
               </Button>
             </div>
@@ -371,12 +482,14 @@ function Pdv({
           <p className="text-sm text-muted-foreground">Total a pagar</p>
           <p className="total-visor">{dinheiro(total)}</p>
         </div>
-        <Button className="h-12 px-8 text-base md:h-12" disabled={itens.length === 0} onClick={() => setFinalizando(true)} title="F10">
+        <Button className="h-12 px-8 text-base md:h-12" disabled={itens.length === 0} onClick={() => setFinalizando(true)} title="F4">
           Finalizar
         </Button>
       </div>
       </div>
       </div>
+      </>
+      )}
 
       <Scanner
         open={scanner}
@@ -410,23 +523,39 @@ function Pdv({
               type="button"
               variant="outline"
               className="h-12"
-              onClick={async () => {
-                try {
-                  const kg = await pesar(baudBalanca()!);
-                  setPesando((p) => (p ? { ...p, texto: String(kg).replace('.', ',') } : p));
-                } catch (e) {
-                  toast.error(e instanceof Error ? e.message : 'Não deu para ler a balança');
-                }
-              }}
+              onClick={() => void lerBalanca()}
             >
               <Scale />
-              Ler da balança
+              Ler da balança (F11)
             </Button>
           )}
           <Button type="submit" className="h-12">
             Confirmar peso
           </Button>
         </form>
+      </Modal>
+
+      <Modal open={consultando} onClose={() => setConsultando(false)} title="Consultar produto">
+        <ConsultaProduto
+          produtos={ativos}
+          onEscolher={(p) => {
+            setConsultando(false);
+            adicionar(p, null);
+          }}
+        />
+      </Modal>
+
+      <Modal open={!!cadastro} onClose={() => setCadastro(null)} title="Novo produto">
+        {cadastro && (
+          <ProdutoForm
+            codigoInicial={cadastro.codigo}
+            onSalvo={(p) => {
+              setCadastro(null);
+              if (p && cadastro.codigo && p.codigo_barras === cadastro.codigo) adicionar(p, p.unidade === 'KG' ? null : (cadastro.qtd ?? 1));
+              else toast.success('Produto cadastrado');
+            }}
+          />
+        )}
       </Modal>
 
       <Finalizar
@@ -539,12 +668,13 @@ function Finalizar({
 
   useEffect(() => {
     function tecla(e: KeyboardEvent) {
-      if (e.key !== 'F10' || e.ctrlKey || e.altKey || e.metaKey || !open || mostrarPix || novoCliente) return;
+      // segurar a tecla que abriu o pagamento não pode confirmar a venda
+      if ((e.key !== 'F4' && e.key !== 'F10') || e.repeat || e.ctrlKey || e.altKey || e.metaKey || !open || mostrarPix || novoCliente) return;
       e.preventDefault();
       void confirmar();
     }
-    window.addEventListener('keydown', tecla);
-    return () => window.removeEventListener('keydown', tecla);
+    window.addEventListener('keydown', tecla, true); // antes do atalho geral, em que F4 abre o Caixa
+    return () => window.removeEventListener('keydown', tecla, true);
   });
 
   async function confirmar() {
@@ -807,7 +937,7 @@ function Finalizar({
             <Button className="h-14 w-full text-base" disabled={busy} onClick={confirmar}>
               {busy && <LoaderCircle className="animate-spin" />}
               Confirmar venda · {dinheiro(total)}
-              <kbd className="ml-1 hidden rounded border border-current/30 px-1 font-mono text-xs opacity-80 md:inline">F10</kbd>
+              <kbd className="ml-1 hidden rounded border border-current/30 px-1 font-mono text-xs opacity-80 md:inline">F4</kbd>
             </Button>
           </div>
         </div>
@@ -871,7 +1001,8 @@ function VendaConcluida({ venda, onNova }: { venda: Concluida; onNova: (codigo?:
     let lido = '';
     function tecla(e: KeyboardEvent) {
       if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
-      if (e.key === 'Enter' && lido) {
+      if (e.key === 'F2') nova.current();
+      else if (e.key === 'Enter' && lido) {
         e.preventDefault();
         nova.current(lido);
       } else if (e.key.length === 1 && !(e.target as HTMLElement).closest?.('input, textarea, select')) {

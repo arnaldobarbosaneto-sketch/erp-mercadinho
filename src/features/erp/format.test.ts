@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { centavos, itensRPC, lerCarrinho, margem, numero, periodo } from './format';
+import { centavos, itensRPC, lerCarrinho, margem, numero, periodo, separarQuantidade } from './format';
 import { totalCarrinho } from './promocao';
 import type { CartItem, Produto } from './model';
 
@@ -52,5 +52,18 @@ describe('outros', () => {
     expect(periodo('Hoje', d)).toEqual({ inicio: '2026-12-11', fim: '2026-12-11' });
     expect(periodo('7 dias', d)).toEqual({ inicio: '2026-12-05', fim: '2026-12-11' });
     expect(periodo('Este mês', d)).toEqual({ inicio: '2026-12-01', fim: '2026-12-11' });
+  });
+});
+
+describe('separarQuantidade', () => {
+  it('lê a quantidade antes do *', () => {
+    expect(separarQuantidade('2*7893500020134')).toEqual({ qtd: 2, texto: '7893500020134' });
+    expect(separarQuantidade(' 3 * arroz tio ')).toEqual({ qtd: 3, texto: 'arroz tio' });
+    expect(separarQuantidade('0,350*tomate')).toEqual({ qtd: 0.35, texto: 'tomate' });
+    expect(separarQuantidade('2*')).toEqual({ qtd: 2, texto: '' });
+  });
+  it('sem * é só a busca', () => {
+    expect(separarQuantidade('7893500020134')).toEqual({ qtd: null, texto: '7893500020134' });
+    expect(separarQuantidade('*arroz')).toEqual({ qtd: null, texto: '*arroz' });
   });
 });
