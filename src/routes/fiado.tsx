@@ -9,7 +9,9 @@ import { linkWhatsApp, textoCobranca, textoSaudade } from '@/features/erp/whatsa
 import { Button } from '@/components/ui/button';
 import { clientesQuery } from '@/features/erp/queries';
 import { dataHora, dinheiro } from '@/features/erp/format';
+import { usoDoLimite } from '@/features/erp/model';
 import { ClienteForm } from '@/features/erp/cliente-form';
+import { Visor } from '@/features/erp/pdv-balcao';
 import { Empty, Loading, Modal, PageHeading, SearchField } from '@/features/erp/shared';
 
 export const fiadoRoute = createRoute({
@@ -57,16 +59,18 @@ function Fiado() {
 
   return (
     <>
-      <PageHeading title="Fiado" description="Quem está devendo e quanto.">
-        <Button className="h-12" onClick={() => setNovo(true)}>
-          <UserPlus />
+      <PageHeading title="Fiado" description="Quem está devendo e quanto." />
+      <section className="hoje hoje-caixa" aria-label="Resumo do fiado">
+        <dl className="hoje-visores">
+          <Visor nome="Total a receber" valor={data ? dinheiro(aReceber) : '—'} grande />
+          <Visor nome="Clientes devendo" valor={data ? String(data.filter((c) => (c.saldo ?? 0) > 0).length) : '—'} />
+          <Visor nome="No limite ou acima" valor={data ? String(data.filter((c) => (usoDoLimite(c) ?? 0) >= 100).length) : '—'} />
+        </dl>
+        <button type="button" className="hoje-vender" onClick={() => setNovo(true)}>
+          <UserPlus className="size-6" />
           Novo cliente
-        </Button>
-      </PageHeading>
-      <div className="metric-card mb-5">
-        <p className="text-sm text-muted-foreground">Total a receber</p>
-        <p className="metric-value">{dinheiro(aReceber)}</p>
-      </div>
+        </button>
+      </section>
       <SearchField value={busca} onChange={setBusca} placeholder="Buscar cliente por nome" />
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {filtros.map((f) => (
@@ -93,6 +97,7 @@ function Fiado() {
         <div className="mt-2">
           {lista.map((c) => {
             const link = whats(c);
+            const uso = usoDoLimite(c);
             return (
               <div key={c.cliente_id} className="list-row">
                 <Link to="/fiado/$id" params={{ id: c.cliente_id! }} className="flex min-w-0 flex-1 items-center gap-3">
@@ -106,6 +111,14 @@ function Fiado() {
                         : filtro === 'cobrar' ? (c.ultimo_pagamento ? `Último pagamento ${dataHora(c.ultimo_pagamento)}` : 'Nunca pagou')
                         : c.telefone || 'Sem telefone'}
                     </span>
+                    {uso !== null && (
+                      <span className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground">
+                        <span className="limite">
+                          <span className={uso >= 100 ? 'bg-destructive' : uso >= 70 ? 'bg-warning' : 'bg-primary'} style={{ width: `${Math.min(uso, 100)}%` }} />
+                        </span>
+                        {uso >= 100 ? <strong className="font-medium text-destructive">{uso > 100 ? 'Passou do limite' : 'No limite'} de {dinheiro(c.limite_fiado)}</strong> : <span>{uso}% de {dinheiro(c.limite_fiado)}</span>}
+                      </span>
+                    )}
                   </span>
                   <span className={`font-medium ${(c.saldo ?? 0) > 0 ? 'text-destructive' : 'text-muted-foreground'}`}>{dinheiro(c.saldo)}</span>
                   {!link && <ChevronRight className="size-4 text-muted-foreground" />}

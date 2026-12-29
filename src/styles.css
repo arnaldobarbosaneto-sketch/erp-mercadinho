@@ -113,7 +113,11 @@ a.list-row:hover{background:var(--muted);box-shadow:-8px 0 0 var(--muted),8px 0 
 .concluida-aviso{padding:10px 14px;border-radius:var(--radius);background:var(--card);color:var(--foreground);font-size:14px;}
 .pdv-comandos.concluida-acoes{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));}.concluida-acoes :is(button,a){min-height:56px;font-size:16px;}
 .concluida-acoes .concluida-nova{background:#fff;color:#1b2230;border-color:transparent;font-weight:600;}.concluida-acoes .concluida-nova:hover:not(:disabled){background:#e3ecf9;}
+.hoje.hoje-painel{grid-template-columns:minmax(0,1fr);}.hoje-painel .hoje-visores{grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(0,1fr));}
+@media(max-width:1280px){.hoje-painel .hoje-visores{grid-template-columns:repeat(4,minmax(0,1fr));}.hoje-painel .pdv-visor-total{grid-column:1/-1;}}
 .hoje-caixa .hoje-visores{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));}.hoje-caixa .pdv-visor-total{grid-column:span 2;}.hoje-caixa .caixa-acoes{grid-column:1/-1;grid-template-columns:1fr 1fr;}button.hoje-vender{border:0;font-family:inherit;}.hoje-caixa .hoje-vender{font-size:20px;}
+.limite{display:block;flex:0 1 160px;min-width:40px;height:6px;border-radius:3px;overflow:hidden;background:var(--border);}.limite+*{white-space:nowrap;}.limite>span{display:block;height:100%;border-radius:3px;}
+.hoje-nota{display:flex;flex-wrap:wrap;gap:4px 24px;grid-column:1/-1;font-size:15px;}
 .hoje{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:14px;margin-bottom:20px;padding:16px;border-radius:var(--radius);background:var(--marca,#0858B8);color:#fff;}
 .hoje-visores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;}.hoje-visores.hoje-dono{grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));}
 .hoje-visores dd{flex:none;min-height:84px;}
@@ -145,6 +149,7 @@ a.list-row:hover{background:var(--muted);box-shadow:-8px 0 0 var(--muted),8px 0 
  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));}.kpis>.metric-card{border-left:1px solid var(--border);border-top:1px solid var(--border);}.kpis>.metric-card:nth-child(odd){border-left:0;}.kpis>.metric-card:nth-child(-n+2){border-top:0;}.kpis>.metric-card:last-child:nth-child(odd){grid-column:span 2;}
  .cart-total{bottom:70px;padding:12px 14px;}.cart-total .total-visor{font-size:28px;}
  .venda-total{position:fixed;left:0;right:0;bottom:calc(59px + env(safe-area-inset-bottom));z-index:20;flex-wrap:nowrap;margin:0;border-radius:0;background:var(--marca,#0858B8);color:#fff;}.venda-total .text-muted-foreground{color:#fff;}.venda-total button,.venda-total button:hover{background:#fff;color:#1b2230;font-weight:600;}.main-content:has(.venda-total){padding-bottom:170px;}
+ .hoje-painel .hoje-visores{grid-template-columns:repeat(2,minmax(0,1fr));}.hoje-nota{font-size:14px;}
  .hoje-caixa .hoje-visores{grid-template-columns:repeat(2,minmax(0,1fr));}.hoje-caixa .pdv-visor-total{grid-column:1/-1;}.caixa-explica{display:none;}.pdv-comandos.concluida-acoes{grid-template-columns:1fr;}
  .payment-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.chart-frame{height:210px;}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;}}

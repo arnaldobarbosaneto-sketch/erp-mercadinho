@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { centavos, itensRPC, lerCarrinho, margem, numero, periodo, separarQuantidade, comPercentual } from './format';
+import { centavos, itensRPC, lerCarrinho, margem, numero, periodo, periodoAnterior, separarQuantidade, comPercentual } from './format';
 import { totalCarrinho } from './promocao';
-import type { CartItem, Produto } from './model';
+import { usoDoLimite, type CartItem, type Produto } from './model';
 
 const produto = (id: string, preco: number, unidade = 'UN') => ({ id, preco_venda: preco, unidade }) as Produto;
 
@@ -73,4 +73,23 @@ it('comPercentual soma o percentual em centavos', () => {
   expect(comPercentual(11.2, 30)).toBe(14.56);
   expect(comPercentual(1.005, 0)).toBe(1.01);
   expect(comPercentual(10, -10)).toBe(9);
+});
+
+it('período de comparação do Painel', () => {
+  const em = (d: string) => new Date(`${d}T15:00:00Z`);
+  expect(periodoAnterior('Hoje', em('2026-12-28'))).toEqual({ inicio: '2026-12-21', fim: '2026-12-21' });
+  expect(periodoAnterior('7 dias', em('2027-01-05'))).toEqual({ inicio: '2026-12-23', fim: '2026-12-29' });
+  expect(periodoAnterior('Este mês', em('2027-03-31'))).toEqual({ inicio: '2027-02-01', fim: '2027-02-28' });
+  expect(periodoAnterior('Este mês', em('2027-01-10'))).toEqual({ inicio: '2026-12-01', fim: '2026-12-10' });
+  expect(periodoAnterior('Personalizado', em('2027-01-10'))).toEqual(null);
+});
+
+it('uso do limite do fiado', () => {
+  expect(usoDoLimite({ saldo: 127.4, limite_fiado: 300 })).toBe(42);
+  expect(usoDoLimite({ saldo: 299.9, limite_fiado: 300 })).toBe(99); // só chega a 100 quando chega mesmo
+  expect(usoDoLimite({ saldo: 300, limite_fiado: 300 })).toBe(100);
+  expect(usoDoLimite({ saldo: 300.5, limite_fiado: 300 })).toBe(101);
+  expect(usoDoLimite({ saldo: 10, limite_fiado: 0 })).toBeGreaterThan(100);
+  expect(usoDoLimite({ saldo: 10, limite_fiado: null })).toBeNull();
+  expect(usoDoLimite({ saldo: -5, limite_fiado: 300 })).toBeNull();
 });

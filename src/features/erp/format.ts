@@ -24,6 +24,22 @@ export function periodo(mode: string, date = new Date()): { inicio: string; fim:
   if (mode === 'Este mês') start.setUTCDate(1);
   return { inicio: hoje(start), fim };
 }
+/** Com o que comparar no Painel: mesmo dia da semana passada, os 7 dias antes ou os mesmos dias do mês passado. */
+export function periodoAnterior(mode: string, date = new Date()): { inicio: string; fim: string } | null {
+  const d = (n: number) => {
+    const x = new Date(`${hoje(date)}T12:00:00Z`);
+    x.setUTCDate(x.getUTCDate() - n);
+    return hoje(x);
+  };
+  if (mode === 'Hoje') return { inicio: d(7), fim: d(7) };
+  if (mode === '7 dias') return { inicio: d(13), fim: d(7) };
+  if (mode !== 'Este mês') return null;
+  const dia = Number(hoje(date).slice(8));
+  const fim = new Date(`${hoje(date).slice(0, 8)}01T12:00:00Z`);
+  fim.setUTCDate(0); // último dia do mês passado
+  fim.setUTCDate(Math.min(dia, fim.getUTCDate()));
+  return { inicio: `${hoje(fim).slice(0, 8)}01`, fim: hoje(fim) };
+}
 // arredonda em centavos como o banco (round do numeric), sem o erro de ponto flutuante de 0,285 * 100 = 28,4999...
 export const centavos = (v: number) => Math.round(Number((v * 100).toFixed(6))) / 100;
 export function itensRPC(items: CartItem[]) {

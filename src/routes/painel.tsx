@@ -11,7 +11,8 @@ import { marcarAvisado } from '@/features/erp/api';
 import { rodar } from '@/features/erp/acoes';
 import { linkWhatsApp, textoAviso, textoResumoSemana } from '@/features/erp/whatsapp';
 import { MessageCircle } from 'lucide-react';
-import { dinheiro, hoje, periodo, quantidade } from '@/features/erp/format';
+import { Visor } from '@/features/erp/pdv-balcao';
+import { centavos, dinheiro, hoje, periodo, periodoAnterior, quantidade } from '@/features/erp/format';
 import { useLoja } from '@/features/erp/loja';
 import { formaLabel } from '@/features/erp/model';
 import { Empty, Field, Loading, PageHeading } from '@/features/erp/shared';
@@ -68,6 +69,8 @@ function Painel() {
   const [fimCustom, setFimCustom] = useState(hoje());
   const { inicio, fim } = modo === 'Personalizado' ? { inicio: inicioCustom, fim: fimCustom } : periodo(modo);
   const { data, isPending, error } = useQuery(painelQuery(inicio, fim, todas ? null : loja.id));
+  const passado = periodoAnterior(modo);
+  const anterior = useQuery({ ...painelQuery(passado?.inicio ?? '', passado?.fim ?? '', todas ? null : loja.id), enabled: !!passado });
   const contas = useQuery(contasQuery(todas ? null : loja.id));
   const h = hoje();
   const daqui7 = periodo('Hoje', new Date(Date.now() + 7 * 86400000)).fim;
@@ -78,18 +81,9 @@ function Painel() {
 
   return (
     <>
-      <PageHeading title="Painel" description="Como está o movimento da loja.">
+      <PageHeading title="Painel" description="Movimento da loja.">
         <ResumoSemana lojaId={todas ? null : loja.id} nome={todas ? 'todas as lojas' : loja.nome} />
       </PageHeading>
-      {(vencidas.length > 0 || proximas.length > 0) && (
-        <Link to="/financeiro" className="mb-4 block rounded-[var(--radius)] border border-warning/40 bg-warning-soft px-4 py-3 text-sm">
-          <strong>Contas a pagar: </strong>
-          {vencidas.length > 0 && <span className="text-destructive">{vencidas.length} vencida(s), {dinheiro(soma(vencidas))}. </span>}
-          {proximas.length > 0 && <span>{proximas.length} vencem nos próximos 7 dias, {dinheiro(soma(proximas))}.</span>}
-        </Link>
-      )}
-      <AvisosProntos loja={loja.nome} />
-      <Satisfacao />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {ativas.length > 1 && (
           <div className="mr-2 flex gap-1">
@@ -103,7 +97,7 @@ function Painel() {
         )}
         <div className="flex flex-wrap gap-1">
           {modos.map((m) => (
-            <Button key={m} variant={m === modo ? 'default' : 'outline'} onClick={() => setModo(m)}>
+            <Button key={m} className="max-md:px-2.5 max-md:text-[13px]" variant={m === modo ? 'default' : 'outline'} onClick={() => setModo(m)}>
               {m}
             </Button>
           ))}
@@ -126,18 +120,30 @@ function Painel() {
         <Empty title="Não foi possível carregar o painel" description={error.message} />
       ) : (
         <>
-          <div className="kpis">
-            <Metric titulo="Faturamento" valor={dinheiro(data.faturamento)} detalhe={data.devolucoes > 0 ? `${dinheiro(data.devolucoes)} em devoluções` : undefined} />
-            <Metric titulo="Nº de vendas" valor={String(data.qtd_vendas)} />
-            <Metric titulo="Ticket médio" valor={dinheiro(data.ticket_medio)} />
-            <Metric titulo="Lucro bruto" valor={dinheiro(data.lucro_bruto)} />
-            <Metric
-              titulo="Fiado a receber"
-              valor={dinheiro(data.fiado_a_receber)}
-              detalhe={`${data.clientes_devendo} ${data.clientes_devendo === 1 ? 'cliente deve' : 'clientes devem'}`}
-            />
-          </div>
+          <section className="hoje hoje-painel" aria-label="Resumo do período">
+            <dl className="hoje-visores">
+              <Visor nome="Faturamento" valor={dinheiro(data.faturamento)} grande />
+              <Visor nome="Vendas" valor={String(data.qtd_vendas)} />
+              <Visor nome="Ticket médio" valor={dinheiro(data.ticket_medio)} />
+              <Visor nome="Lucro bruto" valor={dinheiro(data.lucro_bruto)} />
+              <Visor nome={`Fiado a receber · ${data.clientes_devendo} ${data.clientes_devendo === 1 ? 'cliente' : 'clientes'}`} valor={dinheiro(data.fiado_a_receber)} />
+            </dl>
+            {(anterior.data || data.devolucoes > 0) && (
+              <p className="hoje-nota">
+                {anterior.data && <Comparacao modo={modo} agora={data.faturamento} antes={anterior.data.faturamento} />}
+                {data.devolucoes > 0 && <span>{dinheiro(data.devolucoes)} em devoluções</span>}
+              </p>
+            )}
+          </section>
 
+          {(vencidas.length > 0 || proximas.length > 0) && (
+            <Link to="/financeiro" className="mb-4 block rounded-[var(--radius)] border border-warning/40 bg-warning-soft px-4 py-3 text-sm">
+              <strong>Contas a pagar: </strong>
+              {vencidas.length > 0 && <span className="text-destructive">{vencidas.length} vencida(s), {dinheiro(soma(vencidas))}. </span>}
+              {proximas.length > 0 && <span>{proximas.length} vencem nos próximos 7 dias, {dinheiro(soma(proximas))}.</span>}
+            </Link>
+          )}
+          <AvisosProntos loja={loja.nome} />
           <section className="section-band">
             <h2 className="section-title mb-4">Faturamento por dia</h2>
             {data.por_dia.length === 0 ? (
@@ -232,19 +238,23 @@ function Painel() {
               )}
             </section>
           </div>
+          <Satisfacao />
         </>
       )}
     </>
   );
 }
 
-function Metric({ titulo, valor, detalhe }: { titulo: string; valor: string; detalhe?: string }) {
+// hoje ainda não acabou: contra o dia inteiro da semana passada só cabe dizer quanto falta ou quanto passou
+function Comparacao({ modo, agora, antes }: { modo: Modo; agora: number; antes: number }) {
+  const nome = modo === 'Hoje' ? `${new Date(Date.now() - 7 * 86400000).toLocaleDateString('pt-BR', { weekday: 'long', timeZone: 'America/Fortaleza' })} da semana passada` : modo === '7 dias' ? 'os 7 dias anteriores' : 'os mesmos dias do mês passado';
+  if (!antes) return <span>Sem vendas para comparar com {nome}</span>;
+  const dif = centavos(agora - antes);
+  if (modo === 'Hoje') return <span>{dif >= 0 ? `Já passou ${nome} em ${dinheiro(dif)}` : `Faltam ${dinheiro(-dif)} para alcançar ${nome} (${dinheiro(antes)} no dia inteiro)`}</span>;
   return (
-    <div className="metric-card">
-      <p className="text-[13px] text-muted-foreground">{titulo}</p>
-      <p className="metric-value mt-1">{valor}</p>
-      {detalhe && <p className="mt-1 text-xs text-muted-foreground">{detalhe}</p>}
-    </div>
+    <span>
+      {dif >= 0 ? '↑' : '↓'} {Math.abs(Math.round((dif / antes) * 100))}% {dif >= 0 ? 'a mais' : 'a menos'} que {nome} ({dinheiro(antes)})
+    </span>
   );
 }
 

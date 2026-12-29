@@ -132,3 +132,12 @@ export const tiposMovimento: Record<string, string> = {
   transferencia: 'Transferência',
   devolucao: 'Devolução',
 };
+
+/** Quanto do limite o cliente já usou, em %; null para quem não deve ou não tem limite. */
+export function usoDoLimite(c: { saldo: number | null; limite_fiado: number | null }) {
+  const deve = Number(c.saldo ?? 0);
+  if (deve <= 0 || c.limite_fiado == null) return null;
+  const limite = Number(c.limite_fiado);
+  if (deve >= limite) return deve > limite ? Math.max(101, Math.round((deve / (limite || 1)) * 100)) : 100;
+  return Math.min(99, Math.round((deve / limite) * 100));
+}
