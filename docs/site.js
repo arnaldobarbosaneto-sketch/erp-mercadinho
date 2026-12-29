@@ -78,4 +78,38 @@
         .finally(() => (botao.disabled = false));
     });
   });
+
+  // a venda de mentira da página inicial
+  const balcao = document.querySelector('[data-balcao]');
+  if (balcao) {
+    const lista = balcao.querySelector('[data-itens]');
+    const total = balcao.querySelector('[data-total]');
+    const produtos = [...balcao.querySelectorAll('[data-preco]')];
+    const qtd = new Map(produtos.map((b) => [b, Number(b.dataset.qtd || 0)]));
+    const num = (n) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const soma = () => produtos.reduce((t, b) => t + Math.round(b.dataset.preco * 100) * qtd.get(b), 0) / 100;
+    const recado = (classe, texto) => (lista.innerHTML = `<li class="${classe}">${texto}</li>`);
+    const mostrar = () => {
+      total.textContent = `R$ ${num(soma())}`;
+      const linhas = produtos.filter((b) => qtd.get(b));
+      if (!linhas.length) return recado('vazio', 'Caixa livre. Toque num produto para começar.');
+      lista.innerHTML = linhas
+        .map((b) => `<li><span>${esc(b.textContent)}</span><span>${qtd.get(b)} x ${num(Number(b.dataset.preco))}</span><b>${num((Math.round(b.dataset.preco * 100) * qtd.get(b)) / 100)}</b></li>`)
+        .join('');
+    };
+    const limpar = () => produtos.forEach((b) => qtd.set(b, 0));
+    produtos.forEach((b) =>
+      b.addEventListener('click', () => {
+        qtd.set(b, qtd.get(b) + 1);
+        mostrar();
+      }),
+    );
+    balcao.querySelector('[data-limpar]').addEventListener('click', () => (limpar(), mostrar()));
+    balcao.querySelector('[data-finalizar]').addEventListener('click', () => {
+      const valor = soma();
+      if (!valor) return mostrar();
+      limpar();
+      recado('pronto', `Venda de R$ ${num(valor)} concluída. No sistema de verdade, a nota sairia agora na impressora.`);
+    });
+  }
 })();

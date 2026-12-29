@@ -6,6 +6,22 @@
     <title>Ecila Sistemas: gestão para o comércio do bairro</title>
     <meta name="description" content="Gestão de vendas, produtos, fiado e caixa do mercadinho." />
     <meta name="theme-color" content="#0B1F44" />
+    <meta property="og:type" content="website" /><meta property="og:title" content="Ecila Sistemas: gestão para o comércio do bairro" />
+    <meta property="og:description" content="Caixa, fiado, estoque e nota fiscal num só sistema. Teste grátis." />
+    <meta property="og:url" content="https://ecilasistemas.com.br/" /><meta property="og:image" content="https://ecilasistemas.com.br/vitrine/compartilhar.jpg" />
+    <script>
+      // quem abre o endereço no navegador sem estar com login vê o site; com login, no programa ou no app instalado, abre o sistema
+      (function () {
+        if ((location.hash && location.hash !== '#' && location.hash !== '#/') || location.search || /inicio\.html$/.test(location.pathname)) return;
+        if (/Electron/i.test(navigator.userAgent) || matchMedia('(display-mode: standalone)').matches || navigator.standalone || !navigator.onLine) return;
+        try {
+          if (Object.keys(localStorage).some((k) => /^sb-.*-auth-token/.test(k))) return;
+        } catch (e) {
+          return;
+        }
+        location.replace('./inicio.html');
+      })();
+    </script>
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/png" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />

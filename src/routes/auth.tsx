@@ -5,21 +5,15 @@ import {
   ArrowRight,
   Beef,
   Beer,
-  ChartNoAxesCombined,
   Croissant,
   Eye,
   EyeOff,
-  FileText,
-  HandCoins,
   LoaderCircle,
   MailCheck,
   PawPrint,
   Sandwich,
-  ScanBarcode,
   Shirt,
   ShoppingBasket,
-  Store,
-  WifiOff,
   type LucideIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -43,15 +37,6 @@ const icones: Record<Segmento, LucideIcon> = {
   lanchonete: Sandwich,
   petshop: PawPrint,
 };
-
-const recursos: [LucideIcon, string, string][] = [
-  [ScanBarcode, 'Caixa rápido', 'Leitor de código, balança, Pix e troco calculado.'],
-  [HandCoins, 'Fiado sob controle', 'Limite por cliente e cobrança pronta pelo WhatsApp.'],
-  [Store, 'Estoque e compras', 'Validade, estoque baixo e sugestão do que comprar.'],
-  [ChartNoAxesCombined, 'Painel e financeiro', 'Faturamento, lucro, contas a pagar e relatórios.'],
-  [FileText, 'Nota fiscal (NFC-e)', 'Pelo programa do Windows, direto na SEFAZ, sem custo por nota.'],
-  [WifiOff, 'Funciona sem internet', 'O caixa continua vendendo e manda tudo quando a conexão volta.'],
-];
 
 // volta para este mesmo endereço (GitHub Pages fica numa subpasta)
 const voltar = () => window.location.origin + window.location.pathname;
@@ -314,6 +299,7 @@ function Auth() {
       <section className="vitrine-produto">
         <nav className="mb-10 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium" aria-label="Site">
           {[
+            ['inicio.html', 'Conheça o sistema'],
             ['recursos.html', 'Recursos'],
             ['planos.html', 'Planos e preços'],
             ['perguntas.html', 'Perguntas frequentes'],
@@ -327,36 +313,8 @@ function Auth() {
         <p className="vitrine-sub">
           Sistema de gestão para o comércio do bairro. Funciona no computador do caixa, no celular do dono e continua vendendo quando a internet cai.
         </p>
-        <ul className="vitrine-ramos" aria-label="Ramos atendidos">
-          {listaSegmentos.map((s) => {
-            const Icone = icones[s];
-            return (
-              <li key={s}>
-                <a href={`${import.meta.env.BASE_URL}ramos/${s}.html`} className="flex items-center gap-2 text-inherit no-underline">
-                  <Icone className="size-4" />
-                  {segmentos[s].nome}
-                </a>
-              </li>
-            );
-          })}
-        </ul>
         <figure className="vitrine-tela">
-          <img src={`${import.meta.env.BASE_URL}vitrine/caixa.jpg`} alt="Tela de vendas do sistema: produtos, carrinho e total a pagar" width={1600} height={960} />
-        </figure>
-        <ul className="vitrine-recursos">
-          {recursos.map(([Icone, titulo, texto]) => (
-            <li key={titulo}>
-              <Icone className="size-5" />
-              <span>
-                <strong>{titulo}</strong>
-                {texto}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <figure className="vitrine-telas">
-          <img src={`${import.meta.env.BASE_URL}vitrine/painel.jpg`} alt="Painel com faturamento, ticket médio e gráfico por dia" loading="lazy" width={1600} height={960} />
-          <img src={`${import.meta.env.BASE_URL}vitrine/celular.jpg`} alt="O sistema no celular" loading="lazy" width={390} height={844} />
+          <img src={`${import.meta.env.BASE_URL}vitrine/venda.jpg`} alt="Tela de venda com os itens, o total e os comandos do teclado" width={1536} height={1290} />
         </figure>
         <p className="mt-10 text-xs opacity-60">© {new Date().getFullYear()} {PRODUTO}</p>
       </section>

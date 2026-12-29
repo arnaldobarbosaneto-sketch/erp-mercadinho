@@ -68,8 +68,8 @@ const recursos: [string, string][] = [
 const nav = (raiz: string, ativo: string) => {
   const link = (href: string, nome: string) => `<a href="${raiz}${href}"${ativo === href ? ' aria-current="page"' : ''}>${nome}</a>`;
   return `<header class="topo"><div class="largura topo-linha">
-  <a class="logo" href="${raiz}recursos.html" aria-label="${PRODUTO}: início"><img src="${raiz}marca/ecila-sistemas.png" alt="${PRODUTO}" width="150" height="45"></a>
-  <nav aria-label="Site">${link('recursos.html', 'Recursos')}${link('ramos/mercadinho.html', 'Ramos')}${link('planos.html', 'Planos')}${link('perguntas.html', 'Perguntas')}</nav>
+  <a class="logo" href="${raiz}inicio.html" aria-label="${PRODUTO}: início"><img src="${raiz}marca/ecila-sistemas.png" alt="${PRODUTO}" width="150" height="45"></a>
+  <nav aria-label="Site">${link('inicio.html', 'Início')}${link('recursos.html', 'Recursos')}${link('ramos/mercadinho.html', 'Ramos')}${link('planos.html', 'Planos')}${link('perguntas.html', 'Perguntas')}</nav>
   <div class="topo-acoes"><a class="entrar" href="${raiz}#/auth">Entrar</a><a class="botao" href="${raiz}#/auth?criar=1">Testar grátis</a></div>
 </div></header>`;
 };
@@ -90,6 +90,10 @@ function cupom(s: Segmento) {
 </figure></div>`;
 }
 
+const listaRamos = (raiz: string) => `<ul class="ramos">${(Object.keys(segmentos) as Segmento[])
+  .map((s) => `<li><a href="${raiz}ramos/${s}.html"><b>${esc(segmentos[s].nome)}</b><span>${esc(segmentos[s].descricao)}</span></a></li>`)
+  .join('')}</ul>`;
+
 const ctaFinal = (raiz: string) => `<section class="faixa-cta"><div class="largura cta-grade">
   <div>
     <h2>Teste na sua loja por <span data-dias>14</span> dias</h2>
@@ -109,7 +113,7 @@ const ctaFinal = (raiz: string) => `<section class="faixa-cta"><div class="largu
 </div></section>`;
 
 const rodape = (raiz: string) => `<footer class="rodape"><div class="largura rodape-linha">
-  <p>© ${new Date().getFullYear()} ${PRODUTO}. Sistema de gestão para o comércio do bairro. <a href="${raiz}#/contador">Área do contador</a> · <a href="${raiz}termos.html">Termos de uso</a> · <a href="${raiz}privacidade.html">Privacidade</a></p>
+  <p>© ${new Date().getFullYear()} ${PRODUTO}. Sistema de gestão para o comércio do bairro. <a href="${raiz}#/contador">Área do contador</a> · <a href="https://www.instagram.com/ecilasistemas/" target="_blank" rel="noopener">Instagram</a> · <a href="${raiz}termos.html">Termos de uso</a> · <a href="${raiz}privacidade.html">Privacidade</a></p>
   <nav aria-label="Ramos">${(Object.keys(segmentos) as Segmento[]).map((s) => `<a href="${raiz}ramos/${s}.html">${esc(segmentos[s].nome)}</a>`).join('')}</nav>
 </div></footer>
 <a class="whats-flutuante" data-whats-flutuante hidden href="#" target="_blank" rel="noopener" aria-label="Conversar no WhatsApp">
@@ -127,7 +131,7 @@ function documento(p: Pagina, raiz: string, ativo: string) {
 <meta name="description" content="${esc(p.descricao)}">
 <link rel="canonical" href="${url}">
 <meta property="og:type" content="website"><meta property="og:title" content="${esc(p.titulo)}"><meta property="og:description" content="${esc(p.descricao)}">
-<meta property="og:url" content="${url}"><meta property="og:image" content="${SITE_URL}vitrine/painel.jpg"><meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="${url}"><meta property="og:image" content="${SITE_URL}vitrine/compartilhar.jpg"><meta property="og:locale" content="pt_BR">
 <meta name="theme-color" content="#0B1F44">
 <link rel="icon" href="${raiz}icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -148,6 +152,85 @@ ${rodape(raiz)}
 `;
 }
 
+// a venda de mentira do alto da página: os mesmos visores e teclas da tela de vender (site.js faz a soma)
+function balcao() {
+  const itens = segmentos.mercadinho.exemplos.filter(([, , un]) => un === 'UN').slice(0, 8);
+  const linha = (i: number) => `<li><span>${esc(itens[i][0])}</span><span>1 x ${real(itens[i][3])}</span><b>${real(itens[i][3])}</b></li>`;
+  return `<div class="balcao" data-balcao>
+  <p class="balcao-topo"><b>Venda em andamento</b><span>Experimente: toque nos produtos</span></p>
+  <div class="balcao-meio">
+    <ol data-itens aria-label="Itens da venda">${linha(0)}${linha(1)}</ol>
+    <p class="balcao-total"><span>Total da venda</span><output data-total aria-live="polite">R$ ${real(itens[0][3] + itens[1][3])}</output></p>
+  </div>
+  <div class="balcao-produtos">${itens.map(([nome, , , preco], i) => `<button type="button" data-preco="${preco}"${i < 2 ? ' data-qtd="1"' : ''}>${esc(nome)}</button>`).join('')}</div>
+  <div class="balcao-teclas"><button type="button" data-finalizar><kbd>F4</kbd> Finalizar venda</button><button type="button" data-limpar><kbd>F5</kbd> Cancelar venda</button></div>
+</div>`;
+}
+
+const paginaInicio: Pagina = {
+  arquivo: 'inicio.html',
+  titulo: `${PRODUTO}: gestão para o comércio do bairro`,
+  descricao: 'Caixa, fiado, estoque e nota fiscal num só sistema para mercadinho, padaria, açougue e outros comércios. Funciona sem internet. Teste grátis.',
+  corpo: (raiz) => `<section class="heroi"><div class="largura heroi-grade">
+  <div>
+    <h1>Passou, somou, a nota saiu.</h1>
+    <p>Caixa, fiado, estoque e nota fiscal num só sistema, feito para o comércio do bairro. Funciona no computador e no celular.</p>
+    <p class="acoes"><a class="botao botao-claro" href="${raiz}#/auth?criar=1"><span>Testar grátis por <span data-dias>14</span> dias</span></a><span data-whats hidden><a href="#" target="_blank" rel="noopener">Falar no WhatsApp</a></span></p>
+  </div>
+  ${balcao()}
+</div>
+<ul class="fatos largura">
+  <li><b>Vende sem internet</b>e envia tudo quando a conexão volta</li>
+  <li><b>Nota sem custo por nota</b>NFC-e direto na SEFAZ</li>
+  <li><b>40 mil produtos</b>já cadastrados com código de barras</li>
+  <li><b>Sem fidelidade</b>nem cartão de crédito no teste</li>
+</ul></section>
+<section class="secao"><div class="largura par">
+  <div>
+    <h2>O fiado sai do caderno</h2>
+    <p class="lead">Cada cliente com seu limite, seu extrato e o quanto deve. Na hora de cobrar, a mensagem do WhatsApp já vem escrita.</p>
+    <div class="caderno" aria-hidden="true"><p>Dona Maria <s>32,00</s> 127,40</p><p>Seu João 64,90</p><p>o rapaz da moto 18,00 ?</p><p>João de novo...</p></div>
+  </div>
+  <img class="celular" src="${raiz}vitrine/fiado.jpg" alt="Tela de fiado no celular: total a receber e quanto cada cliente deve" width="640" height="1094" loading="lazy">
+</div></section>
+<section class="secao secao-cinza"><div class="largura par par-tela">
+  <img class="tela" src="${raiz}vitrine/venda.jpg" alt="Tela de venda com quatro produtos, total de R$ 45,93 e os comandos F2 a F8" width="1536" height="1290" loading="lazy">
+  <div>
+    <h2>O caixa trabalha sem mouse</h2>
+    <p class="lead">Leitor, balança e teclado. Os comandos ficam na própria tela, então quem começa hoje já sabe onde apertar.</p>
+    <dl class="teclas"><div><dt>12*</dt><dd>passa doze iguais de uma vez</dd></div><div><dt>F3</dt><dd>consulta preço e estoque</dd></div><div><dt>F4</dt><dd>recebe: dinheiro, cartão, Pix ou fiado</dd></div><div><dt>F8</dt><dd>cadastra produto sem sair da venda</dd></div></dl>
+  </div>
+</div></section>
+<section class="loja-real"><div class="toldo" aria-hidden="true"></div><div class="largura par">
+  <div>
+    <p>Já está rodando no</p>
+    <h2>Mercadinho Santa Luzia</h2>
+    <p>Santana do Matos, RN. Venda no balcão, fiado e nota fiscal autorizada pela SEFAZ, tudo no mesmo sistema.</p>
+    <p><a href="https://www.instagram.com/ecilasistemas/" target="_blank" rel="noopener">Acompanhe no Instagram</a></p>
+  </div>
+  <video controls preload="none" playsinline poster="${raiz}vitrine/video.jpg" width="720" height="1280" aria-label="Vídeo de apresentação da Ecila, 32 segundos"><source src="${raiz}vitrine/video.mp4" type="video/mp4"></video>
+</div></section>
+<section class="secao"><div class="largura">
+  <h2>Do jeito do seu ramo</h2>
+  <p class="lead">Você escolhe o ramo no cadastro e o sistema já vem com o menu e os produtos de exemplo certos.</p>
+  ${listaRamos(raiz)}
+</div></section>
+<section class="secao secao-cinza"><div class="largura">
+  <h2>E o resto da loja junto</h2>
+  <dl class="lista-recursos">${recursos.slice(4).map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl>
+  <p class="mais"><a class="secundario" href="${raiz}recursos.html">Ver todos os recursos</a></p>
+</div></section>
+<section class="secao"><div class="largura">
+  <h2>Dois planos, preço por loja</h2>
+  <div class="planos" data-planos><p class="carregando">Carregando os planos…</p></div>
+</div></section>
+<section class="secao secao-cinza"><div class="largura estreita">
+  <h2>Antes de testar</h2>
+  ${perguntas.slice(0, 5).map(([q, r]) => `<details><summary>${q}</summary><p>${r.replace('{dias}', '<span data-dias>14</span>')}</p></details>`).join('\n  ')}
+  <p class="mais"><a class="secundario" href="${raiz}perguntas.html">Todas as perguntas</a></p>
+</div></section>`,
+};
+
 const paginaRecursos: Pagina = {
   arquivo: 'recursos.html',
   titulo: `${PRODUTO}: caixa, estoque, fiado e nota fiscal para o comércio do bairro`,
@@ -167,12 +250,10 @@ const paginaRecursos: Pagina = {
 <section class="secao secao-cinza"><div class="largura">
   <h2>Do jeito do seu ramo</h2>
   <p class="lead">No cadastro você escolhe o ramo e o sistema já vem com o menu, a tela de venda e produtos de exemplo certos para ele.</p>
-  <ul class="ramos">${(Object.keys(segmentos) as Segmento[])
-    .map((s) => `<li><a href="${raiz}ramos/${s}.html"><b>${esc(segmentos[s].nome)}</b><span>${esc(segmentos[s].descricao)}</span></a></li>`)
-    .join('')}</ul>
+  ${listaRamos(raiz)}
 </div></section>
 <section class="secao"><div class="largura telas">
-  <img src="${raiz}vitrine/caixa.jpg" alt="Tela de venda do sistema com o carrinho e o total a pagar" width="1600" height="960" loading="lazy">
+  <img src="${raiz}vitrine/venda.jpg" alt="Tela de venda do sistema com os itens, o total e os comandos do teclado" width="1536" height="1290" loading="lazy">
   <img src="${raiz}vitrine/celular.jpg" alt="Sistema aberto no celular" width="390" height="844" loading="lazy">
 </div></section>`,
 };
@@ -245,7 +326,7 @@ const paginasRamo: Pagina[] = (Object.keys(segmentos) as Segmento[]).map((s) => 
   };
 });
 
-export const paginas = [paginaRecursos, paginaPlanos, paginaPerguntas, ...paginasRamo, paginaTermos, paginaPrivacidade];
+export const paginas = [paginaInicio, paginaRecursos, paginaPlanos, paginaPerguntas, ...paginasRamo, paginaTermos, paginaPrivacidade];
 
 export function siteEstatico(): Plugin {
   return {
