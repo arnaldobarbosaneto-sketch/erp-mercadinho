@@ -13,7 +13,7 @@ import { cadastrosClienteQuery, caixaQuery, clientesQuery, embalagensQuery, prod
 import { pesar } from '@/features/erp/balanca-serial';
 import { baudBalanca, visaoPdv } from '@/features/erp/preferencias';
 import { GradeProdutos } from '@/features/erp/grade-produtos';
-import { Balcao, ConsultaProduto, useTelaLarga, type Comando } from '@/features/erp/pdv-balcao';
+import { Balcao, ConsultaProduto, useTelaLarga, Visor, type Comando } from '@/features/erp/pdv-balcao';
 import { ProdutoForm } from '@/features/erp/produto-form';
 import { useAcesso } from '@/features/erp/acesso';
 import { confirmar as perguntar } from '@/features/erp/confirmar';
@@ -410,7 +410,7 @@ function Pdv({
         </Balcao>
       ) : (
       <>
-      <PageHeading title="Vender" description="Bipe, busque ou leia o código pela câmera.">
+      <PageHeading title="Vender" description={carrinho.length ? loja.nome : 'Bipe, busque ou leia o código pela câmera.'}>
         {carrinho.length > 0 && (
           <Button variant="outline" onClick={cancelarVenda}>
             <Trash2 />
@@ -486,9 +486,9 @@ function Pdv({
         )}
       </section>
 
-      <div className="cart-total">
+      <div className="cart-total venda-total">
         <div>
-          <p className="text-sm text-muted-foreground">Total a pagar</p>
+          <p className="text-sm text-muted-foreground">{itens.length ? `Total a pagar · ${itens.length} ${itens.length === 1 ? 'produto' : 'produtos'}` : 'Total a pagar'}</p>
           <p className="total-visor">{dinheiro(total)}</p>
         </div>
         <Button className="h-12 px-8 text-base md:h-12" disabled={itens.length === 0} onClick={() => setFinalizando(true)} title="F4">
@@ -1206,12 +1206,21 @@ const formaLabelCurta = (f: Forma) => formas.find((x) => x.value === f)?.label.t
 function VendaConcluida({ venda, onNova }: { venda: Concluida; onNova: (codigo?: string) => void }) {
   // o caixa bipa o produto do próximo cliente sem tocar em "Nova venda": o leitor digita o código + Enter
   const nova = useRef(onNova);
+  const tela = useRef<HTMLDivElement>(null);
   nova.current = onNova;
   useEffect(() => {
     let lido = '';
     function tecla(e: KeyboardEvent) {
       if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
-      if (e.key === 'F2') nova.current();
+      const alvo = tela.current?.querySelector<HTMLElement>(`[data-tecla="${e.key}"]`);
+      if (e.key === 'F2' || alvo) {
+        // aqui a tecla é desta tela: não abre Produtos (F3), Caixa (F4) nem Vendas (F6)
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.repeat) return;
+        if (alvo) (alvo.querySelector('button') ?? alvo).click();
+        else nova.current();
+      }
       else if (e.key === 'Enter' && lido) {
         e.preventDefault();
         nova.current(lido);
@@ -1220,49 +1229,57 @@ function VendaConcluida({ venda, onNova }: { venda: Concluida; onNova: (codigo?:
         lido += e.key;
       }
     }
-    window.addEventListener('keydown', tecla);
-    return () => window.removeEventListener('keydown', tecla);
+    window.addEventListener('keydown', tecla, true);
+    return () => window.removeEventListener('keydown', tecla, true);
   }, []);
+  const { loja } = useLoja();
+  const { aparencia } = useAparencia();
+  const cheia = useTelaLarga() && visaoPdv(aparencia.segmento ? segmentos[aparencia.segmento].pdv : 'lista') !== 'grade'; // como a tela de vender
+  const nota = venda.nota && 'chave' in venda.nota ? venda.nota : null;
+  const imprime = nota?.status === 'autorizada' || nota?.status === 'contingencia';
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center py-10 text-center">
-      <CheckCircle2 className="size-16 text-success" />
-      <h1 className="mt-4 text-2xl font-semibold">Venda concluída</h1>
-      <p className="mt-2 text-3xl font-semibold">{dinheiro(venda.total)}</p>
-      {venda.troco > 0 && <p className="mt-2 text-lg">Troco: {dinheiro(venda.troco)}</p>}
-      <div className="mt-8 grid w-full gap-3">
-        {venda.nota && 'chave' in venda.nota && (venda.nota.status === 'autorizada' || venda.nota.status === 'contingencia') && (
-          <Button asChild className="h-12">
-            <Link to="/nota/$chave" params={{ chave: venda.nota.chave }}>
-              <Printer />
-              Imprimir nota fiscal
-              {venda.nota.status === 'contingencia' && ' (sem internet)'}
-            </Link>
-          </Button>
+    <div className={cheia ? 'pdv concluida' : 'concluida'} ref={tela}>
+      <header className="pdv-topo">
+        <span />
+        <h1 className="flex items-center gap-2">
+          <CheckCircle2 className="size-7" />
+          Venda concluída
+        </h1>
+        <span className="truncate text-right text-sm">{cheia && loja.nome}</span>
+      </header>
+      <dl className="concluida-visores">
+        {venda.troco > 0 && <Visor nome="Troco" valor={dinheiro(venda.troco)} grande />}
+        <Visor nome="Total da venda" valor={dinheiro(venda.total)} grande={!(venda.troco > 0)} />
+        {venda.troco > 0 && <Visor nome="Recebido" valor={dinheiro(centavos(venda.total + venda.troco))} />}
+      </dl>
+      {nota && !imprime && (
+        <p className="concluida-aviso text-destructive">
+          Nota fiscal {nomeStatus[nota.status].toLowerCase()}: {nota.motivo}.{' '}
+          <Link to="/notas" className="underline">
+            Ver notas
+          </Link>
+        </p>
+      )}
+      {!venda.id && <p className="concluida-aviso">Feita sem internet: o comprovante fica disponível em Vendas quando ela subir.</p>}
+      <div className="pdv-comandos concluida-acoes">
+        <button type="button" className="concluida-nova" onClick={() => onNova()}>
+          <kbd>F2</kbd> Nova venda
+        </button>
+        {nota && imprime && (
+          <Link to="/nota/$chave" params={{ chave: nota.chave }} data-tecla="F3">
+            <kbd>F3</kbd> Imprimir nota fiscal{nota.status === 'contingencia' && ' (sem internet)'}
+          </Link>
         )}
-        {venda.nota && 'chave' in venda.nota && venda.nota.status !== 'autorizada' && venda.nota.status !== 'contingencia' && (
-          <p className="text-sm text-destructive">
-            Nota fiscal {nomeStatus[venda.nota.status].toLowerCase()}: {venda.nota.motivo}.{' '}
-            <Link to="/notas" className="underline">
-              Ver notas
-            </Link>
-          </p>
+        {venda.id && (
+          <Link to="/comprovante/$id" params={{ id: venda.id }} data-tecla={imprime ? 'F6' : 'F3'}>
+            <kbd>{imprime ? 'F6' : 'F3'}</kbd> Imprimir comprovante
+          </Link>
         )}
-        {venda.id ? (
-          <>
-            <MandarCupom vendaId={venda.id} esperarNota={!!venda.nota && 'chave' in venda.nota} />
-            <Button asChild variant="outline" className="h-12">
-              <Link to="/comprovante/$id" params={{ id: venda.id }}>
-                <Printer />
-                Imprimir comprovante
-              </Link>
-            </Button>
-          </>
-        ) : (
-          <p className="text-sm text-muted-foreground">Feita sem internet: o comprovante fica disponível em Vendas quando ela subir.</p>
+        {venda.id && (
+          <span className="contents" data-tecla="F4">
+            <MandarCupom vendaId={venda.id} esperarNota={!!nota} tecla="F4" />
+          </span>
         )}
-        <Button className="h-12" onClick={() => onNova()}>
-          Nova venda
-        </Button>
       </div>
     </div>
   );

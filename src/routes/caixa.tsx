@@ -17,7 +17,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { caixaQuery } from '@/features/erp/queries';
 import { operar } from '@/features/erp/api';
-import { dataHora, dinheiro, hora } from '@/features/erp/format';
+import { centavos, dataHora, dinheiro, hora } from '@/features/erp/format';
+import { Visor } from '@/features/erp/pdv-balcao';
 import { linkWhatsApp, textoResumoDia } from '@/features/erp/whatsapp';
 import { entradasPorForma, formaLabel, type Resumo, type Venda } from '@/features/erp/model';
 import { lerValor, rodar } from '@/features/erp/acoes';
@@ -152,6 +153,11 @@ function CaixaAberto({ resumo, vendas }: { resumo: Resumo; vendas: Venda[] }) {
     await atualizar();
   }
 
+  const vendidoEmDinheiro = resumo.por_forma.dinheiro ?? 0;
+  const fiadoEmDinheiro = resumo.fiado_por_forma?.dinheiro ?? 0;
+  // a conta mostrada tem de fechar com o valor do banco: se ele somar algo a mais, aparece em vez de sumir
+  const outros = centavos(resumo.dinheiro_esperado - (resumo.valor_abertura + vendidoEmDinheiro + fiadoEmDinheiro + resumo.suprimentos - resumo.sangrias - resumo.devolucoes));
+
   const linha = (rotulo: string, v: number, destaque = false) => (
     <div className={`flex justify-between py-2 ${destaque ? 'border-t pt-3 text-lg font-semibold' : 'text-sm'}`}>
       <span className={destaque ? '' : 'text-muted-foreground'}>{rotulo}</span>
@@ -165,54 +171,48 @@ function CaixaAberto({ resumo, vendas }: { resumo: Resumo; vendas: Venda[] }) {
         <span className="badge status-open">Aberto</span>
       </PageHeading>
 
+      <section className="hoje hoje-caixa" aria-label="Situação do caixa">
+        <dl className="hoje-visores">
+          <Visor nome="Tem que ter na gaveta" valor={dinheiro(resumo.dinheiro_esperado)} grande />
+          {Object.entries(entradasPorForma(resumo)).map(([f, v]) => (
+            <Visor key={f} nome={`Entrou em ${f === 'pix' ? 'Pix' : formaLabel(f).toLowerCase()}`} valor={dinheiro(v)} />
+          ))}
+        </dl>
+        <button type="button" className="hoje-vender" onClick={() => setFechando(true)}>
+          <Lock className="size-6" />
+          Fechar caixa
+        </button>
+        <div className="pdv-comandos caixa-acoes">
+          <button type="button" onClick={() => setMovimento('sangria')}>
+            <ArrowUpFromLine className="mr-2 size-5" />
+            Sangria<span className="caixa-explica">&nbsp;(tirar dinheiro)</span>
+          </button>
+          <button type="button" onClick={() => setMovimento('suprimento')}>
+            <ArrowDownToLine className="mr-2 size-5" />
+            Suprimento<span className="caixa-explica">&nbsp;(colocar dinheiro)</span>
+          </button>
+        </div>
+      </section>
+
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="metric-card">
-          <p className="section-title mb-2">Resumo</p>
+          <h2 className="section-title mb-2">Conta da gaveta</h2>
           {linha('Troco inicial', resumo.valor_abertura)}
-          {linha(`Vendas (${resumo.qtd_vendas})`, resumo.total_vendas)}
-          {Object.entries(resumo.por_forma).map(([f, v]) => (
-            <div key={f} className="flex justify-between py-1 pl-4 text-sm">
-              <span className="text-muted-foreground">{formaLabel(f)}</span>
-              <span>{dinheiro(v)}</span>
-            </div>
-          ))}
-          {linha('Fiado recebido', resumo.fiado_recebido)}
-          {Object.entries(resumo.fiado_por_forma ?? {}).map(([f, v]) => (
-            <div key={f} className="flex justify-between py-1 pl-4 text-sm">
-              <span className="text-muted-foreground">{formaLabel(f)}</span>
-              <span>{dinheiro(v)}</span>
-            </div>
-          ))}
-          {linha('Suprimentos', resumo.suprimentos)}
-          {linha('Sangrias', resumo.sangrias)}
-          {resumo.devolucoes > 0 && linha('Devoluções em dinheiro (saíram)', resumo.devolucoes)}
-          <div className="mt-2 rounded-[var(--radius)] bg-muted p-3">
-            <p className="mb-1 text-sm font-medium">Entrou no caixa (vendas + fiado recebido)</p>
-            {Object.entries(entradasPorForma(resumo)).map(([f, v]) => (
-              <div key={f} className="flex justify-between py-0.5 text-sm">
-                <span>{formaLabel(f)}</span>
-                <span className="font-medium">{dinheiro(v)}</span>
-              </div>
-            ))}
-          </div>
-          {linha('Dinheiro esperado na gaveta', resumo.dinheiro_esperado, true)}
-          {(resumo.fiado_por_forma?.dinheiro ?? 0) > 0 && (
-            <p className="text-xs text-muted-foreground">Já inclui {dinheiro(resumo.fiado_por_forma!.dinheiro)} de fiado recebido em dinheiro.</p>
-          )}
+          {linha('+ Vendas em dinheiro', vendidoEmDinheiro)}
+          {fiadoEmDinheiro > 0 && linha('+ Fiado recebido em dinheiro', fiadoEmDinheiro)}
+          {resumo.suprimentos > 0 && linha('+ Suprimentos', resumo.suprimentos)}
+          {resumo.sangrias > 0 && linha('− Sangrias', resumo.sangrias)}
+          {resumo.devolucoes > 0 && linha('− Devoluções em dinheiro', resumo.devolucoes)}
+          {outros !== 0 && linha('Outros ajustes', outros)}
+          {linha('Tem que ter na gaveta', resumo.dinheiro_esperado, true)}
         </div>
-        <div className="grid content-start gap-3">
-          <Button variant="outline" className="h-12" onClick={() => setMovimento('sangria')}>
-            <ArrowUpFromLine />
-            Sangria (tirar dinheiro)
-          </Button>
-          <Button variant="outline" className="h-12" onClick={() => setMovimento('suprimento')}>
-            <ArrowDownToLine />
-            Suprimento (colocar dinheiro)
-          </Button>
-          <Button className="h-12" onClick={() => setFechando(true)}>
-            <Lock />
-            Fechar caixa
-          </Button>
+        <div className="metric-card">
+          <h2 className="section-title mb-2">Vendas por forma</h2>
+          {Object.entries(resumo.por_forma).map(([f, v]) => (
+            <div key={f}>{linha(formaLabel(f), v)}</div>
+          ))}
+          {linha(`${resumo.qtd_vendas} ${resumo.qtd_vendas === 1 ? 'venda' : 'vendas'}`, resumo.total_vendas, true)}
+          {resumo.fiado_recebido > 0 && <p className="mt-2 text-xs text-muted-foreground">Fora isso, entraram {dinheiro(resumo.fiado_recebido)} de fiado antigo.</p>}
         </div>
       </div>
 
