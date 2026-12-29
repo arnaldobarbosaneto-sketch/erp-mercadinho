@@ -1,6 +1,6 @@
 // Páginas públicas: preços e WhatsApp vindos do Painel do sistema, e o formulário de interesse.
 (function () {
-  const raiz = document.querySelector('script[src$="site.js"]').getAttribute('src').replace('site.js', '');
+  const raiz = document.querySelector('script[src*="site.js"]').getAttribute('src').replace(/site\.js.*/, '');
   const carregar = new Promise((ok, falha) => {
     const s = document.createElement('script');
     s.src = `${raiz}site-config.js`;

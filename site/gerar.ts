@@ -1,5 +1,7 @@
 // Páginas públicas do site (Recursos, Planos, Perguntas e uma por ramo), geradas em HTML puro no build:
 // o Google lê sem rodar o sistema, e o sistema continua no mesmo endereço (index.html).
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
 import { segmentos, type Segmento } from '../src/features/erp/segmentos';
 import { PRODUTO, SITE_URL } from '../src/features/erp/marca';
@@ -96,7 +98,7 @@ const listaRamos = (raiz: string) => `<ul class="ramos">${(Object.keys(segmentos
 
 const ctaFinal = (raiz: string) => `<section class="faixa-cta"><div class="largura cta-grade">
   <div>
-    <h2>Teste na sua loja por <span data-dias>14</span> dias</h2>
+    <h2>Teste na sua loja por <span data-dias>7</span> dias</h2>
     <p>Sem cartão de crédito. Você cria a conta, escolhe o ramo e já sai vendendo.</p>
     <p><a class="botao botao-claro" href="${raiz}#/auth?criar=1">Criar minha conta</a></p>
     <p class="whats" data-whats hidden><a href="#" target="_blank" rel="noopener">Prefere conversar? Chame no WhatsApp</a></p>
@@ -120,6 +122,9 @@ const rodape = (raiz: string) => `<footer class="rodape"><div class="largura rod
   <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3 1 2.5c.1.2 1.7 2.6 4.1 3.6 1.5.7 2.1.7 2.9.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>
 </a>`;
 
+// o nome muda quando o arquivo muda: sem isso o navegador (e o sw.js) abre a página nova com o visual antigo guardado
+const comVersao = (arquivo: string) => `${arquivo}?v=${createHash('sha256').update(readFileSync(`public/${arquivo}`)).digest('hex').slice(0, 8)}`;
+
 function documento(p: Pagina, raiz: string, ativo: string) {
   const url = `${SITE_URL}${p.arquivo}`;
   return `<!doctype html>
@@ -136,7 +141,7 @@ function documento(p: Pagina, raiz: string, ativo: string) {
 <link rel="icon" href="${raiz}icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="${raiz}site.css">
+<link rel="stylesheet" href="${raiz}${comVersao('site.css')}">
 </head>
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -146,7 +151,7 @@ ${p.corpo(raiz)}
 ${p.semCta ? '' : ctaFinal(raiz)}
 </main>
 ${rodape(raiz)}
-<script src="${raiz}site.js" defer></script>
+<script src="${raiz}${comVersao('site.js')}" defer></script>
 </body>
 </html>
 `;
@@ -175,7 +180,7 @@ const paginaInicio: Pagina = {
   <div>
     <h1>Passou, somou, a nota saiu.</h1>
     <p>Caixa, fiado, estoque e nota fiscal num só sistema, feito para o comércio do bairro. Funciona no computador e no celular.</p>
-    <p class="acoes"><a class="botao botao-claro" href="${raiz}#/auth?criar=1"><span>Testar grátis por <span data-dias>14</span> dias</span></a><span data-whats hidden><a href="#" target="_blank" rel="noopener">Falar no WhatsApp</a></span></p>
+    <p class="acoes"><a class="botao botao-claro" href="${raiz}#/auth?criar=1"><span>Testar grátis por <span data-dias>7</span> dias</span></a><span data-whats hidden><a href="#" target="_blank" rel="noopener">Falar no WhatsApp</a></span></p>
   </div>
   ${balcao()}
 </div>
@@ -226,7 +231,7 @@ const paginaInicio: Pagina = {
 </div></section>
 <section class="secao secao-cinza"><div class="largura estreita">
   <h2>Antes de testar</h2>
-  ${perguntas.slice(0, 5).map(([q, r]) => `<details><summary>${q}</summary><p>${r.replace('{dias}', '<span data-dias>14</span>')}</p></details>`).join('\n  ')}
+  ${perguntas.slice(0, 5).map(([q, r]) => `<details><summary>${q}</summary><p>${r.replace('{dias}', '<span data-dias>7</span>')}</p></details>`).join('\n  ')}
   <p class="mais"><a class="secundario" href="${raiz}perguntas.html">Todas as perguntas</a></p>
 </div></section>`,
 };
@@ -269,7 +274,7 @@ const paginaPlanos: Pagina = {
 <section class="secao"><div class="largura">
   <div class="planos" data-planos><p class="carregando">Carregando os planos…</p></div>
   <ul class="incluso">
-    <li>Teste grátis de <span data-dias>14</span> dias, sem cartão</li><li>Caixa no computador e no celular</li><li>Funciona sem internet</li>
+    <li>Teste grátis de <span data-dias>7</span> dias, sem cartão</li><li>Caixa no computador e no celular</li><li>Funciona sem internet</li>
     <li>Nota fiscal sem custo por nota</li><li>Fiado, estoque e financeiro</li><li>Funcionários sem custo extra</li>
   </ul>
   <p class="nota-pe">Nota fiscal: a loja precisa do próprio certificado digital A1. <a href="${raiz}perguntas.html">Veja as perguntas frequentes</a>.</p>
@@ -285,12 +290,12 @@ const paginaPerguntas: Pagina = {
   <p class="lead">Não achou sua dúvida? Mande pelo formulário no fim da página.</p>
 </div></section>
 <section class="secao"><div class="largura estreita">
-  ${perguntas.map(([q, r]) => `<details><summary>${q}</summary><p>${r.replace('{dias}', '<span data-dias>14</span>')}</p></details>`).join('\n  ')}
+  ${perguntas.map(([q, r]) => `<details><summary>${q}</summary><p>${r.replace('{dias}', '<span data-dias>7</span>')}</p></details>`).join('\n  ')}
 </div></section>
 <script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: perguntas.map(([q, r]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: r.replace('{dias}', '14') } })),
+    mainEntity: perguntas.map(([q, r]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: r.replace('{dias}', '7') } })),
   })}</script>`,
 };
 
