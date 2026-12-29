@@ -173,7 +173,7 @@ export function Balcao({
   );
 }
 
-function Visor({ nome, valor, grande }: { nome: string; valor: string; grande?: boolean }) {
+export function Visor({ nome, valor, grande }: { nome: string; valor: string; grande?: boolean }) {
   return (
     <div className={grande ? 'pdv-visor pdv-visor-total' : 'pdv-visor'}>
       <dd>{valor}</dd>
