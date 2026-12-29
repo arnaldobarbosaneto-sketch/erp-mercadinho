@@ -1,16 +1,19 @@
 import { createRoute, Link } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Plus, Sparkles, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Plus, ShoppingBasket, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { coresBloco, padrao, useAparencia, type Bloco } from '@/features/erp/aparencia';
 import { useLoja } from '@/features/erp/loja';
 import { nav } from '@/features/erp/nav';
 import { caixaPode, useAcesso } from '@/features/erp/acesso';
+import { Visor } from '@/features/erp/pdv-balcao';
 import { PageHeading } from '@/features/erp/shared';
 import { appRoute } from './root';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { produtosQuery } from '@/features/erp/queries';
+import { caixaQuery, painelQuery, produtosQuery } from '@/features/erp/queries';
+import { TECLAS } from '@/features/erp/atalhos';
+import { dinheiro, hoje, hora } from '@/features/erp/format';
 import { andamentoDaLoja, importar } from '@/features/erp/api';
 import { rodar } from '@/features/erp/acoes';
 import { exemplosDoSegmento, segmentos, type Segmento } from '@/features/erp/segmentos';
@@ -18,7 +21,7 @@ import { alertasQuery, ListaAlertas } from './analises';
 
 export const inicioRoute = createRoute({ getParentRoute: () => appRoute, path: 'inicio', component: Inicio });
 
-// a cor do bloco vira o destaque (faixa de cima e ícone); o bloco fica branco como o resto do sistema
+// a cor do bloco fica no ícone; o bloco fica branco como o resto do sistema
 const fundo = (cor: string) => ({ '--cor': cor === 'marca' ? 'var(--primary)' : cor }) as React.CSSProperties;
 const saudacao = () => {
   const h = new Date().getHours();
@@ -31,7 +34,9 @@ function Inicio() {
   const [rascunho, setRascunho] = useState<Bloco[] | null>(null); // não nulo = editando
   const [busy, setBusy] = useState(false);
   const dono = useAcesso().papel === 'dono';
-  const blocos = rascunho ?? aparencia.inicio.filter((b) => dono || caixaPode(b.to));
+  // Vender já é o botão grande do alto
+  const guardados = aparencia.inicio.filter((b) => b.to !== '/vender');
+  const blocos = rascunho ?? guardados.filter((b) => dono || caixaPode(b.to));
   const item = (to: string) => nav.find((n) => n.to === to)!;
   const mudar = (i: number, b: Partial<Bloco>) => setRascunho((r) => r!.map((x, j) => (j === i ? { ...x, ...b } : x)));
   const mover = (i: number, d: number) =>
@@ -40,7 +45,7 @@ function Inicio() {
       [n[i], n[i + d]] = [n[i + d], n[i]];
       return n;
     });
-  const faltam = nav.filter((n) => n.to !== '/inicio' && !aparencia.ocultas.includes(n.to) && !blocos.some((b) => b.to === n.to));
+  const faltam = nav.filter((n) => n.to !== '/inicio' && n.to !== '/vender' && !aparencia.ocultas.includes(n.to) && !blocos.some((b) => b.to === n.to));
 
   return (
     <>
@@ -64,12 +69,13 @@ function Inicio() {
           </>
         ) : (
           dono && (
-            <Button variant="outline" onClick={() => setRascunho(aparencia.inicio)}>
+            <Button variant="outline" onClick={() => setRascunho(guardados)}>
               Personalizar
             </Button>
           )
         )}
       </PageHeading>
+      {!rascunho && <HojeNaLoja dono={dono} />}
       {!rascunho && dono && aparencia.segmento && !aparencia.passosOk && <PrimeirosPassos segmento={aparencia.segmento} />}
       {!rascunho && <AlertasDoDia />}
 
@@ -78,14 +84,16 @@ function Inicio() {
           const n = item(b.to);
           const corpo = (
             <>
-              <span className="flex size-9 items-center justify-center rounded-[var(--radius)] bg-[var(--cor)] text-white">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-[var(--radius)] bg-[var(--cor)] text-white">
                 <n.icon className="size-5" />
               </span>
-              <span className="mt-auto font-semibold leading-tight">{n.label}</span>
-              {n.descricao && <span className="text-xs leading-snug text-muted-foreground">{n.descricao}</span>}
+              <span className="min-w-0">
+                <span className="block font-semibold leading-tight">{n.label}</span>
+                {n.descricao && <span className="mt-1 block text-xs leading-snug text-muted-foreground">{n.descricao}</span>}
+              </span>
             </>
           );
-          const classe = 'flex min-h-32 flex-col gap-2 rounded-[var(--radius)] border border-t-[3px] border-t-[var(--cor)] bg-card p-4 text-left';
+          const classe = 'flex min-h-20 flex-col gap-3 rounded-[var(--radius)] border bg-card p-4 text-left sm:flex-row sm:items-center';
           if (!rascunho)
             return (
               <Link key={b.to} to={n.to} className={`${classe} transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2`} style={fundo(b.cor)}>
@@ -135,12 +143,45 @@ function Inicio() {
               </Button>
             ))}
           </div>
-          <Button variant="ghost" className="justify-self-start" onClick={() => setRascunho(padrao.inicio)}>
+          <Button variant="ghost" className="justify-self-start" onClick={() => setRascunho(padrao.inicio.filter((b) => b.to !== '/vender'))}>
             Voltar ao padrão
           </Button>
         </section>
       )}
     </>
+  );
+}
+
+// o alto do Início, no mesmo visual da tela de vender: como está o dia, começar a vender e as teclas
+function HojeNaLoja({ dono }: { dono: boolean }) {
+  const { loja } = useLoja();
+  const { aparencia } = useAparencia();
+  const dia = hoje();
+  const painel = useQuery({ ...painelQuery(dia, dia, loja.id), enabled: dono }).data; // faturamento é só do dono
+  const { data: caixa } = useQuery(caixaQuery(loja.id));
+  const aberto = caixa?.resumo;
+  const teclas = TECLAS.filter((t) => t.to !== '/vender' && !aparencia.ocultas.includes(t.to) && (dono || caixaPode(t.to)));
+  return (
+    <section className="hoje" aria-label="Hoje na loja">
+      <dl className={`hoje-visores ${dono ? 'hoje-dono' : ''}`}>
+        {dono && <Visor nome="Vendido hoje" valor={painel ? dinheiro(painel.faturamento) : '—'} grande />}
+        {dono ? <Visor nome="Vendas hoje" valor={painel ? String(painel.qtd_vendas) : '—'} /> : <Visor nome="Vendas neste caixa" valor={caixa ? String(aberto?.qtd_vendas ?? 0) : '—'} />}
+        {dono && <Visor nome="Fiado a receber" valor={painel ? dinheiro(painel.fiado_a_receber) : '—'} />}
+        <Visor nome={aberto ? `Caixa aberto às ${hora(aberto.aberto_em)}` : 'Caixa'} valor={!caixa ? '—' : aberto ? 'Aberto' : 'Fechado'} />
+      </dl>
+      <Link to="/vender" className="hoje-vender">
+        <ShoppingBasket className="size-8" />
+        <span>Vender</span>
+        <kbd>F2</kbd>
+      </Link>
+      <nav className="pdv-comandos hoje-teclas" aria-label="Atalhos do teclado">
+        {teclas.map((t) => (
+          <Link key={t.tecla} to={t.to}>
+            <kbd>{t.tecla}</kbd> {nav.find((n) => n.to === t.to)!.label}
+          </Link>
+        ))}
+      </nav>
+    </section>
   );
 }
 
