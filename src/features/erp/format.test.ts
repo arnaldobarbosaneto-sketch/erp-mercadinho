@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { centavos, itensRPC, lerCarrinho, margem, numero, periodo, periodoAnterior, separarQuantidade, comPercentual } from './format';
+import { centavos, itensRPC, lerCarrinho, margem, numero, periodo, periodoAnterior, separarQuantidade, comPercentual, primeiroNome } from './format';
 import { totalCarrinho } from './promocao';
 import { usoDoLimite, type CartItem, type Produto } from './model';
 
@@ -92,4 +92,11 @@ it('uso do limite do fiado', () => {
   expect(usoDoLimite({ saldo: 10, limite_fiado: 0 })).toBeGreaterThan(100);
   expect(usoDoLimite({ saldo: 10, limite_fiado: null })).toBeNull();
   expect(usoDoLimite({ saldo: -5, limite_fiado: 300 })).toBeNull();
+});
+
+describe('primeiroNome', () => {
+  it('mantém o tratamento junto do nome', () => {
+    const casos = { 'Maria Silva': 'Maria', 'Dona Maria Silva': 'Dona Maria', 'SEU JOÃO': 'SEU JOÃO', 'Dr. Paulo Lima': 'Dr. Paulo', 'Sra Ana': 'Sra Ana', Dona: 'Dona', 'Donato Lima': 'Donato', 'Diana Sá': 'Diana', '  ': '' };
+    for (const [nome, esperado] of Object.entries(casos)) expect(primeiroNome(nome)).toBe(esperado);
+  });
 });

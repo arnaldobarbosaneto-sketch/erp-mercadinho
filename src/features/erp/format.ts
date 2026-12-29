@@ -85,3 +85,7 @@ export function separarQuantidade(busca: string): { qtd: number | null; texto: s
 
 /** Soma um percentual e arredonda em centavos: compra + % de custo, custo + % de lucro. */
 export const comPercentual = (valor: number, pct: number) => Math.round((valor * (1 + pct / 100) + 1e-9) * 100) / 100;
+
+/** Nome para chamar o cliente: "Maria Silva" vira "Maria", "Dona Maria Silva" vira "Dona Maria". */
+export const primeiroNome = (nome: string) =>
+  nome.trim().match(/^(?:(?:dona|seu|senhora?|sra?|srta|dra?|d|profa?|professora?|tio|tia)\.?\s+)?\S+/i)?.[0] ?? '';

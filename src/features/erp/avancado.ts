@@ -1,7 +1,7 @@
 // Base das telas avançadas (financeiro, equipe, análises, mensagens): chamadas ao banco e contas puras.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
-import { dataBR, dinheiro, hoje, quantidade } from './format';
+import { dataBR, dinheiro, hoje, primeiroNome, quantidade } from './format';
 
 // tabelas e funções das migrações 012–015 ainda não estão nos tipos gerados
 export const livre = supabase as unknown as SupabaseClient;
@@ -95,7 +95,7 @@ export function preencher(texto: string, dados: Record<string, unknown>) {
   return texto.replace(/\{(\w+)\}/g, (todo, k: string) => {
     const v = dados[k];
     if (v == null || v === '') return todo === '{nome}' ? '' : todo;
-    if (k === 'nome') return String(v).trim().split(/\s+/)[0];
+    if (k === 'nome') return primeiroNome(String(v));
     if (k === 'valor' || k === 'preco') return dinheiro(Number(v));
     return String(v);
   });

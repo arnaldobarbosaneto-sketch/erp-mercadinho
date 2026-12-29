@@ -1,4 +1,4 @@
-import { dataHora, dinheiro, quantidade } from './format';
+import { dataHora, dinheiro, primeiroNome, quantidade } from './format';
 import { entradasPorForma, formaLabel, type Painel, type Resumo } from './model';
 
 // Telefone brasileiro com DDD (10 ou 11 dígitos) ganha o 55; sem número válido o WhatsApp abre para escolher o contato.
@@ -9,15 +9,14 @@ export function linkWhatsApp(telefone: string | null | undefined, texto: string)
 }
 
 export function textoCobranca(nome: string, saldo: number, loja: string) {
-  const primeiro = nome.trim().split(/\s+/)[0];
-  return `Olá, ${primeiro}! Aqui é do ${loja}. Passando para lembrar que o seu fiado está em ${dinheiro(saldo)}. Quando puder acertar, é só chamar. Obrigado!`;
+  return `Olá, ${primeiroNome(nome)}! Aqui é do ${loja}. Passando para lembrar que o seu fiado está em ${dinheiro(saldo)}. Quando puder acertar, é só chamar. Obrigado!`;
 }
 
 export const textoSaudade = (nome: string, loja: string) =>
-  `Olá, ${nome.trim().split(/\s+/)[0]}! Aqui é do ${loja}. Faz tempo que você não aparece, estamos com saudade. Passa aqui!`;
+  `Olá, ${primeiroNome(nome)}! Aqui é do ${loja}. Faz tempo que você não aparece, estamos com saudade. Passa aqui!`;
 
 export const textoAviso = (nome: string, produto: string, loja: string) =>
-  `Olá, ${nome.trim().split(/\s+/)[0]}! Aqui é do ${loja}. Chegou ${produto}, que você pediu. Quer que eu separe?`;
+  `Olá, ${primeiroNome(nome)}! Aqui é do ${loja}. Chegou ${produto}, que você pediu. Quer que eu separe?`;
 
 export function textoResumoDia(loja: string, r: Resumo, fechamento: { esperado: number; contado: number; diferenca: number }) {
   const linhas = [

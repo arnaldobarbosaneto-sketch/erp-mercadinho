@@ -10,7 +10,7 @@ import { Switch } from '@/components/ui/switch';
 import { apagarConvite, criarConvite, getAuditoria, getEquipe, mudarMembro, removerMembro, salvarDescontoCaixa } from '@/features/erp/api';
 import { lerValor, rodar } from '@/features/erp/acoes';
 import { resumoAuditoria } from '@/features/erp/auditoria';
-import { dataHora } from '@/features/erp/format';
+import { dataHora, primeiroNome } from '@/features/erp/format';
 import { lojasQuery } from '@/features/erp/queries';
 import { Empty, Field, Loading, Modal, PageHeading, Submit } from '@/features/erp/shared';
 import { linkWhatsApp } from '@/features/erp/whatsapp';
@@ -152,7 +152,7 @@ function Convidar({ open, onClose, onFeito }: { open: boolean; onClose: () => vo
     onClose();
   };
   const mensagem = (c: string) =>
-    `Oi, ${nome.trim().split(/\s+/)[0]}! Para entrar no caixa da loja:\n1. Abra ${SITE_URL}#/auth?criar=1\n2. Crie sua conta com seu e-mail\n3. Vá em Ajustes > Entrar numa equipe e digite o código ${c}\nO código vale por 7 dias.`;
+    `Oi, ${primeiroNome(nome)}! Para entrar no caixa da loja:\n1. Abra ${SITE_URL}#/auth?criar=1\n2. Crie sua conta com seu e-mail\n3. Vá em Ajustes > Entrar numa equipe e digite o código ${c}\nO código vale por 7 dias.`;
 
   return (
     <Modal open={open} onClose={fechar} title="Convidar caixa" description="A pessoa cria a conta dela e digita o código. Cada código serve uma vez e vale 7 dias.">
