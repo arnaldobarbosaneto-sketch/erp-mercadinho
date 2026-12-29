@@ -20,7 +20,7 @@ async function notaDaVenda(vendaId: string) {
 }
 
 /** Botão que manda o comprovante (e a nota, se tiver) para o WhatsApp do cliente. */
-export function MandarCupom({ vendaId, esperarNota = false, tecla }: { vendaId: string; esperarNota?: boolean; tecla?: string }) {
+export function MandarCupom({ vendaId, esperarNota = false }: { vendaId: string; esperarNota?: boolean }) {
   const [aberto, setAberto] = useState(false);
   const [fone, setFone] = useState<string | null>(null);
   const dados = useQuery(comprovanteQuery(vendaId));
@@ -37,7 +37,7 @@ export function MandarCupom({ vendaId, esperarNota = false, tecla }: { vendaId: 
   return (
     <>
       <Button variant="outline" className="h-12" onClick={() => setAberto(true)}>
-        {tecla ? <kbd>{tecla}</kbd> : <MessageCircle />}
+        <MessageCircle />
         Mandar pelo WhatsApp
       </Button>
       <Modal open={aberto} onClose={() => setAberto(false)} title="Mandar pelo WhatsApp" description={nota.data ? 'Vai o comprovante e o link da nota fiscal.' : 'Vai o comprovante da venda.'}>
