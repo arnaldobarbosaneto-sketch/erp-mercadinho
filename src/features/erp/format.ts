@@ -1,6 +1,8 @@
 import type { CartItem } from './model';
 export const dinheiro = (value: number | null | undefined) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value ?? 0);
+/** "1.234,56", sem o R$: colunas do cupom */
+export const valorPuro = (value: number) => new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
 export const quantidade = (value: number) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 }).format(value);
 // "1.234,56" -> 1234.56; "0,350" -> 0.35; "12.5" -> 12.5; vazio -> 0; lixo -> NaN
 export function numero(value: string): number {

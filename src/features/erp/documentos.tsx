@@ -23,6 +23,14 @@ export const LinhaCupom = ({ nome, valor, className = '' }: { nome: ReactNode; v
   </div>
 );
 
+/** Logo pequena à esquerda e dados da loja ao lado; sem logo, os dados ficam no centro. */
+export const TopoCupom = ({ children }: { children: ReactNode }) => (
+  <div className="receipt-topo">
+    <LogoCupom />
+    <div>{children}</div>
+  </div>
+);
+
 /** QR Code em vetor, com 25 mm ou mais (mínimo da NFC-e) e quadradinhos de pontos inteiros da impressora (1/8 mm). */
 export function QrCode({ texto }: { texto: string }) {
   const [qr, setQr] = useState<{ n: number; d: string } | null>(null);
@@ -39,7 +47,14 @@ export function QrCode({ texto }: { texto: string }) {
   if (!qr) return null;
   const lado = `${(Math.ceil(200 / qr.n) * qr.n) / 8}mm`;
   return (
-    <svg role="img" aria-label="QR Code da consulta" viewBox={`0 0 ${qr.n} ${qr.n}`} shapeRendering="crispEdges" className="mx-auto my-3" style={{ width: lado, height: lado }}>
+    <svg
+      role="img"
+      aria-label="QR Code da consulta"
+      viewBox={`0 0 ${qr.n} ${qr.n}`}
+      shapeRendering="crispEdges"
+      className="mx-auto my-3"
+      style={{ width: lado, height: lado }}
+    >
       <path d={qr.d} fill="#000" />
     </svg>
   );
@@ -71,7 +86,7 @@ export function LogoCupom() {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      const k = Math.min(320 / img.naturalWidth, 144 / img.naturalHeight); // até 40 x 18 mm
+      const k = Math.min(128 / img.naturalWidth, 112 / img.naturalHeight); // até 16 x 14 mm
       const [w, h] = [Math.max(1, Math.round(img.naturalWidth * k)), Math.max(1, Math.round(img.naturalHeight * k))];
       const tela = document.createElement('canvas');
       tela.width = w;
@@ -83,7 +98,8 @@ export function LogoCupom() {
       const px = c.getImageData(0, 0, w, h);
       const cinza = new Float32Array(w * h);
       // contraste dobrado: cor escura vira preto e cor clara vira branco, com menos chuvisco no meio
-      for (let i = 0; i < cinza.length; i++) cinza[i] = Math.min(255, Math.max(0, (px.data[i * 4] * 0.299 + px.data[i * 4 + 1] * 0.587 + px.data[i * 4 + 2] * 0.114) * 2 - 128));
+      for (let i = 0; i < cinza.length; i++)
+        cinza[i] = Math.min(255, Math.max(0, (px.data[i * 4] * 0.299 + px.data[i * 4 + 1] * 0.587 + px.data[i * 4 + 2] * 0.114) * 2 - 128));
       pontilhar(cinza, w).forEach((v, i) => px.data.fill(v, i * 4, i * 4 + 3));
       c.putImageData(px, 0, 0);
       setPronto({ src: tela.toDataURL(), mm: w / 8 });
@@ -91,10 +107,13 @@ export function LogoCupom() {
     img.src = logo;
     return () => void (img.onload = null);
   }, [logo]);
-  return pronto && <img src={pronto.src} alt="" className="mx-auto mb-2 [image-rendering:pixelated]" style={{ width: `${pronto.mm}mm` }} />;
+  return pronto && <img src={pronto.src} alt="" className="shrink-0 [image-rendering:pixelated]" style={{ width: `${pronto.mm}mm` }} />;
 }
 
-type DadosLoja = Pick<Database['public']['Tables']['lojas']['Row'], 'nome' | 'cnpj' | 'logradouro' | 'numero_endereco' | 'bairro' | 'municipio' | 'uf' | 'whatsapp'>;
+type DadosLoja = Pick<
+  Database['public']['Tables']['lojas']['Row'],
+  'nome' | 'cnpj' | 'logradouro' | 'numero_endereco' | 'bairro' | 'municipio' | 'uf' | 'whatsapp'
+>;
 export const cnpjBR = (c: string) => c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
 export const enderecoDaLoja = (l: DadosLoja) =>
   [[l.logradouro, l.numero_endereco].filter(Boolean).join(', '), l.bairro, l.municipio && `${l.municipio}/${l.uf}`].filter(Boolean).join(' - ');
@@ -135,11 +154,10 @@ export const CupomTeste = () =>
   createPortal(
     <div className="so-impressao">
       <Cupom>
-        <div className="text-center">
-          <LogoCupom />
+        <TopoCupom>
           <h2>TESTE DE IMPRESSÃO</h2>
-          <p>As linhas devem ir de ponta a ponta, sem cortar os valores da direita.</p>
-        </div>
+          <p>Confira se os valores da direita saem inteiros.</p>
+        </TopoCupom>
         <div className="receipt-divider" />
         <LinhaCupom nome="Letra normal: ÁÇÃÊ 0123456789" valor="R$ 10,80" />
         <LinhaCupom className="receipt-total" nome="TOTAL" valor="R$ 1.234,56" />

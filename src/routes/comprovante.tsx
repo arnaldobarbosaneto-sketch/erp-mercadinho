@@ -11,8 +11,8 @@ import { Input } from '@/components/ui/input';
 import { operar } from '@/features/erp/api';
 import { lerValor, rodar } from '@/features/erp/acoes';
 import { comprovanteQuery } from '@/features/erp/queries';
-import { cnpjBR, Cupom, enderecoDaLoja, LinhaCupom, LogoCupom } from '@/features/erp/documentos';
-import { cartKey, centavos, dataHora, dinheiro, numero, quantidade } from '@/features/erp/format';
+import { cnpjBR, Cupom, enderecoDaLoja, LinhaCupom, TopoCupom } from '@/features/erp/documentos';
+import { cartKey, centavos, dataHora, dinheiro, numero, quantidade, valorPuro } from '@/features/erp/format';
 import { formaLabel, formas, type Forma } from '@/features/erp/model';
 import { useLoja } from '@/features/erp/loja';
 import { MandarCupom } from '@/features/erp/cupom-whatsapp';
@@ -71,37 +71,44 @@ function Comprovante() {
         )}
       </div>
       <Cupom>
-        <div className="text-center">
-          <LogoCupom />
+        <TopoCupom>
           <h2>{venda.lojas?.nome}</h2>
           {loja?.cnpj && <p>CNPJ {cnpjBR(loja.cnpj)}</p>}
           {loja && <p>{enderecoDaLoja(loja)}</p>}
           {loja?.whatsapp && <p>WhatsApp {loja.whatsapp}</p>}
-          {venda.cancelada_em && <h2 className="my-2">VENDA CANCELADA</h2>}
-        </div>
+          {venda.cancelada_em && <h2 className="mt-1">VENDA CANCELADA</h2>}
+        </TopoCupom>
         <div className="receipt-divider" />
         {linha('Comprovante', dataHora(venda.criado_em))}
         <div className="receipt-divider" />
         {itens.map((i) => {
           const cheio = centavos(i.preco_unitario * i.quantidade);
           return (
-            <div key={i.id} className="mb-1.5">
-              <b>{i.descricao}</b>
-              {linha(`${quantidade(i.quantidade)} x ${dinheiro(i.preco_unitario)}`, dinheiro(cheio))}
-              {cheio > i.total && linha('  Promoção', `- ${dinheiro(centavos(cheio - i.total))}`)}
+            <div key={i.id}>
+              <LinhaCupom
+                nome={
+                  <>
+                    {i.descricao}{' '}
+                    <span className="whitespace-nowrap">
+                      {quantidade(i.quantidade)} x {valorPuro(i.preco_unitario)}
+                    </span>
+                  </>
+                }
+                valor={valorPuro(cheio)}
+              />
+              {cheio > i.total && linha('  Promoção', `- ${valorPuro(centavos(cheio - i.total))}`)}
             </div>
           );
         })}
         <div className="receipt-divider" />
-        {linha('Subtotal', dinheiro(venda.subtotal))}
+        {venda.desconto > 0 && linha('Subtotal', dinheiro(venda.subtotal))}
         {venda.desconto > 0 && linha('Desconto', `- ${dinheiro(venda.desconto)}`)}
         <LinhaCupom className="receipt-total" nome="TOTAL" valor={dinheiro(venda.total)} />
-        {pagamentos.length > 1 ? pagamentos.map((p) => <div key={p.forma}>{linha(formaLabel(p.forma), dinheiro(p.valor))}</div>) : linha('Pagamento', formaLabel(venda.forma_pagamento))}
+        {pagamentos.length > 1
+          ? pagamentos.map((p) => <div key={p.forma}>{linha(formaLabel(p.forma), dinheiro(p.valor))}</div>)
+          : linha('Pagamento', formaLabel(venda.forma_pagamento))}
         {venda.valor_recebido != null && (
-          <>
-            {linha('Recebido em dinheiro', dinheiro(venda.valor_recebido))}
-            {linha('Troco', dinheiro(venda.troco))}
-          </>
+          <LinhaCupom nome={`Recebido em dinheiro ${dinheiro(venda.valor_recebido)}`} valor={`Troco ${dinheiro(venda.troco)}`} />
         )}
         {venda.clientes?.nome && linha('Cliente', venda.clientes.nome)}
         {venda.devolucoes.length > 0 && (
@@ -227,23 +234,23 @@ function Devolucao({ dados, trocar, onPronto }: { dados: Dados; trocar: boolean;
       </div>
 
       {!trocar && (
-      <div className="grid gap-2">
-        <p className="text-sm font-medium">Como o valor volta para o cliente</p>
-        <div className="payment-grid">
-          {opcoes.map((f) => (
-            <Button key={f.value} type="button" className="h-12" variant={forma === f.value ? 'default' : 'outline'} onClick={() => setForma(f.value)}>
-              {f.value === 'fiado' ? 'Crédito no fiado' : f.label}
-            </Button>
-          ))}
+        <div className="grid gap-2">
+          <p className="text-sm font-medium">Como o valor volta para o cliente</p>
+          <div className="payment-grid">
+            {opcoes.map((f) => (
+              <Button key={f.value} type="button" className="h-12" variant={forma === f.value ? 'default' : 'outline'} onClick={() => setForma(f.value)}>
+                {f.value === 'fiado' ? 'Crédito no fiado' : f.label}
+              </Button>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {forma === 'dinheiro'
+              ? 'O dinheiro sai da gaveta do caixa aberto.'
+              : forma === 'fiado'
+                ? `Abate da conta de ${venda.clientes?.nome ?? 'cliente'}.`
+                : 'Faça o estorno no banco ou na maquininha; aqui fica só o registro.'}
+          </p>
         </div>
-        <p className="text-xs text-muted-foreground">
-          {forma === 'dinheiro'
-            ? 'O dinheiro sai da gaveta do caixa aberto.'
-            : forma === 'fiado'
-              ? `Abate da conta de ${venda.clientes?.nome ?? 'cliente'}.`
-              : 'Faça o estorno no banco ou na maquininha; aqui fica só o registro.'}
-        </p>
-      </div>
       )}
 
       {!trocar && (
@@ -304,11 +311,15 @@ function NotaDaVenda({ venda, itens }: { venda: Dados['venda']; itens: Dados['it
       venda_chave: venda.chave,
       itens: lista,
       desconto: Number(venda.desconto),
-      pagamentos: venda.venda_pagamentos.map((p) => ({ forma: p.forma, valor: p.forma === 'dinheiro' ? centavos(Number(p.valor) + Number(venda.troco)) : Number(p.valor) })),
+      pagamentos: venda.venda_pagamentos.map((p) => ({
+        forma: p.forma,
+        valor: p.forma === 'dinheiro' ? centavos(Number(p.valor) + Number(venda.troco)) : Number(p.valor),
+      })),
     });
     setBusy(false);
     if ('erro' in r) toast.error(r.erro);
-    else if (r.status === 'autorizada' || r.status === 'contingencia') toast.success(r.status === 'autorizada' ? 'Nota fiscal autorizada' : 'Nota emitida sem internet: será transmitida depois');
+    else if (r.status === 'autorizada' || r.status === 'contingencia')
+      toast.success(r.status === 'autorizada' ? 'Nota fiscal autorizada' : 'Nota emitida sem internet: será transmitida depois');
     else toast.error(`Nota ${r.status}: ${r.motivo}`);
     await qc.invalidateQueries({ queryKey: ['fiscal'] });
   }
