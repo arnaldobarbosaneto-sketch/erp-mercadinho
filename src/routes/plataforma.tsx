@@ -33,15 +33,20 @@ const nomeSituacao = { ok: 'Em dia', avisar: 'Vence logo', atrasada: 'Atrasada',
 const corSituacao = { ok: 'status-open', avisar: 'bg-warning-soft', atrasada: 'bg-warning-soft', bloqueada: 'bg-destructive text-white' } as const;
 const nomeStatus = { teste: 'teste', ativa: 'pagante', cortesia: 'cortesia', cancelada: 'cancelada' } as const;
 
+// dentro da loja: só para quem administra o sistema
 export function Plataforma() {
   const { a } = useAssinatura();
-  const contas = useQuery({ queryKey: ['erp', 'plataforma', 'contas'], queryFn: plataformaContas, enabled: !!a?.admin });
+  if (!a) return <Loading />;
+  if (!a.admin) return <Empty title="Área do dono do sistema" description="Esta tela é só para quem administra o sistema." />;
+  return <PainelSistema />;
+}
+
+export function PainelSistema() {
+  const contas = useQuery({ queryKey: ['erp', 'plataforma', 'contas'], queryFn: plataformaContas });
   const [busca, setBusca] = useState('');
   const [ajustar, setAjustar] = useState<ContaPlataforma | null>(null);
   const [registrar, setRegistrar] = useState<ContaPlataforma | null>(null);
   const qc = useQueryClient();
-  if (!a) return <Loading />;
-  if (!a.admin) return <Empty title="Área do dono do sistema" description="Esta tela é só para quem administra o sistema." />;
 
   async function confirmar(id: number, ok: boolean) {
     const r = await rodar(() => plataformaConfirmar({ data: { id, ok } }));
@@ -65,8 +70,9 @@ export function Plataforma() {
         <Empty title="Não foi possível carregar as contas" description={contas.error.message} />
       ) : (
         <>
-          <div className="kpis">
+          <div className="kpis xl:!grid-cols-6">
             <Metric titulo="Contas" valor={String(r.contas)} />
+            <Metric titulo="Vendendo na semana" valor={String(r.vendendo)} />
             <Metric titulo="Pagantes" valor={String(r.pagantes)} />
             <Metric titulo="Em teste" valor={String(r.teste)} />
             <Metric titulo="Atrasadas" valor={String(r.atrasadas)} />

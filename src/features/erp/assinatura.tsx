@@ -238,10 +238,11 @@ export function AjustesAssinatura() {
 }
 
 // Números do negócio a partir das contas (a mensalidade mensal conta só quem paga e não está travado)
-export function resumoPlataforma(contas: Pick<ContaPlataforma, 'status' | 'situacao' | 'preco' | 'mensal'>[]) {
+export function resumoPlataforma(contas: Pick<ContaPlataforma, 'status' | 'situacao' | 'preco' | 'mensal' | 'ultima_venda'>[], agora = Date.now()) {
   const pagantes = contas.filter((c) => c.status === 'ativa' && c.situacao !== 'bloqueada');
   return {
     contas: contas.length,
+    vendendo: contas.filter((c) => c.ultima_venda && agora - Date.parse(c.ultima_venda) < 7 * 86_400_000).length,
     pagantes: pagantes.length,
     teste: contas.filter((c) => c.status === 'teste' && c.situacao !== 'bloqueada').length,
     atrasadas: contas.filter((c) => c.status !== 'cortesia' && c.status !== 'cancelada' && (c.situacao === 'atrasada' || c.situacao === 'bloqueada')).length,

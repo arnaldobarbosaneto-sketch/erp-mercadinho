@@ -4,6 +4,7 @@ import { rotasNav } from '@/features/erp/nav';
 import type { QueryClient } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
 import { supabase } from '@/lib/supabase';
+import { PainelDono } from '@/routes/painel-dono';
 import { Shell } from '@/features/erp/shell';
 import { avisarErro } from '@/features/erp/erros';
 
@@ -50,7 +51,8 @@ export const appRoute = createRoute({
 
 function App(): React.JSX.Element {
   const { user } = appRoute.useRouteContext();
-  return <Shell user={user} />;
+  // login do dono do sistema: não tem loja, só o painel de controle (marcado pelo banco, não pelo navegador)
+  return user.app_metadata.painel ? <PainelDono user={user} /> : <Shell user={user} />;
 }
 
 export const indexRoute = createRoute({

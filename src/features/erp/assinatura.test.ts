@@ -15,12 +15,12 @@ describe('assinatura', () => {
   });
   it('resumo do painel conta pagantes e mensalidade de quem não está travado', () => {
     const r = resumoPlataforma([
-      { status: 'ativa', situacao: 'ok', preco: 79.9 },
-      { status: 'ativa', situacao: 'atrasada', preco: 149.9 },
-      { status: 'ativa', situacao: 'bloqueada', preco: 79.9 },
-      { status: 'teste', situacao: 'avisar', preco: 79.9 },
-      { status: 'cortesia', situacao: 'ok', preco: null },
-    ]);
-    expect(r).toEqual({ contas: 5, pagantes: 2, teste: 1, atrasadas: 2, mensal: 229.8 });
+      { status: 'ativa', situacao: 'ok', preco: 79.9, ultima_venda: '2026-12-29T12:00:00Z' },
+      { status: 'ativa', situacao: 'atrasada', preco: 149.9, ultima_venda: '2026-12-01T12:00:00Z' },
+      { status: 'ativa', situacao: 'bloqueada', preco: 79.9, ultima_venda: null },
+      { status: 'teste', situacao: 'avisar', preco: 79.9, ultima_venda: null },
+      { status: 'cortesia', situacao: 'ok', preco: null, ultima_venda: null },
+    ], Date.parse('2026-12-30T12:00:00Z'));
+    expect(r).toEqual({ contas: 5, vendendo: 1, pagantes: 2, teste: 1, atrasadas: 2, mensal: 229.8 });
   });
 });

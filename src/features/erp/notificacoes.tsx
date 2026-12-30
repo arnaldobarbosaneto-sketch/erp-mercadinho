@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Bell, BellOff } from 'lucide-react';
@@ -27,14 +27,10 @@ const rotulos: Record<keyof Prefs, [string, string]> = {
   equipe: ['Equipe', 'Tarefa nova, comunicado no mural e lembrete de bater o ponto'],
 };
 
-export function AjustesNotificacoes() {
-  const dono = useAcesso().papel === 'dono';
-  const qc = useQueryClient();
+// liga e desliga os avisos neste aparelho; Ajustes põe as preferências embaixo
+export function AvisosNoAparelho({ children }: { children?: ReactNode }) {
   const [inscrito, setInscrito] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
-  const prefs = useQuery({ queryKey: ['erp', 'pref-notificacao'], queryFn: async () => (await tabela<Prefs>('preferencias_notificacao'))[0] });
-  const valor = (k: keyof Prefs) => prefs.data?.[k] ?? true;
-  const tipos = (dono ? ['alertas', 'resumo', 'na_hora'] : ['equipe']) as (keyof Prefs)[];
 
   useEffect(() => {
     if (desktop || !temPush()) return setInscrito(false);
@@ -109,6 +105,20 @@ export function AjustesNotificacoes() {
           Mandar um aviso de teste
         </Button>
       )}
+      {children}
+    </section>
+  );
+}
+
+export function AjustesNotificacoes() {
+  const dono = useAcesso().papel === 'dono';
+  const qc = useQueryClient();
+  const prefs = useQuery({ queryKey: ['erp', 'pref-notificacao'], queryFn: async () => (await tabela<Prefs>('preferencias_notificacao'))[0] });
+  const valor = (k: keyof Prefs) => prefs.data?.[k] ?? true;
+  const tipos = (dono ? ['alertas', 'resumo', 'na_hora'] : ['equipe']) as (keyof Prefs)[];
+
+  return (
+    <AvisosNoAparelho>
       <div className="grid gap-2 border-t pt-3">
         {tipos.map((k) => (
           <label key={k} className="flex items-center gap-3 text-sm">
@@ -127,7 +137,7 @@ export function AjustesNotificacoes() {
         ))}
         <p className="text-xs text-muted-foreground">Vale para todos os seus aparelhos.</p>
       </div>
-    </section>
+    </AvisosNoAparelho>
   );
 }
 
