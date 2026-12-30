@@ -204,11 +204,6 @@ export function AjustesAssinatura() {
               : `${nomeStatus[a.status]} · plano ${a.plano ?? '-'}${a.preco ? ` (${dinheiro(a.mensal ?? a.preco)}/mês${(a.lojas ?? 1) > 1 ? `, ${a.lojas} lojas` : ''})` : ''} · ${situacao === 'bloqueada' ? 'venceu' : 'vence'} em ${dataBR(a.vence_em)}`}
           </p>
         </div>
-        {a.admin && (
-          <Button asChild variant="outline" size="sm">
-            <Link to="/plataforma">Painel do sistema</Link>
-          </Button>
-        )}
       </div>
       {a.status !== 'cortesia' && (
         <>

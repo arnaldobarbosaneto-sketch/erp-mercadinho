@@ -39,8 +39,8 @@ const icones: Record<Segmento, LucideIcon> = {
 };
 
 // volta para este mesmo endereço (GitHub Pages fica numa subpasta)
-const voltar = () => window.location.origin + window.location.pathname;
-const traduzir = (m: string) =>
+export const voltar = () => window.location.origin + window.location.pathname;
+export const traduzir = (m: string) =>
   /rate limit/i.test(m)
     ? 'Muitos e-mails enviados agora. Tente de novo em alguns minutos.'
     : /not authorized/i.test(m)

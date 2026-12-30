@@ -846,6 +846,45 @@ export async function plataformaAtender({ data }: { data: { id: number; atendido
   return comoEscrita(await rpcLivre('plataforma_atender', { p_id: data.id, p_atendido: data.atendido }));
 }
 
+// ---- atendimento (migração 026)
+export type MensagemChamado = { suporte: boolean; texto: string; em: string };
+export type MeuChamado = { id: number; tela: string; status: 'aberto' | 'respondido' | 'resolvido'; lido: boolean; mensagens: MensagemChamado[]; criado_em: string };
+export type Chamado = MeuChamado & { dono_id: string; aparelho: string | null; mudou_em: string; email: string | null; loja: string | null; quem: string };
+export type FichaLoja = {
+  email_confirmado: boolean;
+  ultimo_acesso: string | null;
+  produtos: number;
+  vendas_7d: number;
+  caixas: { loja: string; desde: string }[];
+  equipe: { nome: string; email: string; ativo: boolean; ultimo_acesso: string | null }[];
+  notas: { autorizadas: number; rejeitadas: number; esperando: number; ultimo_motivo: string | null };
+};
+export type UsoDia = { dia: string; vendas: number; lojas: number };
+export async function meusChamados() {
+  return ou(await rpcLivre('meus_chamados')) as MeuChamado[];
+}
+export async function abrirChamado(texto: string, tela: string) {
+  return comoEscrita(await rpcLivre('abrir_chamado', { p_texto: texto, p_tela: tela, p_aparelho: navigator.userAgent }));
+}
+export async function responderChamado(id: number, texto: string) {
+  return comoEscrita(await rpcLivre('chamado_responder', { p_id: id, p_texto: texto }));
+}
+export async function chamadosLidos() {
+  return comoEscrita(await rpcLivre('chamados_lidos'));
+}
+export async function plataformaChamados() {
+  return ou(await rpcLivre('plataforma_chamados')) as Chamado[];
+}
+export async function plataformaChamadoResolvido(id: number, resolvido: boolean) {
+  return comoEscrita(await rpcLivre('plataforma_chamado_resolvido', { p_id: id, p_resolvido: resolvido }));
+}
+export async function plataformaLoja(dono: string) {
+  return ou(await rpcLivre('plataforma_loja', { p_dono: dono })) as FichaLoja;
+}
+export async function plataformaUso(dono?: string) {
+  return ou(await rpcLivre('plataforma_uso', { p_dono: dono ?? null })) as UsoDia[];
+}
+
 // ---- área do contador (migração 022)
 export type SituacaoContador = { cnpj: string | null; ligado: boolean; criado_em: string | null; ultimo_uso: string | null };
 export async function contadorSituacao(lojaId: string) {

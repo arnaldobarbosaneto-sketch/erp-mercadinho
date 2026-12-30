@@ -10,8 +10,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { gerarContasFixas } from './api';
 import { TravaPin } from './preferencias';
-import { ChevronRight, CircleHelp, Keyboard, LogOut, Menu, ShieldCheck } from 'lucide-react';
+import { ChevronRight, CircleHelp, Keyboard, LogOut, Menu } from 'lucide-react';
 import { Ajuda } from './ajuda';
+import { meusChamadosQuery } from './chamados';
 import { AjudaAtalhos, rotaDaTecla } from './atalhos';
 import { ConviteInstalar } from './instalar';
 import { carregarLeitor } from './scanner';
@@ -23,7 +24,7 @@ import { PRODUTO, SIMBOLO } from './marca';
 import { AparenciaProvider, useAparencia } from './aparencia';
 import type { User } from '@supabase/supabase-js';
 import { erro } from './shared';
-import { AvisoAssinatura, TravaAssinatura, useAssinatura } from './assinatura';
+import { AvisoAssinatura, TravaAssinatura } from './assinatura';
 
 export function Shell({ user }: { user: User }) {
   return (
@@ -107,7 +108,7 @@ function Layout() {
   const rotasBarra = dono ? aparencia.barra : barraDoCaixa(aparencia.barra);
   const barra = rotasBarra.map((to) => nav.find((n) => n.to === to)!).filter(Boolean);
   const emMais = path === '/mais' || !barra.some((n) => ativo(n.to));
-  const admin = useAssinatura().a?.admin;
+  const respondido = useQuery(meusChamadosQuery).data?.some((c) => !c.lido);
   const [ajuda, setAjuda] = useState(false);
   const [suporte, setSuporte] = useState(false);
   // telas, câmera, QR do Pix e gráfico baixam depois que o sistema abriu: ficam guardados para quando faltar internet
@@ -179,12 +180,6 @@ function Layout() {
               </details>
             );
           })}
-          {admin && (
-            <Link to="/plataforma" className="menu-item" data-ativo={ativo('/plataforma') || undefined}>
-              <ShieldCheck />
-              Painel do sistema
-            </Link>
-          )}
         </nav>
       </aside>
       <div className="min-w-0 flex-1">
@@ -203,9 +198,10 @@ function Layout() {
               <Keyboard />
               Atalhos
             </Button>
-            <Button variant="ghost" onClick={() => setSuporte(true)} className="text-muted-foreground" aria-label="Ajuda">
+            <Button variant="ghost" onClick={() => setSuporte(true)} className="text-muted-foreground" aria-label={respondido ? 'Ajuda: o suporte respondeu' : 'Ajuda'}>
               <CircleHelp />
               <span className="hidden md:inline">Ajuda</span>
+              {respondido && <span className="badge status-open">Respondido</span>}
             </Button>
             <Button variant="ghost" onClick={sair} className="text-muted-foreground">
               <LogOut />

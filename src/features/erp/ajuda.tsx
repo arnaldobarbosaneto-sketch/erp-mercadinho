@@ -3,6 +3,7 @@ import { Keyboard, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { sitePublico } from './api';
 import { useAssinatura } from './assinatura';
+import { PedirAjuda } from './chamados';
 import { useLoja } from './loja';
 import { PRODUTO } from './marca';
 import { PERGUNTAS, PERGUNTAS_DO_SISTEMA } from './perguntas';
@@ -23,8 +24,9 @@ export function Ajuda({ open, onClose, tela, onAtalhos }: { open: boolean; onClo
   return (
     <Modal open={open} onClose={onClose} title="Ajuda" description="Fale com a gente ou veja as dúvidas mais comuns.">
       <div className="grid gap-4">
+        <PedirAjuda tela={tela} />
         {site.data?.whatsapp ? (
-          <Button asChild className="h-12">
+          <Button asChild variant="outline" className="h-11">
             <a href={linkWhatsApp(site.data.whatsapp, textoSuporte(loja.nome, tela, a?.plano))} target="_blank" rel="noreferrer">
               <MessageCircle />
               Falar com o suporte no WhatsApp
