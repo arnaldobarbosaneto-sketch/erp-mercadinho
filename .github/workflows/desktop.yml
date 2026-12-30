@@ -26,19 +26,13 @@ jobs:
       # emissor de NFC-e: nota com defeito não vira versão nova
       - run: npm test
       - run: npx electron-builder --win --publish never
-      # fora do main (rodando à mão num outro ramo) só guarda o instalador, para testar antes de lançar
-      - uses: actions/upload-artifact@v4
-        if: github.ref != 'refs/heads/main'
-        with:
-          name: instalador
-          path: desktop/dist/ERP-Mercadinho-Setup-*.exe
-          if-no-files-found: error
       # os três arquivos sobem juntos: sem o latest.yml os computadores não ficam sabendo da versão
+      # fora do main (rodando à mão num outro ramo) sai como pré-lançamento: baixa pelo link, mas ninguém se atualiza com ela
       - name: Publicar a versão
-        if: github.ref == 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TESTE: ${{ github.ref != 'refs/heads/main' && '--prerelease' || '' }}
         run: |
           set -euo pipefail
           v=$(node -p "require('./package.json').version")
@@ -46,7 +40,7 @@ jobs:
           ls -l "${arquivos[@]}"
           grep -q "path: ERP-Mercadinho-Setup-$v.exe" dist/latest.yml
           if ! gh release view "v$v" > /dev/null 2>&1; then
-            gh release create "v$v" "${arquivos[@]}" --title "$v" --notes "" --target "$GITHUB_SHA"
+            gh release create "v$v" "${arquivos[@]}" --title "$v" --notes "" --target "$GITHUB_SHA" $TESTE
           elif gh release view "v$v" --json assets --jq '.assets[].name' | grep -qx latest.yml; then
             echo "::notice::v$v já está publicada: aumente a versão em desktop/package.json para lançar outra"
           else
