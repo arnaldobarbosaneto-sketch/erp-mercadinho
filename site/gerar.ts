@@ -71,7 +71,7 @@ const nav = (raiz: string, ativo: string) => {
   const link = (href: string, nome: string) => `<a href="${raiz}${href}"${ativo === href ? ' aria-current="page"' : ''}>${nome}</a>`;
   return `<header class="topo"><div class="largura topo-linha">
   <a class="logo" href="${raiz}inicio.html" aria-label="${PRODUTO}: início"><img src="${raiz}marca/ecila-sistemas.png" alt="${PRODUTO}" width="150" height="45"></a>
-  <nav aria-label="Site">${link('inicio.html', 'Início')}${link('recursos.html', 'Recursos')}${link('ramos/mercadinho.html', 'Ramos')}${link('planos.html', 'Planos')}${link('perguntas.html', 'Perguntas')}</nav>
+  <nav aria-label="Site">${link('inicio.html', 'Início')}${link('recursos.html', 'Recursos')}${link('ramos/mercadinho.html', 'Ramos')}${link('planos.html', 'Planos')}${link('#/contador', 'Contador')}${link('perguntas.html', 'Perguntas')}</nav>
   <div class="topo-acoes"><a class="entrar" href="${raiz}#/auth">Entrar</a><a class="botao" href="${raiz}#/auth?criar=1">Testar grátis</a></div>
 </div></header>`;
 };

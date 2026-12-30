@@ -8,6 +8,7 @@ import {
   Croissant,
   Eye,
   EyeOff,
+  FileDown,
   LoaderCircle,
   MailCheck,
   PawPrint,
@@ -188,6 +189,13 @@ function Auth() {
                 Entrar com link por e-mail
               </button>
             </div>
+            <a href="#/contador" className="flex items-center gap-3 rounded-[var(--radius)] border p-3 text-sm hover:bg-muted">
+              <FileDown className="size-5 shrink-0 text-primary" />
+              <span>
+                <span className="block font-medium">É contador?</span>
+                <span className="block text-muted-foreground">Baixe os XMLs das notas dos seus clientes</span>
+              </span>
+            </a>
           </form>
         )}
 
@@ -302,6 +310,7 @@ function Auth() {
             ['inicio.html', 'Conheça o sistema'],
             ['recursos.html', 'Recursos'],
             ['planos.html', 'Planos e preços'],
+            ['#/contador', 'Área do contador'],
             ['perguntas.html', 'Perguntas frequentes'],
           ].map(([href, nome]) => (
             <a key={href} href={`${import.meta.env.BASE_URL}${href}`} className="text-inherit opacity-80 hover:opacity-100 hover:underline">
