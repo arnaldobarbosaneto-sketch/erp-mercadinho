@@ -41,16 +41,15 @@ jobs:
         run: |
           set -euo pipefail
           versao=$(pg_restore --list banco.dump | sed -nE 's/.*Dumped from database version: ([0-9]+).*/\1/p')
-          mkdir vazio && cd vazio
-          supabase init --yes >/dev/null </dev/null
+          mkdir /tmp/vazio && cd /tmp/vazio # fora do repositório: ele já tem uma pasta supabase
+          supabase init </dev/null
           sed -i -E "s/^major_version = .*/major_version = $versao/" supabase/config.toml
           supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,mailpit,supavisor >/dev/null
           echo "Supabase vazio no ar, Postgres $versao"
       - name: Restaurar e conferir
         run: |
-          cd vazio
-          supabase status -o env 2>/dev/null | sed 's/"//g' > ../local.env
-          cd .. && python3 db/teste/restaurar.py banco.dump local.env
+          supabase status --workdir /tmp/vazio -o env 2>/dev/null | sed 's/"//g' > local.env
+          python3 db/teste/restaurar.py banco.dump local.env
       - name: Apagar a cópia aberta
         if: always()
         run: rm -rf banco.dump volta.dump copia local.env
