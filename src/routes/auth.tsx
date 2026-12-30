@@ -23,6 +23,7 @@ import { Input } from '@/components/ui/input';
 import { supabase } from '@/lib/supabase';
 import { erro, Field } from '@/features/erp/shared';
 import { LINK_PRIVACIDADE, LINK_TERMOS, VERSAO_TERMOS } from '@/features/erp/termos';
+import { conferirAcesso, criarAcesso, usuarioLivre } from '@/features/erp/api';
 import { PRODUTO, SIMBOLO } from '@/features/erp/marca';
 import { ehSegmento, listaSegmentos, perfilDoSegmento, segmentos, type Segmento } from '@/features/erp/segmentos';
 import { rootRoute } from './root';
@@ -42,7 +43,9 @@ const icones: Record<Segmento, LucideIcon> = {
 // volta para este mesmo endereço (GitHub Pages fica numa subpasta)
 export const voltar = () => window.location.origin + window.location.pathname;
 export const traduzir = (m: string) =>
-  /rate limit/i.test(m)
+  /not confirmed/i.test(m)
+    ? 'Falta confirmar o e-mail: abra o link que mandamos quando você criou a conta.'
+    : /rate limit/i.test(m)
     ? 'Muitos e-mails enviados agora. Tente de novo em alguns minutos.'
     : /not authorized/i.test(m)
       ? 'O envio de e-mails ainda não está liberado para este endereço. Fale com o suporte.'
@@ -57,12 +60,41 @@ function pedidoDoSite(): { modo: 'entrar' | 'ramo' | 'dados'; ramo: Segmento | n
   return ehSegmento(criar) ? { modo: 'dados', ramo: criar } : { modo: 'ramo', ramo: null };
 }
 
+/** "Padaria Pão Quente" vira "padariapaoquente": a pessoa muda se quiser. */
+export const sugerirUsuario = (loja: string) =>
+  loja
+    .normalize('NFD')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+    .replace(/^\d+/, '')
+    .slice(0, 30);
+
+export function CampoUsuario({ valor, mudar }: { valor: string; mudar: (v: string) => void }) {
+  return (
+    <Field label="Usuário para entrar">
+      <Input
+        className="h-11"
+        autoComplete="username"
+        autoCapitalize="none"
+        spellCheck={false}
+        placeholder="Ex.: padariacentral"
+        pattern="[a-z][a-z0-9._\\-]{2,29}"
+        title="De 3 a 30 letras ou números, começando com letra, sem espaço nem acento"
+        required
+        value={valor}
+        onChange={(e) => mudar(e.target.value.toLowerCase())}
+      />
+    </Field>
+  );
+}
+
 function Auth() {
   const [inicial] = useState(pedidoDoSite);
   const [modo, setModo] = useState<'entrar' | 'ramo' | 'dados' | 'recuperar' | 'link'>(inicial.modo);
   const [enviado, setEnviado] = useState(''); // e-mail para onde foi o link
   const [ramo, setRamo] = useState<Segmento | null>(inicial.ramo);
   const [email, setEmail] = useState('');
+  const [usuario, setUsuario] = useState(''); // ao entrar, aceita também o e-mail
   const [senha, setSenha] = useState('');
   const [loja, setLoja] = useState('');
   const [nome, setNome] = useState('');
@@ -77,8 +109,10 @@ function Auth() {
     if (busy) return;
     setBusy(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
-      if (error) return void toast.error(error.message === 'Invalid login credentials' ? 'E-mail ou senha incorretos' : error.message);
+      const r = await conferirAcesso(usuario, senha);
+      if ('erro' in r) return void toast.error(r.erro);
+      const { error } = await supabase.auth.signInWithPassword({ email: r.email, password: r.chave });
+      if (error) return void toast.error(traduzir(error.message));
       await navigate({ to: '/painel' });
     } catch (e) {
       erro(e);
@@ -92,10 +126,12 @@ function Auth() {
     if (busy || !ramo) return;
     setBusy(true);
     try {
+      if (!(await usuarioLivre(usuario))) return void toast.error('Este usuário já existe. Escolha outro.');
       const redirect = voltar();
+      const provisoria = crypto.randomUUID() + crypto.randomUUID().slice(0, 8); // criarAcesso troca pela senha escolhida; o Supabase aceita até 72 letras
       const { data, error } = await supabase.auth.signUp({
         email,
-        password: senha,
+        password: provisoria,
         options: {
           emailRedirectTo: redirect,
           // o ramo já monta o menu, a barra e a tela inicial; o nome da loja vira a primeira loja
@@ -103,9 +139,11 @@ function Auth() {
         },
       });
       if (error) return void toast.error(error.message === 'User already registered' ? 'Este e-mail já tem conta. Entre com ele.' : traduzir(error.message));
+      if (data.user?.identities?.length === 0) return void toast.error('Este e-mail já tem conta. Entre com ele.');
+      await criarAcesso(email, provisoria, usuario, senha);
       if (data.session) await navigate({ to: '/inicio' });
       else {
-        toast.success('Conta criada. Confirme pelo link que enviamos ao seu e-mail e depois entre.');
+        toast.success('Conta criada. Confirme pelo link que enviamos ao seu e-mail e depois entre com o seu usuário.');
         setModo('entrar');
       }
     } catch (e) {
@@ -142,7 +180,7 @@ function Auth() {
           className="h-11 pr-12"
           type={mostrar ? 'text' : 'password'}
           autoComplete={novo ? 'new-password' : 'current-password'}
-          placeholder={novo ? 'Pelo menos 6 letras ou números' : 'Sua senha'}
+          placeholder={novo ? '6 números ou mais' : 'Sua senha'}
           minLength={novo ? 6 : 1}
           required
           value={senha}
@@ -173,8 +211,8 @@ function Auth() {
 
         {modo === 'entrar' && (
           <form className="grid gap-4" onSubmit={entrar}>
-            <Field label="E-mail">
-              <Input className="h-11" type="email" autoComplete="email" placeholder="seu@email.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Field label="Usuário">
+              <Input className="h-11" autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="Seu usuário ou e-mail" required value={usuario} onChange={(e) => setUsuario(e.target.value)} />
             </Field>
             {campoSenha(false)}
             <Button type="submit" disabled={busy} className="mt-1 h-11 w-full">
@@ -266,7 +304,7 @@ function Auth() {
               Ramo: <strong className="text-foreground">{segmentos[ramo].nome}</strong> (trocar)
             </button>
             <Field label="Nome da loja">
-              <Input className="h-11" required maxLength={60} placeholder="Ex.: Mercadinho Santa Luzia" value={loja} onChange={(e) => setLoja(e.target.value)} />
+              <Input className="h-11" required maxLength={60} placeholder="Ex.: Mercadinho Santa Luzia" value={loja} onChange={(e) => setLoja(e.target.value)} onBlur={() => setUsuario((u) => u || sugerirUsuario(loja))} />
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Seu nome">
@@ -276,10 +314,13 @@ function Auth() {
                 <Input className="h-11" type="tel" inputMode="tel" autoComplete="tel" placeholder="(84) 9 9999-9999" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} />
               </Field>
             </div>
-            <Field label="E-mail">
+            <Field label="E-mail (para confirmar a conta e recuperar a senha)">
               <Input className="h-11" type="email" autoComplete="email" placeholder="seu@email.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
             </Field>
-            {campoSenha(true)}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <CampoUsuario valor={usuario} mudar={setUsuario} />
+              {campoSenha(true)}
+            </div>
             <label className="flex items-start gap-3 text-sm">
               <input type="checkbox" className="mt-0.5 size-5 shrink-0" required checked={aceite} onChange={(e) => setAceite(e.target.checked)} />
               <span>

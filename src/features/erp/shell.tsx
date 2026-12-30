@@ -15,6 +15,7 @@ import { Ajuda } from './ajuda';
 import { meusChamadosQuery } from './chamados';
 import { AjudaAtalhos, rotaDaTecla } from './atalhos';
 import { ConviteInstalar } from './instalar';
+import { ConviteUsuario } from './convite-usuario';
 import { carregarLeitor } from './scanner';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase';
@@ -210,6 +211,7 @@ function Layout() {
           </div>
         </header>
         <ConviteInstalar />
+        {(path === '/inicio' || path === '/painel') && <ConviteUsuario />}
         <FilaAviso />
         <NotasPendentes />
         <AvisoAssinatura />

@@ -41,7 +41,7 @@ export function Ajustes() {
     <>
       <PageHeading title="Ajustes" description="Deixe o sistema com a cara da sua loja.">
         <Button asChild variant="outline">
-          <Link to="/nova-senha">Trocar minha senha</Link>
+          <Link to="/nova-senha">Meu usuário e senha</Link>
         </Button>
       </PageHeading>
       {dono ? (
@@ -100,7 +100,7 @@ export function Ajustes() {
       <section className="metric-card mb-4 grid max-w-xl gap-3">
         <h2 className="font-semibold">PIN para abrir o sistema</h2>
         <p className="text-sm text-muted-foreground">
-          Pede um PIN ao abrir o app e depois de um tempo parado. Bom para o celular que fica no balcão. Esqueceu? Dá para sair e entrar de novo com e-mail e senha.
+          Pede um PIN ao abrir o app e depois de um tempo parado. Bom para o celular que fica no balcão. Esqueceu? Dá para sair e entrar de novo com usuário e senha.
         </p>
         <form
           className="grid gap-3"

@@ -1,11 +1,16 @@
 import { createRoute, redirect, useNavigate } from '@tanstack/react-router';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { LoaderCircle, Store } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/lib/supabase';
+import { useQueryClient } from '@tanstack/react-query';
+import { meuUsuario, trocarAcesso } from '@/features/erp/api';
+import { meuUsuarioQuery } from '@/features/erp/convite-usuario';
+import { rodar } from '@/features/erp/acoes';
 import { Field } from '@/features/erp/shared';
+import { CampoUsuario } from './auth';
 import { PRODUTO } from '@/features/erp/marca';
 import { rootRoute } from './root';
 
@@ -21,20 +26,30 @@ export const novaSenhaRoute = createRoute({
 });
 
 function NovaSenha() {
+  const [esqueceu] = useState(() => !!sessionStorage.getItem('erp:nova-senha')); // veio do link: a senha nova é obrigatória
+  const qc = useQueryClient();
   const [senha, setSenha] = useState('');
   const [repetir, setRepetir] = useState('');
   const [busy, setBusy] = useState(false);
+  const [usuario, setUsuario] = useState('');
   const navigate = useNavigate();
+  useEffect(() => {
+    void meuUsuario().then(
+      (u) => u && setUsuario((atual) => atual || u),
+      () => {},
+    );
+  }, []);
 
   async function salvar(e: FormEvent) {
     e.preventDefault();
     if (senha !== repetir) return void toast.error('As duas senhas não são iguais');
     setBusy(true);
-    const { error } = await supabase.auth.updateUser({ password: senha });
+    const r = await rodar(() => trocarAcesso(usuario, senha || null));
     setBusy(false);
-    if (error) return void toast.error(error.message.includes('different from the old') ? 'Use uma senha diferente da anterior' : error.message);
+    if (!r.ok) return;
     sessionStorage.removeItem('erp:nova-senha');
-    toast.success('Senha nova salva');
+    qc.setQueryData(meuUsuarioQuery.queryKey, usuario);
+    toast.success(senha ? 'Pronto. Na próxima vez, entre com esse usuário e essa senha.' : 'Pronto. Na próxima vez, entre com esse usuário e a senha de sempre.');
     await navigate({ to: '/' });
   }
 
@@ -48,18 +63,19 @@ function NovaSenha() {
           <strong className="text-lg">{PRODUTO}</strong>
         </div>
         <div>
-          <h1 className="text-lg font-semibold">Crie uma senha nova</h1>
-          <p className="text-sm text-muted-foreground">Ela vale para entrar no computador e no celular.</p>
+          <h1 className="text-lg font-semibold">Seu usuário e sua senha</h1>
+          <p className="text-sm text-muted-foreground">{esqueceu ? 'Valem para entrar no computador e no celular.' : 'O usuário entra no lugar do e-mail. Para manter a senha de hoje, deixe a senha em branco.'}</p>
         </div>
+        <CampoUsuario valor={usuario} mudar={setUsuario} />
         <Field label="Senha nova">
-          <Input className="h-11" type="password" autoComplete="new-password" minLength={6} required value={senha} onChange={(e) => setSenha(e.target.value)} />
+          <Input className="h-11" placeholder="6 números ou mais" type="password" autoComplete="new-password" minLength={6} required={esqueceu} value={senha} onChange={(e) => setSenha(e.target.value)} />
         </Field>
         <Field label="Repita a senha">
-          <Input className="h-11" type="password" autoComplete="new-password" minLength={6} required value={repetir} onChange={(e) => setRepetir(e.target.value)} />
+          <Input className="h-11" type="password" autoComplete="new-password" minLength={6} required={!!senha} value={repetir} onChange={(e) => setRepetir(e.target.value)} />
         </Field>
         <Button type="submit" disabled={busy} className="h-11">
           {busy && <LoaderCircle className="animate-spin" />}
-          Salvar senha nova
+          Salvar
         </Button>
       </form>
     </main>

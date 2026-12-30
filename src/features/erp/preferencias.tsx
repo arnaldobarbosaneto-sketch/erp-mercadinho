@@ -109,7 +109,7 @@ export function TravaPin({ userId, children }: { userId: string; children: React
           await supabase.auth.signOut();
         }}
       >
-        Esqueci o PIN (sair e entrar com e-mail e senha)
+        Esqueci o PIN (sair e entrar com usuário e senha)
       </Button>
     </div>
   );

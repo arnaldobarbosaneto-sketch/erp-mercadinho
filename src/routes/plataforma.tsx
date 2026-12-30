@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { Fragment, lazy, Suspense, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { Banknote, CalendarPlus, ChevronRight, KeyRound, Mail, MessageCircle, Plus, SlidersHorizontal, Store } from 'lucide-react';
@@ -69,6 +69,9 @@ export function PainelSistema({ aba, userId }: { aba: Aba; userId: string }) {
       <PageHeading title={titulos[aba][0]} description={titulos[aba][1]} />
       {aba === 'config' ? (
         <>
+          <Button asChild variant="outline" className="mb-4">
+            <Link to="/nova-senha">Meu usuário e senha</Link>
+          </Button>
           <AvisosNoAparelho />
           <Configuracoes />
         </>

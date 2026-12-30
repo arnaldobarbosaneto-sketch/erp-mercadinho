@@ -48,11 +48,12 @@ ${secoes([
   ['1. Quem somos e qual o nosso papel', `<p>O ${PRODUTO} é mantido por Arnaldo Barbosa Neto, em Natal/RN, que também é o encarregado de dados (fale com ele ${contato}).</p>
 <p>Para os dados da sua conta (seu nome, e-mail, WhatsApp e pagamentos), nós somos o <strong>controlador</strong>. Para os dados que a sua loja cadastra sobre os clientes dela, a <strong>loja é a controladora</strong> e nós somos o <strong>operador</strong>: tratamos esses dados só para fazer o sistema funcionar, conforme as instruções da loja.</p>`],
   ['2. Que dados tratamos', `<ul>
-<li><strong>Conta:</strong> nome, e-mail, WhatsApp (opcional), ramo e nome da loja, data de aceite destes termos. A senha é guardada pelo serviço de login apenas de forma cifrada.</li>
+<li><strong>Conta:</strong> nome, usuário, e-mail, WhatsApp (opcional), ramo e nome da loja, data de aceite destes termos. A senha é guardada pelo serviço de login apenas de forma cifrada.</li>
 <li><strong>Operação da loja:</strong> produtos, estoque, vendas, caixa, compras, fornecedores, contas, equipe (nome e, se a loja informar, salário, ponto e escala) e o registro de quem fez cada ação.</li>
 <li><strong>Clientes da loja:</strong> o que a loja cadastrar: nome, telefone, aniversário, limite e anotações do fiado, pessoas autorizadas a comprar na conta e se o cliente aceita mensagens da loja; CPF na nota, só quando o cliente pede; avaliações que o cliente manda pelo link da loja.</li>
 <li><strong>Notas fiscais:</strong> cópia dos XMLs (que podem ter o CPF do consumidor) para a loja ver em outro aparelho e o contador baixar.</li>
 <li><strong>Site:</strong> nome, WhatsApp, loja, cidade e mensagem de quem preenche o formulário de contato.</li>
+<li><strong>Tentativas de entrar:</strong> horário de cada senha errada, guardado por 2 dias, para bloquear quem tenta adivinhar.</li>
 <li><strong>Área do contador:</strong> CNPJ digitado e horário de cada tentativa, para bloquear quem tenta adivinhar a senha.</li>
 <li><strong>Erros do sistema:</strong> quando algo falha, a mensagem do erro, a tela, o aparelho e a conta, para corrigirmos o defeito; apagados depois de 60 dias.</li>
 <li><strong>Aparelho:</strong> o sistema guarda no próprio aparelho o necessário para vender sem internet (produtos, carrinho e vendas ainda não enviadas) e, se você permitir, a inscrição para receber avisos. Não usamos cookies de propaganda nem de rastreamento.</li>

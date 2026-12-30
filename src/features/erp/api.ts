@@ -846,6 +846,23 @@ export async function plataformaAtender({ data }: { data: { id: number; atendido
   return comoEscrita(await rpcLivre('plataforma_atender', { p_id: data.id, p_atendido: data.atendido }));
 }
 
+// ---- entrar com usuário e senha curta (migração 027): o banco confere, conta os erros e devolve a chave da sessão
+export async function conferirAcesso(login: string, senha: string) {
+  return ou(await rpcLivre('entrar_acesso', { p_login: login, p_senha: senha })) as { erro: string } | { email: string; chave: string };
+}
+export async function usuarioLivre(usuario: string) {
+  return ou(await rpcLivre('usuario_livre', { p_usuario: usuario })) as boolean;
+}
+export async function criarAcesso(email: string, provisoria: string, usuario: string, senha: string) {
+  ou(await rpcLivre('criar_acesso', { p_email: email, p_provisoria: provisoria, p_usuario: usuario, p_senha: senha }));
+}
+export async function trocarAcesso(usuario: string, senha: string | null) {
+  return comoEscrita(await rpcLivre('trocar_acesso', { p_usuario: usuario, p_senha: senha }));
+}
+export async function meuUsuario() {
+  return ou(await rpcLivre('meu_usuario')) as string | null;
+}
+
 // ---- atendimento (migração 026)
 export type MensagemChamado = { suporte: boolean; texto: string; em: string };
 export type MeuChamado = { id: number; tela: string; status: 'aberto' | 'respondido' | 'resolvido'; lido: boolean; mensagens: MensagemChamado[]; criado_em: string };
