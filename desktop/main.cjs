@@ -78,7 +78,8 @@ function funcoes() {
     conferir(e);
     if (typeof impressora !== 'string' || !impressora) throw new Error('Escolha a impressora em Ajustes');
     return new Promise((ok) =>
-      e.sender.print({ silent: true, deviceName: impressora, printBackground: false, margins: { marginType: 'none' } }, (sucesso, erro) =>
+      // sem usePrinterDefaultPageSize o Electron 45 manda folha A4 e a bobina sai com papel em branco
+      e.sender.print({ silent: true, deviceName: impressora, printBackground: false, margins: { marginType: 'none' }, usePrinterDefaultPageSize: true }, (sucesso, erro) =>
         ok(sucesso ? null : erro || 'A impressora não respondeu'),
       ),
     );

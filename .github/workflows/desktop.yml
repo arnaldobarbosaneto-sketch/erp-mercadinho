@@ -26,6 +26,13 @@ jobs:
       # emissor de NFC-e: nota com defeito não vira versão nova
       - run: npm test
       - run: npx electron-builder --win --publish never
+      # fora do main (rodando à mão num outro ramo) só guarda o instalador, para testar antes de lançar
+      - uses: actions/upload-artifact@v4
+        if: github.ref != 'refs/heads/main'
+        with:
+          name: instalador
+          path: desktop/dist/ERP-Mercadinho-Setup-*.exe
+          if-no-files-found: error
       # os três arquivos sobem juntos: sem o latest.yml os computadores não ficam sabendo da versão
       - name: Publicar a versão
         if: github.ref == 'refs/heads/main'
