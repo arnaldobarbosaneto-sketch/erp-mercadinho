@@ -35,9 +35,11 @@ antes, restaurar, depois = blocos[0], blocos[1], blocos[2]
 sql(antes)
 for linha in restaurar.strip().splitlines():
     r = subprocess.run(linha.replace('NOVO_BANCO', DB).replace('banco.dump', DUMP), shell=True, capture_output=True, text=True)
-    erros = [e for e in limpo(r.stderr) if 'schema "public" already exists' not in e and 'schema "bi" already exists' not in e]
+    erros = [e for e in limpo(r.stderr) if not re.search(r'schema "(public|bi)" already exists|permission denied to change default privileges', e)]
     print(f'--- {linha.split(" -d ")[0]}: {len(erros)} erro(s)')
     print('\n'.join(erros[:40]))
+    if erros:
+        falhas.append(linha.split(' -d ')[0])
 sql(depois)
 
 
@@ -63,7 +65,7 @@ def dados(dump):  # tabela -> (colunas, linhas), e sequências -> valor
 
 subprocess.run(['pg_dump', DB, '--format=custom', '--no-owner', '--schema=public', '--schema=auth', '--schema=bi', '--file=volta.dump'], check=True)
 (a, sa), (b, sb) = dados(DUMP), dados('volta.dump')
-IGNORAR = {'auth.schema_migrations'}  # controle interno do Supabase, já vem no banco novo
+CONTAS = ('auth.users', 'auth.identities')  # o resto do auth é sessão aberta e controle interno: não vale no banco novo
 
 
 def resumo(colunas, linhas, so):  # nas contas (auth) a ordem das colunas pode mudar com a versão do Supabase
@@ -73,7 +75,7 @@ def resumo(colunas, linhas, so):  # nas contas (auth) a ordem das colunas pode m
 
 iguais = 0
 for t, (colunas, linhas) in sorted(a.items()):
-    if t in IGNORAR:
+    if t.startswith('auth.') and t not in CONTAS:
         continue
     cb, lb = b.get(t, ([], []))
     faltam = [c for c in colunas if c not in cb]
@@ -85,6 +87,8 @@ for t, (colunas, linhas) in sorted(a.items()):
         iguais += 1
     else:
         confere(False, f'{t}: conteúdo diferente ({"voltou vazia" if not lb else "faltam linhas" if len(lb) < len(linhas) else "linhas diferentes"})')
+com_foto = sum(l[a['public.produtos'][0].index('foto_url')] != '\\N' for l in a['public.produtos'][1])
+print(f'aviso  {com_foto} produto(s) com foto, que a cópia do banco não traz')
 confere(iguais > 50, f'{iguais} tabelas voltaram idênticas, linha por linha')
 for t in ('public.lojas', 'public.produtos', 'public.vendas', 'public.venda_itens', 'public.clientes', 'public.notas_fiscais', 'auth.users'):
     confere(bool(a.get(t, (0, []))[1]), f'{t} tem dados na cópia')
