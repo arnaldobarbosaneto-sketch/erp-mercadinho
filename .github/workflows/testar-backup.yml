@@ -1,0 +1,56 @@
+# Prova que a cópia de segurança volta: abre a última, restaura num Supabase vazio (só existe durante o teste) seguindo
+# db/BACKUP.md e compara tudo com a cópia. O banco de verdade não é acessado. O registro é público: nada de dados na tela.
+name: Testar a cópia de segurança
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 8 2 * *' # todo dia 2, às 05:23 no horário de Brasília
+  push:
+    branches: [teste-backup]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar o pg_restore mais novo
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -sSfL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - name: Baixar e abrir a última cópia
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SENHA: ${{ secrets.BACKUP_SENHA }}
+        run: |
+          set -euo pipefail
+          [ -n "$SENHA" ] || { echo "::error::falta o segredo BACKUP_SENHA"; exit 1; }
+          umask 077
+          id=$(gh run list --workflow backup.yml --status success -L 1 --json databaseId -q '.[0].databaseId')
+          gh run download "$id" -D copia
+          ls copia
+          printf '%s' "$SENHA" | gpg --batch --yes --quiet --passphrase-fd 0 --pinentry-mode loopback --decrypt --output banco.dump copia/*/*.gpg
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Subir um Supabase vazio
+        run: |
+          set -euo pipefail
+          versao=$(pg_restore --list banco.dump | sed -nE 's/.*Dumped from database version: ([0-9]+).*/\1/p')
+          mkdir vazio && cd vazio
+          supabase init --yes >/dev/null </dev/null
+          sed -i -E "s/^major_version = .*/major_version = $versao/" supabase/config.toml
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,mailpit,supavisor >/dev/null
+          echo "Supabase vazio no ar, Postgres $versao"
+      - name: Restaurar e conferir
+        run: |
+          cd vazio
+          supabase status -o env 2>/dev/null | sed 's/"//g' > ../local.env
+          cd .. && python3 db/teste/restaurar.py banco.dump local.env
+      - name: Apagar a cópia aberta
+        if: always()
+        run: rm -rf banco.dump volta.dump copia local.env
