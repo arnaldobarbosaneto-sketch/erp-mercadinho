@@ -3,8 +3,18 @@ import type { MensagemChamado } from './api';
 
 // Tela do cliente dentro do painel: o vídeo e os comandos vão direto de um computador ao outro (WebRTC, cifrado).
 // O Supabase só apresenta os dois, num canal com nome secreto que só o cliente e o painel conhecem.
-// shortcut: só STUN; em redes que bloqueiam conexão direta não conecta. Aí é preciso contratar um servidor TURN.
-const REDE: RTCConfiguration = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
+const DIRETA: RTCConfiguration = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
+
+// Com a função "rede" ligada, usa também o servidor intermediário, para internet que bloqueia a ligação direta
+// (dados móveis). Sem ela, ou se demorar, fica só a ligação direta.
+async function rede(): Promise<RTCConfiguration> {
+  const pedido = supabase.functions.invoke<{ iceServers?: RTCIceServer[] }>('rede', { body: {} }).then(
+    (r) => r.data?.iceServers,
+    () => undefined,
+  );
+  const extra = await Promise.race([pedido, new Promise<undefined>((ok) => setTimeout(ok, 5000))]);
+  return extra?.length ? { iceServers: [...DIRETA.iceServers!, ...extra] } : DIRETA;
+}
 const PREFIXO = 'Pedido de acesso remoto: ';
 const VALE = 30 * 60_000;
 
@@ -67,8 +77,10 @@ export function transmitir(sessao: string, tela: MediaStream, aoComando: (c: Com
     aoMudar('fim');
   };
   async function oferecer() {
+    const config = await rede();
+    if (acabou) return;
     pc?.close(); // um suporte por vez: quem chegou por último
-    const p = (pc = new RTCPeerConnection(REDE));
+    const p = (pc = new RTCPeerConnection(config));
     tela.getTracks().forEach((t) => p.addTrack(t, tela));
     p.createDataChannel('comandos').onmessage = (e) => {
       try {
@@ -104,6 +116,8 @@ export function assistir(sessao: string, aoVideo: (s: MediaStream) => void, aoMu
   let pc: RTCPeerConnection | null = null;
   let dados: RTCDataChannel | null = null;
   let vendo = false;
+  let saiu = false;
+  const config = rede();
   const c = canal(
     sessao,
     (s) => {
@@ -113,10 +127,12 @@ export function assistir(sessao: string, aoVideo: (s: MediaStream) => void, aoMu
     () => c.mandar({ tipo: 'quero' }),
     () => aoMudar('caiu'),
   );
-  const demora = setTimeout(() => !vendo && aoMudar('caiu'), 20_000);
+  const demora = setTimeout(() => !vendo && aoMudar('caiu'), 30_000);
   async function responder(sdp: string) {
+    const cfg = await config;
+    if (saiu) return;
     pc?.close();
-    const p = (pc = new RTCPeerConnection(REDE));
+    const p = (pc = new RTCPeerConnection(cfg));
     p.ontrack = (e) => e.streams[0] && aoVideo(e.streams[0]);
     p.ondatachannel = (e) => (dados = e.channel);
     p.onconnectionstatechange = () => {
@@ -132,6 +148,7 @@ export function assistir(sessao: string, aoVideo: (s: MediaStream) => void, aoMu
   return {
     comando: (x: Comando) => dados?.readyState === 'open' && dados.send(JSON.stringify(x)),
     parar: () => {
+      saiu = true;
       clearTimeout(demora);
       c.encerrar();
       pc?.close();

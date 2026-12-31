@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import { toast } from 'sonner';
-import { MonitorUp } from 'lucide-react';
+import { Keyboard, MonitorUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { rodar } from './acoes';
@@ -88,7 +88,7 @@ export function MostrarTela({ tela, onClose }: { tela: string; onClose: () => vo
 /** Sempre à vista enquanto a tela está sendo mostrada. */
 export function FaixaTelaRemota() {
   const e = useEstado();
-  if (!e) return null;
+  if (!e || remoto) return null; // no programa do Windows a barra dele já fica por cima de tudo
   return (
     <div role="status" className="no-print sticky top-0 z-40 flex flex-wrap items-center justify-center gap-3 bg-destructive px-4 py-2 text-sm text-white">
       <span>{e.fase === 'esperando' ? 'Sua tela está aberta para o suporte. Esperando ele entrar.' : e.controla ? 'O suporte está no seu computador.' : 'O suporte está vendo a sua tela.'}</span>
@@ -111,6 +111,7 @@ export function VerTela({ sessao, loja, onClose }: { sessao: string; loja: strin
   const area = useRef<HTMLDivElement>(null);
   const ligacao = useRef<ReturnType<typeof assistir> | null>(null);
   const ultimo = useRef(0);
+  const teclado = useRef<HTMLInputElement>(null);
   const [fase, setFase] = useState<'conectando' | 'vendo' | 'caiu' | 'fim'>('conectando');
 
   useEffect(() => {
@@ -147,7 +148,7 @@ export function VerTela({ sessao, loja, onClose }: { sessao: string; loja: strin
         onInteractOutside={(e) => e.preventDefault()}
       >
         <DialogTitle className="pr-8 text-lg">Tela de {loja}</DialogTitle>
-        <DialogDescription className="text-sm">
+        <DialogDescription className="text-sm [@media(max-height:480px)]:hidden">
           {fase === 'vendo' ? 'Clique e digite na imagem para usar o computador do cliente. Se ele escolheu só mostrar, os cliques não fazem nada.' : 'O cliente vê uma faixa vermelha enquanto você estiver aqui.'}
         </DialogDescription>
         <div
@@ -167,10 +168,11 @@ export function VerTela({ sessao, loja, onClose }: { sessao: string; loja: strin
             autoPlay
             muted
             playsInline
-            className={`max-h-full max-w-full ${fase === 'vendo' ? '' : 'opacity-30'}`}
+            className={`max-h-full max-w-full touch-none ${fase === 'vendo' ? '' : 'opacity-30'}`}
             onContextMenu={(e) => e.preventDefault()}
             onPointerDown={(e) => {
-              area.current?.focus();
+              if (e.pointerType === 'mouse') area.current?.focus(); // no celular o teclado aberto continua aberto
+              e.preventDefault();
               e.currentTarget.setPointerCapture(e.pointerId); // arrastar para fora não perde o soltar
               botao(e, 'aperta');
             }}
@@ -182,6 +184,35 @@ export function VerTela({ sessao, loja, onClose }: { sessao: string; loja: strin
             }}
             onWheel={(e) => mandar({ t: 'roda', ...onde(e), dy: e.deltaY })}
           />
+          {fase === 'vendo' && (
+            <div className="absolute right-2 bottom-2 lg:hidden">
+              <input
+                ref={teclado}
+                aria-label="Digitar no computador do cliente"
+                className="pointer-events-none absolute size-px opacity-0"
+                style={{ fontSize: 16 }} // menor que isso o iPhone dá zoom
+                autoCapitalize="off"
+                autoCorrect="off"
+                autoComplete="off"
+                spellCheck={false}
+                defaultValue=" "
+                onKeyDown={(e) => {
+                  e.stopPropagation(); // aqui quem manda é o onInput: teclado de celular não diz qual tecla foi
+                  if (e.key === 'Enter') mandar({ t: 'tecla', k: 'Enter' });
+                }}
+                onInput={(e) => {
+                  const n = e.nativeEvent as InputEvent;
+                  if (n.inputType.startsWith('delete')) mandar({ t: 'tecla', k: 'Backspace' });
+                  else for (const k of n.data ?? '') mandar({ t: 'tecla', k });
+                  e.currentTarget.value = ' '; // sempre tem o que apagar, senão o apagar não avisa
+                }}
+              />
+              <Button type="button" size="sm" variant="secondary" onClick={() => teclado.current?.focus()}>
+                <Keyboard />
+                Teclado
+              </Button>
+            </div>
+          )}
           {fase !== 'vendo' && <p className="absolute max-w-md px-4 text-center text-sm text-white">{avisos[fase]}</p>}
         </div>
       </DialogContent>
