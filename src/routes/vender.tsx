@@ -656,6 +656,8 @@ function Finalizar({
   const [buscaCliente, setBuscaCliente] = useState('');
   const [novoCliente, setNovoCliente] = useState(false);
   const [busy, setBusy] = useState(false);
+  const enviando = useRef(false); // trava na hora: dois toques no mesmo instante chegam antes de o botão desligar
+  enviando.current = busy;
   const [cpf, setCpf] = useState('');
   const estadoFiscal = useQuery({ ...estadoFiscalQuery, enabled: open && !!fiscal });
   const planoComNota = useAssinatura().a?.nfce !== false;
@@ -746,7 +748,7 @@ function Finalizar({
   });
 
   async function confirmar() {
-    if (busy) return;
+    if (busy || enviando.current) return;
     const d = lerValor(descontoTxt || '0', 'Desconto');
     if (d === null) return;
     const pagamentos: PagamentoVenda[] = [];
@@ -763,6 +765,7 @@ function Finalizar({
     if (rec !== null) pagamentos[iDinheiro].recebido = rec;
     if (temFiado && !clienteId) return void toast.error('Escolha o cliente para vender fiado');
     if (cpf.trim() && !cpfValido(cpf)) return void toast.error('CPF inválido');
+    enviando.current = true;
     setBusy(true);
     let id: string | null = null;
     let chaveVenda: string | null = null;
