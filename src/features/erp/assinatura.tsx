@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { getPlanos, informarPagamento, linkMensalidade, minhaAssinatura, type Assinatura, type ContaPlataforma, type Situacao } from './api';
 import { rodar } from './acoes';
 import { useAcesso } from './acesso';
-import { dataBR, dataHora, dinheiro, hoje } from './format';
+import { dataBR, dataHora, dinheiro, hoje, primeiroNome } from './format';
 import { pixCopiaECola } from './pix';
 import { Modal } from './shared';
 
@@ -269,6 +269,19 @@ export function AjustesAssinatura() {
 }
 
 // Números do negócio a partir das contas (a mensalidade mensal conta só quem paga e não está travado)
+/** Mensagem pronta para cobrar a loja; nula quando não há o que cobrar agora. */
+export function textoMensalidade(c: Pick<ContaPlataforma, 'nome' | 'lojas' | 'status' | 'situacao' | 'vence_em' | 'mensal' | 'preco'>) {
+  if ((c.status !== 'ativa' && c.status !== 'teste') || c.situacao === 'ok') return null;
+  const valor = c.mensal ?? c.preco;
+  const quanto = valor ? ` (${dinheiro(valor)})` : '';
+  const loja = c.lojas?.[0] ?? 'sua loja';
+  const quando =
+    c.status === 'teste'
+      ? `Para a ${loja} começar a vender no Ecila, falta só o primeiro pagamento${quanto}.`
+      : `A mensalidade do Ecila da ${loja}${quanto} ${c.situacao === 'avisar' ? 'vence' : 'venceu'} em ${dataBR(c.vence_em)}.`;
+  return `Olá${c.nome ? `, ${primeiroNome(c.nome)}` : ''}! Aqui é da Ecila Sistemas. ${quando} Para pagar, abra o Ecila em Ajustes e toque em Pagar agora. Qualquer dúvida, é só chamar.`;
+}
+
 export function resumoPlataforma(contas: Pick<ContaPlataforma, 'status' | 'situacao' | 'preco' | 'mensal' | 'ultima_venda'>[], agora = Date.now()) {
   const pagantes = contas.filter((c) => c.status === 'ativa' && c.situacao !== 'bloqueada');
   return {

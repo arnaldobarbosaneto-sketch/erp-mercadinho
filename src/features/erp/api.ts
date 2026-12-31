@@ -912,6 +912,12 @@ export async function plataformaUso(dono?: string) {
   return ou(await rpcLivre('plataforma_uso', { p_dono: dono ?? null })) as UsoDia[];
 }
 
+// mensalidades recebidas nos últimos 13 meses (migração 029)
+export type Recebimento = { id: number; dia: string; valor: number; meses: number; origem: string; loja: string };
+export async function plataformaRecebimentos() {
+  return ou(await rpcLivre('plataforma_recebimentos')) as Recebimento[];
+}
+
 // ---- área do contador (migração 022)
 export type SituacaoContador = { cnpj: string | null; ligado: boolean; criado_em: string | null; ultimo_uso: string | null };
 export async function contadorSituacao(lojaId: string) {

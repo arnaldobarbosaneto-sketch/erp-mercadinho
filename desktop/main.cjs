@@ -1,10 +1,11 @@
 // Ecila Sistemas para Windows: uma janela que abre o sistema publicado (as atualizações do sistema
 // chegam sozinhas) e libera o que o navegador não deixa: impressão direta na térmica,
 // balança no cabo serial sem perguntar, câmera, abrir ao ligar o computador e nota fiscal (NFC-e).
-const { app, BrowserWindow, ipcMain, session, shell } = require('electron');
+const { app, BrowserWindow, desktopCapturer, dialog, ipcMain, screen, session, shell } = require('electron');
 const path = require('node:path');
 const { autoUpdater } = require('electron-updater');
 const fiscal = require('./nfce/ipc.cjs');
+const remoto = require('./remoto.cjs');
 const { URL_GITHUB, URL_DOMINIO, doSistema, ler, guardar } = require('./enderecos.cjs');
 
 const OFFLINE = path.join(__dirname, 'offline.html');
@@ -54,7 +55,7 @@ function criarJanela() {
 
 function permissoes() {
   const ses = session.defaultSession;
-  const permitidas = new Set(['media', 'serial', 'clipboard-sanitized-write', 'fullscreen', 'notifications']);
+  const permitidas = new Set(['media', 'serial', 'clipboard-sanitized-write', 'fullscreen', 'notifications', 'display-capture']);
   ses.setPermissionRequestHandler((wc, permissao, ok) => ok(permitidas.has(permissao) && doSistema(wc.getURL())));
   ses.setPermissionCheckHandler((wc, permissao) => permitidas.has(permissao) && !!wc && doSistema(wc.getURL()));
   ses.setDevicePermissionHandler((d) => d.deviceType === 'serial' && [URL_GITHUB, URL_DOMINIO].some((e) => new URL(e).origin === d.origin));
@@ -101,6 +102,7 @@ function funcoes() {
   let vez = 0;
   ipcMain.handle('tentar-de-novo', () => janela?.loadURL(vez++ % 2 ? URL_GITHUB : ler(arqEndereco())));
   fiscal.registrar(conferir);
+  remoto.registrar({ ipcMain, session, desktopCapturer, conferir, BrowserWindow, dialog, screen });
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();

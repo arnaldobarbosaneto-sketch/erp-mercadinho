@@ -5,6 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { rodar } from './acoes';
 import { abrirChamado, chamadosLidos, meusChamados, responderChamado, type MensagemChamado } from './api';
 import { dataHora } from './format';
+import { semCodigo } from './remoto';
 import { Submit } from './shared';
 
 export const meusChamadosQuery = { queryKey: ['erp', 'meus-chamados'], queryFn: meusChamados, retry: false, refetchInterval: 5 * 60_000 } as const;
@@ -15,7 +16,7 @@ export function Mensagens({ lista, suporte = false }: { lista: MensagemChamado[]
     <ol className="grid gap-2">
       {lista.map((m, i) => (
         <li key={i} className={`max-w-[85%] rounded-md px-3 py-2 text-sm ${m.suporte === suporte ? 'justify-self-end bg-primary/10' : 'justify-self-start bg-muted'}`}>
-          <span className="block whitespace-pre-wrap break-words">{m.texto}</span>
+          <span className="block whitespace-pre-wrap break-words">{semCodigo(m.texto)}</span>
           <span className="mt-1 block text-xs text-muted-foreground">
             {m.suporte ? 'Suporte' : suporte ? 'Cliente' : 'Você'} · {dataHora(m.em)}
           </span>
@@ -71,7 +72,7 @@ export function PedirAjuda({ tela }: { tela: string }) {
       {data.map((c, i) => (
         <details key={c.id} className="rounded-md border px-3 py-2 text-sm" open={i === 0 && c.status !== 'resolvido'}>
           <summary className="flex cursor-pointer items-center gap-2 py-1">
-            <span className="min-w-0 flex-1 truncate font-medium">{c.mensagens[0]?.texto}</span>
+            <span className="min-w-0 flex-1 truncate font-medium">{semCodigo(c.mensagens[0]?.texto ?? '')}</span>
             <span className={`badge ${c.status === 'respondido' ? 'status-open' : ''}`}>{situacao[c.status]}</span>
           </summary>
           <div className="grid gap-3 pt-2 pb-1">

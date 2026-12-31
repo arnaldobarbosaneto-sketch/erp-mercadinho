@@ -1,16 +1,17 @@
 import type { Chamado, ContaPlataforma, Interessado } from './api';
 import { plataformaChamados, plataformaErros, plataformaInteressados } from './api';
 import { dataBR } from './format';
+import { semCodigo, sessaoRemota } from './remoto';
 
 export const ABAS = ['inicio', 'pedidos', 'lojas', 'contatos', 'config'] as const;
 export type Aba = (typeof ABAS)[number];
 
 // retry false: antes da migração de cada uma, a seção só não aparece
-export const chamadosQuery = { queryKey: ['erp', 'plataforma', 'chamados'], queryFn: plataformaChamados, retry: false, refetchInterval: 60_000 } as const;
+export const chamadosQuery = { queryKey: ['erp', 'plataforma', 'chamados'], queryFn: plataformaChamados, retry: false, refetchInterval: 20_000 } as const;
 export const errosQuery = { queryKey: ['erp', 'plataforma', 'erros'], queryFn: plataformaErros, retry: false, refetchInterval: 5 * 60_000 } as const;
 export const interessadosQuery = { queryKey: ['erp', 'plataforma', 'interessados'], queryFn: plataformaInteressados, retry: false, refetchInterval: 5 * 60_000 } as const;
 
-export type Pendencia = { titulo: string; detalhe: string; aba?: Aba; dono?: string };
+export type Pendencia = { titulo: string; detalhe: string; aba?: Aba; dono?: string; tela?: { sessao: string; loja: string } };
 
 /** O que espera uma atitude de quem administra o sistema, do mais urgente para o menos. */
 export function pendencias(
@@ -20,7 +21,15 @@ export function pendencias(
   const dias = (quando: string) => Math.floor((agora - Date.parse(quando)) / 86_400_000);
   const nome = (c: ContaPlataforma) => c.lojas?.[0] ?? c.nome ?? c.email ?? 'Conta sem loja';
   const lista: Pendencia[] = [
-    ...chamados.filter((c) => c.status === 'aberto').map((c) => ({ titulo: `${c.loja ?? c.quem} pediu ajuda`, detalhe: c.mensagens.at(-1)?.texto ?? '', aba: 'pedidos' as const })),
+    ...chamados
+      .filter((c) => c.status === 'aberto')
+      .map((c) => {
+        const sessao = sessaoRemota(c.mensagens, agora);
+        const loja = c.loja ?? c.quem;
+        if (sessao) return { titulo: `${loja} pediu acesso remoto`, detalhe: 'Toque para entrar', aba: 'pedidos' as const, tela: { sessao, loja } };
+        return { titulo: `${loja} pediu ajuda`, detalhe: semCodigo(c.mensagens.at(-1)?.texto ?? ''), aba: 'pedidos' as const };
+      })
+      .sort((a, b) => Number('tela' in b) - Number('tela' in a)),
     ...interessados.filter((i) => !i.atendido).map((i) => ({ titulo: `${i.nome} quer conhecer o sistema`, detalhe: `${[i.loja, i.cidade].filter(Boolean).join(', ') || 'Pedido pelo site'}, ${espera(dias(i.criado_em))}`, aba: 'contatos' as const })),
   ];
   if (erros > 0) lista.push({ titulo: erros === 1 ? '1 erro aberto nas lojas' : `${erros} erros abertos nas lojas`, detalhe: 'Veja o que aconteceu e marque como resolvido', aba: 'pedidos' });

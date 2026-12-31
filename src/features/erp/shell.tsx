@@ -26,6 +26,7 @@ import { AparenciaProvider, useAparencia } from './aparencia';
 import type { User } from '@supabase/supabase-js';
 import { erro } from './shared';
 import { AvisoAssinatura, TravaAssinatura } from './assinatura';
+import { FaixaTelaRemota } from './tela-remota';
 
 export function Shell({ user }: { user: User }) {
   return (
@@ -214,6 +215,7 @@ function Layout() {
         {(path === '/inicio' || path === '/painel') && <ConviteUsuario />}
         <FilaAviso />
         <NotasPendentes />
+        <FaixaTelaRemota />
         <AvisoAssinatura />
         <main className="main-content">
           {dono || caixaPode(path) ? (

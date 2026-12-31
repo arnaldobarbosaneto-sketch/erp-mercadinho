@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Fragment, lazy, Suspense, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
-import { Banknote, CalendarPlus, ChevronRight, KeyRound, Mail, MessageCircle, Plus, SlidersHorizontal, Store } from 'lucide-react';
+import { Banknote, CalendarPlus, ChevronRight, Download, HandCoins, KeyRound, Mail, MessageCircle, MonitorPlay, Plus, SlidersHorizontal, Store } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { rodar } from '@/features/erp/acoes';
@@ -18,6 +18,7 @@ import {
   plataformaErroResolvido,
   plataformaExcluirConta,
   plataformaLoja,
+  plataformaRecebimentos,
   plataformaUso,
   responderChamado,
   type Chamado,
@@ -25,7 +26,8 @@ import {
   type ContaPlataforma,
   type Plano,
 } from '@/features/erp/api';
-import { resumoPlataforma } from '@/features/erp/assinatura';
+import { baixar, csv } from '@/features/erp/arquivos';
+import { resumoPlataforma, textoMensalidade } from '@/features/erp/assinatura';
 import { EscreverMensagem, Mensagens } from '@/features/erp/chamados';
 import { dataBR, dataHora, dinheiro, hoje, numero } from '@/features/erp/format';
 import { ehSegmento, segmentos } from '@/features/erp/segmentos';
@@ -34,6 +36,8 @@ import { linkWhatsApp } from '@/features/erp/whatsapp';
 import { AvisosNoAparelho } from '@/features/erp/notificacoes';
 import { chamadosQuery, errosQuery, interessadosQuery, pendencias, type Aba } from '@/features/erp/pendencias';
 import { PERGUNTAS, PERGUNTAS_DO_SISTEMA } from '@/features/erp/perguntas';
+import { semCodigo, sessaoRemota } from '@/features/erp/remoto';
+import { VerTela } from '@/features/erp/tela-remota';
 import { supabase } from '@/lib/supabase';
 import { traduzir, voltar } from './auth';
 
@@ -51,12 +55,15 @@ const titulos: Record<Aba, [string, string]> = {
   contatos: ['Contatos', 'Quem pediu contato pelo formulário do site.'],
   config: ['Ajustes', 'Mensalidade, planos e avisos neste aparelho.'],
 };
+const META_LOJAS = 8;
+type Tela = { sessao: string; loja: string };
 type Aberta = { conta: ContaPlataforma; tela: 'ficha' | 'pagou' | 'ajustar' };
 
 export function PainelSistema({ aba, userId }: { aba: Aba; userId: string }) {
   // a conta que administra não é cliente: fica fora da lista e dos números
   const contas = useQuery({ queryKey: ['erp', 'plataforma', 'contas'], queryFn: plataformaContas, select: (l) => l.filter((c) => c.dono_id !== userId) });
   const [aberta, setAberta] = useState<Aberta | null>(null);
+  const [tela, setTela] = useState<Tela | null>(null);
   const fechar = () => setAberta(null);
   const lista = contas.data ?? [];
   const abrir = (dono: string) => {
@@ -83,22 +90,23 @@ export function PainelSistema({ aba, userId }: { aba: Aba; userId: string }) {
         <Empty title="Não foi possível carregar as contas" description={contas.error.message} />
       ) : aba === 'pedidos' ? (
         <>
-          <Pedidos abrir={abrir} />
+          <Pedidos abrir={abrir} verTela={setTela} />
           <Erros />
         </>
       ) : aba === 'lojas' ? (
         <Contas lista={lista} abrir={abrir} />
       ) : (
-        <Inicio lista={lista} abrir={abrir} />
+        <Inicio lista={lista} abrir={abrir} verTela={setTela} />
       )}
       {aberta?.tela === 'ficha' && <Ficha conta={aberta.conta} onClose={fechar} ir={(tela) => setAberta({ ...aberta, tela })} />}
+      {tela && <VerTela {...tela} onClose={() => setTela(null)} />}
       {aberta?.tela === 'pagou' && <RegistrarPagamento conta={aberta.conta} onClose={fechar} />}
       {aberta?.tela === 'ajustar' && <AjustarConta conta={aberta.conta} onClose={fechar} />}
     </>
   );
 }
 
-function Inicio({ lista, abrir }: { lista: ContaPlataforma[]; abrir: (dono: string) => void }) {
+function Inicio({ lista, abrir, verTela }: { lista: ContaPlataforma[]; abrir: (dono: string) => void; verTela: (t: Tela) => void }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const chamados = useQuery(chamadosQuery).data;
@@ -120,7 +128,7 @@ function Inicio({ lista, abrir }: { lista: ContaPlataforma[]; abrir: (dono: stri
       <div className="kpis xl:!grid-cols-6">
         <Metric titulo="Contas" valor={String(r.contas)} />
         <Metric titulo="Vendendo na semana" valor={String(r.vendendo)} />
-        <Metric titulo="Pagantes" valor={String(r.pagantes)} />
+        <Metric titulo="Pagantes" valor={`${r.pagantes} de ${META_LOJAS}`} />
         <Metric titulo="Ainda não pagaram" valor={String(r.teste)} />
         <Metric titulo="Atrasadas" valor={String(r.atrasadas)} />
         <Metric titulo="Mensalidades por mês" valor={dinheiro(r.mensal)} />
@@ -154,17 +162,101 @@ function Inicio({ lista, abrir }: { lista: ContaPlataforma[]; abrir: (dono: stri
         <h2 className="section-title mb-2">Precisa de você {fila.length > 0 && <span className="badge bg-warning-soft">{fila.length}</span>}</h2>
         {fila.length === 0 && <p className="pb-3 text-sm text-muted-foreground">Nada esperando. Tudo em dia.</p>}
         {fila.map((p, i) => (
-          <button key={i} type="button" className="list-row w-full text-left" onClick={() => (p.dono ? abrir(p.dono) : void navigate({ to: '/plataforma', search: { aba: p.aba } }))}>
+          <button key={i} type="button" className="list-row w-full text-left" onClick={() => (p.tela ? verTela(p.tela) : p.dono ? abrir(p.dono) : void navigate({ to: '/plataforma', search: { aba: p.aba } }))}>
             <span className="min-w-0 flex-1">
               <b className="block truncate">{p.titulo}</b>
               <span className="block truncate text-xs text-muted-foreground">{p.detalhe}</span>
             </span>
-            <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+            {p.tela ? <MonitorPlay className="size-5 shrink-0 text-primary" /> : <ChevronRight className="size-4 shrink-0 text-muted-foreground" />}
           </button>
         ))}
       </section>
+      <LojasAgora lista={lista} abrir={abrir} />
+      <Recebimentos />
       <Uso titulo="Vendas registradas por dia, em todas as lojas" />
     </>
+  );
+}
+
+const diasSem = (c: ContaPlataforma) => (c.ultima_venda ? Math.round((Date.parse(hoje()) - Date.parse(hoje(new Date(c.ultima_venda)))) / 86_400_000) : null);
+
+// uma linha por loja: vendeu hoje? está em dia? e o contato a um toque
+function LojasAgora({ lista, abrir }: { lista: ContaPlataforma[]; abrir: (dono: string) => void }) {
+  if (!lista.length) return null;
+  const linhas = lista.filter((c) => c.status !== 'cancelada').map((c) => ({ c, dias: diasSem(c), cobrar: textoMensalidade(c) }));
+  linhas.sort((a, b) => Number(!!b.cobrar) - Number(!!a.cobrar) || (b.dias ?? 999) - (a.dias ?? 999));
+  return (
+    <section className="section-band">
+      <h2 className="section-title mb-2">Lojas agora</h2>
+      {linhas.map(({ c, dias, cobrar }) => (
+        <div key={c.dono_id} className="list-row flex-wrap">
+          <button type="button" className="min-w-0 flex-1 basis-56 text-left" onClick={() => abrir(c.dono_id)}>
+            <b className="block truncate">{c.lojas?.[0] ?? c.nome ?? c.email}</b>
+            <span className="block text-xs text-muted-foreground">
+              {dias === null ? 'Ainda não vendeu' : dias <= 0 ? 'Vendeu hoje' : dias === 1 ? 'Última venda ontem' : `Sem vender há ${dias} dias`}
+              {c.status === 'cortesia' ? '' : ` · ${c.vence_em < hoje() ? 'venceu' : 'vence'} ${dataBR(c.vence_em)}`}
+            </span>
+          </button>
+          <span className={`badge ${corSituacao[c.situacao]}`}>{c.status === 'cortesia' ? 'Cortesia' : nomeSituacao[c.situacao]}</span>
+          {c.whatsapp && (
+            <Button asChild size="sm" variant={cobrar ? 'default' : 'outline'}>
+              <a href={linkWhatsApp(c.whatsapp, cobrar ?? `Olá, ${c.nome ?? ''}! Aqui é da Ecila Sistemas.`)} target="_blank" rel="noreferrer">
+                {cobrar ? <HandCoins /> : <MessageCircle />}
+                {cobrar ? 'Cobrar' : 'WhatsApp'}
+              </a>
+            </Button>
+          )}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+// o que entrou de mensalidade, mês a mês: serve para o controle e para declarar
+function Recebimentos() {
+  const { data } = useQuery({ queryKey: ['erp', 'plataforma', 'recebimentos'], queryFn: plataformaRecebimentos, retry: false });
+  const [mes, setMes] = useState(hoje().slice(0, 7));
+  if (!data) return null; // shortcut: sem a migração 029 a seção só não aparece
+  const meses = [...new Set([hoje().slice(0, 7), ...data.map((r) => r.dia.slice(0, 7))])].sort().reverse();
+  const doMes = data.filter((r) => r.dia.startsWith(mes));
+  return (
+    <section className="section-band">
+      <h2 className="section-title mb-2">Mensalidades recebidas</h2>
+      <div className="flex flex-wrap items-center gap-3 pb-2">
+        <select className={`${selectCls} !w-auto`} aria-label="Mês" value={mes} onChange={(e) => setMes(e.target.value)}>
+          {meses.map((m) => (
+            <option key={m} value={m}>
+              {`${m.slice(5)}/${m.slice(0, 4)}`}
+            </option>
+          ))}
+        </select>
+        <span className="flex-1 text-sm">
+          Total: <b>{dinheiro(doMes.reduce((s, r) => s + r.valor, 0))}</b>
+        </span>
+        {doMes.length > 0 && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => baixar(`mensalidades-${mes}.csv`, csv(doMes.map((r) => ({ Dia: dataBR(r.dia), Loja: r.loja, Meses: r.meses, Origem: r.origem, Valor: r.valor }))))}
+          >
+            <Download />
+            Baixar planilha
+          </Button>
+        )}
+      </div>
+      {doMes.length === 0 && <p className="pb-3 text-sm text-muted-foreground">Nada recebido neste mês.</p>}
+      {doMes.map((r) => (
+        <div key={r.id} className="list-row">
+          <span className="min-w-0 flex-1">
+            <b className="block truncate">{r.loja}</b>
+            <span className="block text-xs text-muted-foreground">
+              {dataBR(r.dia)} · {r.meses === 1 ? '1 mês' : `${r.meses} meses`} · {r.origem}
+            </span>
+          </span>
+          <b>{dinheiro(r.valor)}</b>
+        </div>
+      ))}
+    </section>
   );
 }
 
@@ -307,6 +399,14 @@ function Ficha({ conta: c, onClose, ir }: { conta: ContaPlataforma; onClose: () 
               Dar mais 7 dias
             </Button>
           )}
+          {c.whatsapp && textoMensalidade(c) && (
+            <Button asChild>
+              <a href={linkWhatsApp(c.whatsapp, textoMensalidade(c)!)} target="_blank" rel="noreferrer">
+                <HandCoins />
+                Cobrar
+              </a>
+            </Button>
+          )}
           <Button variant="outline" onClick={() => ir('pagou')}>
             <Banknote />
             Registrar pagamento
@@ -355,7 +455,7 @@ function Ficha({ conta: c, onClose, ir }: { conta: ContaPlataforma; onClose: () 
 
 const nomePedido = { aberto: 'Esperando você', respondido: 'Respondido', resolvido: 'Resolvido' } as const;
 
-function Pedidos({ abrir }: { abrir: (dono: string) => void }) {
+function Pedidos({ abrir, verTela }: { abrir: (dono: string) => void; verTela: (t: Tela) => void }) {
   const qc = useQueryClient();
   const { data, error } = useQuery(chamadosQuery);
   const atualizar = () => qc.invalidateQueries({ queryKey: chamadosQuery.queryKey });
@@ -371,7 +471,7 @@ function Pedidos({ abrir }: { abrir: (dono: string) => void }) {
       <summary className="flex cursor-pointer flex-wrap items-center gap-2 py-1">
         <span className="min-w-0 flex-1 basis-56">
           <b className="block truncate">{c.loja ?? c.quem}</b>
-          <span className="block truncate text-sm">{c.mensagens.at(-1)?.texto}</span>
+          <span className="block truncate text-sm">{semCodigo(c.mensagens.at(-1)?.texto ?? '')}</span>
           <span className="block text-xs text-muted-foreground">
             {c.quem} · tela {c.tela} · {dataHora(c.mudou_em)}
           </span>
@@ -408,6 +508,12 @@ function Pedidos({ abrir }: { abrir: (dono: string) => void }) {
           )}
         </EscreverMensagem>
         <div className="flex flex-wrap gap-2">
+          {c.status === 'aberto' && sessaoRemota(c.mensagens) && (
+            <Button size="sm" onClick={() => verTela({ sessao: sessaoRemota(c.mensagens)!, loja: c.loja ?? c.quem })}>
+              <MonitorPlay />
+              Entrar no computador
+            </Button>
+          )}
           <Button size="sm" variant="outline" onClick={() => abrir(c.dono_id)}>
             <Store />
             Ver a loja e resolver

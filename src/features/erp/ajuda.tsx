@@ -9,6 +9,7 @@ import { PRODUTO } from './marca';
 import { PERGUNTAS, PERGUNTAS_DO_SISTEMA } from './perguntas';
 import { Modal } from './shared';
 import { LINK_PRIVACIDADE, LINK_TERMOS } from './termos';
+import { MostrarTela } from './tela-remota';
 import { linkWhatsApp } from './whatsapp';
 
 /** A mensagem já leva a loja, a tela e o plano: o suporte não precisa perguntar. */
@@ -24,6 +25,7 @@ export function Ajuda({ open, onClose, tela, onAtalhos }: { open: boolean; onClo
     <Modal open={open} onClose={onClose} title="Ajuda" description="Fale com a gente ou veja as dúvidas mais comuns.">
       <div className="grid gap-4">
         <PedirAjuda tela={tela} />
+        <MostrarTela tela={tela} onClose={onClose} />
         {site.data?.whatsapp ? (
           <Button asChild variant="outline" className="h-11">
             <a href={linkWhatsApp(site.data.whatsapp, textoSuporte(loja.nome, tela, a?.plano))} target="_blank" rel="noreferrer">
