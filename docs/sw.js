@@ -15,8 +15,7 @@ self.addEventListener('fetch', (e) => {
     const sistema = new URL('./', self.registration.scope).pathname;
     if (url.pathname !== sistema && url.pathname !== `${sistema}index.html`) return;
     // sinal fraco: espera a rede até 3 s; depois abre o guardado (a versão nova fica para a próxima abertura)
-    // no-cache: o GitHub manda o navegador guardar a página por 10 minutos, e a correção publicada demorava a chegar
-    const rede = fetch(req, { cache: 'no-cache' }).then((r) => {
+    const rede = fetch(req).then((r) => {
       const copia = r.clone();
       void caches.open(CACHE).then((c) => c.put('./', copia));
       return r;
