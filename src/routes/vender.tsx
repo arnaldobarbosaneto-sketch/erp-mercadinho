@@ -838,8 +838,9 @@ function Finalizar({
       if ('erro' in nota) toast.error(`Venda feita, mas a nota fiscal não saiu: ${nota.erro}`);
       void qc.invalidateQueries({ queryKey: ['fiscal'] });
     }
+    // sem esperar as telas atualizarem: com o botão solto e o carrinho cheio, apertar de novo faria outra venda e outra nota
+    if (id) void qc.invalidateQueries({ queryKey: ['erp'] });
     setBusy(false);
-    if (id) await qc.invalidateQueries({ queryKey: ['erp'] });
     setCpf('');
     setDescontoTxt('');
     setRecebidoTxt('');
@@ -851,7 +852,7 @@ function Finalizar({
   }
 
   return (
-    <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
+    <Sheet open={open} onOpenChange={(v) => !v && !busy && onClose()}>
       <SheetContent
         side="bottom"
         className={balcao ? 'pgto' : 'max-h-[92dvh] overflow-y-auto rounded-t-xl'}

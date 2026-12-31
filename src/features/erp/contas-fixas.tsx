@@ -83,7 +83,7 @@ function FixaForm({ fixa, onFeito }: { fixa: Fixa | null; onFeito: () => void })
     );
     setBusy(false);
     if (!r.ok) return;
-    await qc.invalidateQueries({ queryKey: ['erp'] });
+    void qc.invalidateQueries({ queryKey: ['erp'] });
     onFeito();
   }
 

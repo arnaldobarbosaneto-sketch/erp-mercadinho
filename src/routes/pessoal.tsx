@@ -622,10 +622,10 @@ export function MeuPonto() {
   async function bater(tipo?: string) {
     setBusy(true);
     const r = await rodar(() => fazer('bater_ponto', { p_loja_id: loja.id, p_tipo: tipo ?? null }));
-    setBusy(false);
-    if (!r.ok) return;
+    if (!r.ok) return void setBusy(false);
     toast.success(`${nomeBatida[String(r.data)]} às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`);
     await atualizar(qc);
+    setBusy(false);
   }
   return (
     <>

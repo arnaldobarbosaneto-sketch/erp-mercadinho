@@ -78,7 +78,7 @@ function TabelaForm({ tabela, onFeito }: { tabela?: Tabela; onFeito: (id: string
         const r = await rodar(() => salvarTabelaPreco({ data: { id: tabela?.id, nome: nome.trim(), desconto: d } }));
         setBusy(false);
         if (!r.ok || !r.data) return;
-        await qc.invalidateQueries({ queryKey: ['erp'] });
+        void qc.invalidateQueries({ queryKey: ['erp'] });
         onFeito(r.data.id);
       }}
     >

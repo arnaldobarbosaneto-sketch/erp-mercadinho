@@ -228,7 +228,7 @@ export function CompraNova() {
     setBusy(false);
     if (!r.ok) return;
     toast.success('Entrada registrada: estoque e custo atualizados');
-    await qc.invalidateQueries({ queryKey: ['erp'] });
+    void qc.invalidateQueries({ queryKey: ['erp'] });
     await navigate({ to: '/compras/$id', params: { id: String(r.data) } });
   }
 

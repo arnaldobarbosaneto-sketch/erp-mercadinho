@@ -54,11 +54,11 @@ export function ClienteForm({
         },
       }),
     );
-    setBusy(false);
     if (r.ok && r.data) {
       await qc.invalidateQueries({ queryKey: ['erp'] });
       onSalvo(r.data.id);
     }
+    setBusy(false);
   }
 
   return (

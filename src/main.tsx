@@ -47,7 +47,7 @@ createRoot(document.getElementById('root')!).render(
       persistOptions={{
         persister,
         maxAge: SEMANA,
-        dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === 'success' && guardar.has(String(q.queryKey[1])) },
+        dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.data !== undefined && guardar.has(String(q.queryKey[1])) },
       }}
     >
       <RouterProvider router={router} />

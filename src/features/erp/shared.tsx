@@ -1,3 +1,4 @@
+import { ehErroDeRede } from './fila';
 import type { ReactNode } from 'react';
 import { LoaderCircle, Search, PackageOpen } from 'lucide-react';
 import { toast } from 'sonner';
@@ -60,7 +61,7 @@ export function Empty({ title, description, children }: { title: string; descrip
         <PackageOpen className="size-7 text-muted-foreground" />
       </div>
       <h3 className="font-medium">{title}</h3>
-      {description && <p className="mt-2 max-w-sm text-sm text-muted-foreground">{description}</p>}
+      {description && <p className="mt-2 max-w-sm text-sm text-muted-foreground">{ehErroDeRede(description) ? 'Sem internet. Confira a conexão: o sistema tenta de novo sozinho.' : description}</p>}
       {children && <div className="mt-5">{children}</div>}
     </div>
   );

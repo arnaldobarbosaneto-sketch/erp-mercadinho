@@ -167,7 +167,7 @@ export function Notas() {
                   </Link>
                 </Button>
               )}
-              {fiscal && n.status === 'rejeitada' && n.payload && (
+              {fiscal && n.status === 'rejeitada' && n.payload && !n.motivo?.startsWith('Substituída') && (
                 <Button size="sm" variant="outline" disabled={busy} onClick={() => tentarDeNovo(n)}>
                   <RefreshCw />
                   Tentar de novo

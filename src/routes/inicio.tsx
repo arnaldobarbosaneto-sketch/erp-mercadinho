@@ -222,10 +222,10 @@ function PrimeirosPassos({ segmento }: { segmento: Segmento }) {
   async function exemplos() {
     setBusy(true);
     const r = await rodar(() => importar({ data: { tipo: 'produtos', lojaId: loja.id, linhas: exemplosDoSegmento(segmento) } }));
-    setBusy(false);
-    if (!r.ok) return;
+    if (!r.ok) return void setBusy(false);
     toast.success('Produtos de exemplo cadastrados. Mude os preços ou desative quando quiser.');
     await qc.invalidateQueries({ queryKey: ['erp'] });
+    setBusy(false);
   }
 
   return (

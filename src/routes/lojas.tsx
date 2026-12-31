@@ -95,11 +95,11 @@ function LojaForm({ loja, onSalvo }: { loja?: Loja; onSalvo: () => void }) {
         },
       }),
     );
-    setBusy(false);
     if (r.ok) {
       await qc.invalidateQueries({ queryKey: ['erp'] });
       onSalvo();
     }
+    setBusy(false);
   }
 
   return (

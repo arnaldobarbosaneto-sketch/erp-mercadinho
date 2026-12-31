@@ -145,7 +145,7 @@ function LancarForm({ mov, onFeito }: { mov: Mov; onFeito: () => void }) {
         );
         setBusy(false);
         if (!r.ok) return;
-        await qc.invalidateQueries({ queryKey: ['erp'] });
+        void qc.invalidateQueries({ queryKey: ['erp'] });
         onFeito();
       }}
     >

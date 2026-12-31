@@ -69,7 +69,7 @@ export function TransferenciaForm({ item, onFeito }: { item: ItemEstoque; onFeit
     setBusy(false);
     if (!r.ok) return;
     toast.success('Transferência feita');
-    await qc.invalidateQueries({ queryKey: ['erp'] });
+    void qc.invalidateQueries({ queryKey: ['erp'] });
     onFeito();
   }
 

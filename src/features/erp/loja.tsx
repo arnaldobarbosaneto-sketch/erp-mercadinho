@@ -20,7 +20,8 @@ export function LojaProvider({ userId, children }: { userId: string; children: R
   });
 
   if (isPending) return <Loading />;
-  if (error) return <Empty title="Não foi possível carregar as lojas" description={error.message} />;
+  // atualização que falhou não apaga o que está guardado: dá para vender sem internet
+  if (!lojas) return <Empty title="Não foi possível carregar as lojas" description={error?.message} />;
 
   const ativas = lojas.filter((l) => l.ativo);
   const opcoes = ativas.length > 0 ? ativas : lojas;

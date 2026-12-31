@@ -1,3 +1,4 @@
+import { ehErroDeRede } from './features/erp/fila';
 import { createHashHistory, createRouter } from '@tanstack/react-router';
 import { QueryClient } from '@tanstack/react-query';
 import { appRoute, indexRoute, rootRoute } from './routes/root';
@@ -41,7 +42,7 @@ import { avaliarRoute } from './routes/avaliar.rota';
 import { contadorRoute } from './routes/contador.rota';
 import { consultaRoute, tvRoute, vitrineRoute } from './routes/vitrine.rota';
 
-export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000, gcTime: 7 * 24 * 60 * 60 * 1000 } } });
+export const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000, refetchInterval: (q) => (q.state.error && ehErroDeRede(q.state.error.message ?? '') ? 15_000 : false), gcTime: 7 * 24 * 60 * 60 * 1000 } } });
 
 const routeTree = rootRoute.addChildren([
   authRoute,

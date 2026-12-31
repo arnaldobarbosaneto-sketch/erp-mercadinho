@@ -193,7 +193,7 @@ function Devolucao({ dados, trocar, onPronto }: { dados: Dados; trocar: boolean;
     setBusy(false);
     if (!r.ok) return;
     toast.success(forma === 'fiado' ? 'Devolução lançada como crédito no fiado' : 'Devolução registrada');
-    await qc.invalidateQueries({ queryKey: ['erp'] });
+    void qc.invalidateQueries({ queryKey: ['erp'] });
     onPronto();
   }
 
@@ -316,12 +316,12 @@ function NotaDaVenda({ venda, itens }: { venda: Dados['venda']; itens: Dados['it
         valor: p.forma === 'dinheiro' ? centavos(Number(p.valor) + Number(venda.troco)) : Number(p.valor),
       })),
     });
-    setBusy(false);
     if ('erro' in r) toast.error(r.erro);
     else if (r.status === 'autorizada' || r.status === 'contingencia')
       toast.success(r.status === 'autorizada' ? 'Nota fiscal autorizada' : 'Nota emitida sem internet: será transmitida depois');
     else toast.error(`Nota ${r.status}: ${r.motivo}`);
     await qc.invalidateQueries({ queryKey: ['fiscal'] });
+    setBusy(false); // só depois de a nota aparecer: antes disso o botão emitiria outra
   }
   return (
     <Button variant="outline" className="h-12" disabled={busy} onClick={emitir}>

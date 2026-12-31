@@ -191,7 +191,7 @@ export function SaidaForm({ item, onFeito }: { item: ItemEstoque; onFeito: () =>
     setBusy(false);
     if (!r.ok) return;
     toast.success(tipo === 'perda' ? 'Perda registrada' : credito ? 'Devolvido; o crédito ficou em Contas a receber' : 'Devolvido ao fornecedor');
-    await qc.invalidateQueries({ queryKey: ['erp'] });
+    void qc.invalidateQueries({ queryKey: ['erp'] });
     onFeito();
   }
 

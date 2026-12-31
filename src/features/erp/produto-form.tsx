@@ -159,11 +159,11 @@ export function ProdutoForm({
       if (inicial > 0) await rodar(() => operar({ data: { action: 'ajustar', lojaId: loja.id, produtoId: id, contada: inicial, motivo: 'Estoque inicial' } }));
       if (min > 0) await rodar(() => operar({ data: { action: 'minimo', lojaId: loja.id, produtoId: id, minimo: min } }));
     }
-    setBusy(false);
     if (r.ok) {
       await qc.invalidateQueries({ queryKey: ['erp'] });
       onSalvo(r.data);
     }
+    setBusy(false);
   }
 
   return (

@@ -159,7 +159,7 @@ function PagarModal({ open, onClose }: { open: boolean; onClose: () => void }) {
     setBusy(false);
     if (!r.ok) return;
     toast.success('Pronto! Avisamos o pagamento. Assim que for confirmado, a data de vencimento muda.');
-    await qc.invalidateQueries({ queryKey: ['erp', 'assinatura'] });
+    void qc.invalidateQueries({ queryKey: ['erp', 'assinatura'] });
     onClose();
   }
 

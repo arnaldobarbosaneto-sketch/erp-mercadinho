@@ -210,7 +210,7 @@ function ContaForm({ tipo, onFeito }: { tipo: 'pagar' | 'receber'; onFeito: () =
     setBusy(false);
     if (!r.ok) return;
     toast.success(n > 1 && !pago ? `${n} parcelas lançadas` : 'Conta lançada');
-    await qc.invalidateQueries({ queryKey: ['erp'] });
+    void qc.invalidateQueries({ queryKey: ['erp'] });
     onFeito();
   }
 
@@ -338,7 +338,7 @@ function ContaDetalhe({ conta, onFechar }: { conta: ContaComNomes; onFechar: () 
     setBusy(false);
     if (!r.ok) return;
     toast.success(pagar ? 'Conta paga' : 'Conta recebida');
-    await atualizar();
+    void atualizar();
     onFechar();
   }
 
@@ -349,7 +349,7 @@ function ContaDetalhe({ conta, onFechar }: { conta: ContaComNomes; onFechar: () 
     setBusy(false);
     if (!r.ok) return;
     toast.success('Pagamento desfeito');
-    await atualizar();
+    void atualizar();
   }
 
   async function excluir() {
@@ -359,7 +359,7 @@ function ContaDetalhe({ conta, onFechar }: { conta: ContaComNomes; onFechar: () 
     setBusy(false);
     if (!r.ok) return;
     toast.success('Conta excluída');
-    await atualizar();
+    void atualizar();
     onFechar();
   }
 
@@ -512,7 +512,7 @@ function EditarConta({ conta, onFeito }: { conta: Conta; onFeito: () => void }) 
     const r = await rodar(() => saveConta({ data: { id: conta.id, descricao: descricao.trim(), categoria, valor: v, vencimento } }));
     setBusy(false);
     if (!r.ok) return;
-    await qc.invalidateQueries({ queryKey: ['erp'] });
+    void qc.invalidateQueries({ queryKey: ['erp'] });
     onFeito();
   }
 
