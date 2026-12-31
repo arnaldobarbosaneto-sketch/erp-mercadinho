@@ -70,6 +70,7 @@ ${secoes([
 <li><strong>Supabase:</strong> banco de dados e login. Os servidores podem ficar fora do Brasil; a transferência segue as garantias contratuais do fornecedor, como permite a LGPD.</li>
 <li><strong>GitHub:</strong> hospeda as páginas do sistema e as atualizações do programa para Windows; não recebe os dados da loja.</li>
 <li><strong>SEFAZ:</strong> recebe as notas fiscais que a loja emite, direto do computador da loja.</li>
+<li><strong>CNPJá:</strong> quando você toca em Buscar no cadastro, recebe só o CNPJ ou o CEP digitado e devolve os dados públicos da empresa ou do endereço.</li>
 <li><strong>Google Fonts:</strong> fornece a letra das páginas e recebe o endereço de internet de quem as abre.</li>
 <li><strong>WhatsApp:</strong> quando você toca para mandar uma mensagem (cobrança, comprovante, senha do contador), ela sai pelo seu próprio WhatsApp.</li>
 <li>Autoridades, só quando a lei ou uma ordem judicial obrigar.</li>

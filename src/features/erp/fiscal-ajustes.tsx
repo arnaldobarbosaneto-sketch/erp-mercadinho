@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/lib/supabase';
 import { chamar } from './avancado';
+import { buscarCep, buscarCnpj, CampoBusca, ehCep, ehCnpj, type Endereco } from './consulta-cnpj';
 import { desktop } from './desktop';
 import { dataBR } from './format';
 import { emitenteDaLoja, erroDoWindows, fiscal, type EstadoFiscal } from './fiscal';
@@ -81,6 +82,10 @@ function Formulario({ est }: { est: EstadoFiscal | null }) {
   );
   const atualizar = () => qc.invalidateQueries({ queryKey: ['fiscal'] });
   const so = (s: string) => s.replace(/\D/g, '') || null;
+
+  // troca o endereço pelo que veio; campo que veio vazio (CEP único de cidade pequena, por exemplo) fica como estava
+  const trocar = ({ numero, ...e }: Endereco, mais: Partial<typeof f> = {}) =>
+    setF((x) => ({ ...x, ...Object.fromEntries(Object.entries({ ...e, numero_endereco: numero, ...mais }).filter(([, v]) => v)) }));
 
   async function salvar(e: FormEvent) {
     e.preventDefault();
@@ -180,7 +185,18 @@ function Formulario({ est }: { est: EstadoFiscal | null }) {
 
       <form className="grid gap-3" onSubmit={salvar}>
         <div className="grid gap-3 sm:grid-cols-2">
-          {campo('cnpj', 'CNPJ', { inputMode: 'numeric' })}
+          <CampoBusca
+            label="CNPJ"
+            valor={f.cnpj}
+            onChange={(cnpj) => setF((x) => ({ ...x, cnpj }))}
+            pronto={ehCnpj}
+            buscar={buscarCnpj}
+            onAchou={({ razao, fantasia: _, fone, situacao, ...e }) => {
+              trocar(e, { razao_social: razao, fone });
+              if (situacao) toast.warning(`CNPJ com situação "${situacao}" na Receita`);
+              else toast.success('Dados preenchidos. Confira, complete a inscrição estadual e salve.');
+            }}
+          />
           {campo('ie', 'Inscrição estadual', { inputMode: 'numeric' })}
         </div>
         {campo('razao_social', 'Razão social (como no CNPJ)')}
@@ -190,7 +206,7 @@ function Formulario({ est }: { est: EstadoFiscal | null }) {
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {campo('bairro', 'Bairro')}
-          {campo('cep', 'CEP', { inputMode: 'numeric' })}
+          <CampoBusca label="CEP" valor={f.cep} onChange={(cep) => setF((x) => ({ ...x, cep }))} pronto={ehCep} buscar={buscarCep} onAchou={(e) => trocar(e)} />
           {campo('municipio', 'Cidade')}
           {campo('cod_municipio', 'Código IBGE da cidade', { inputMode: 'numeric', placeholder: 'Natal: 2408102' })}
           {campo('uf', 'Estado (UF)', { maxLength: 2 })}
