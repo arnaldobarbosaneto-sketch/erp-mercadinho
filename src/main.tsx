@@ -5,7 +5,7 @@ import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persist
 import { RouterProvider } from '@tanstack/react-router';
 import { Confirmacoes } from './features/erp/confirmar';
 import { vigiarErros } from './features/erp/erros';
-import { supabase } from './lib/supabase';
+import { sessaoGuardada, supabase } from './lib/supabase';
 import { queryClient, router } from './router';
 import './styles.css';
 import { aplicarLetra, aplicarTema } from './features/erp/preferencias';
@@ -29,7 +29,8 @@ supabase.auth.onAuthStateChange((event, session) => {
     setTimeout(() => void router.navigate({ to: '/nova-senha' }));
   }
   if (event !== 'SIGNED_IN' && event !== 'SIGNED_OUT' && event !== 'INITIAL_SESSION') return;
-  const uid = session?.user.id ?? '';
+  // sem internet o login vencido chega aqui como vazio, mas a pessoa não saiu
+  const uid = (session ?? (event === 'SIGNED_OUT' ? null : sessaoGuardada()))?.user.id ?? '';
   if (uid === (localStorage.getItem('erp:usuario') ?? '')) return;
   localStorage.setItem('erp:usuario', uid);
   queryClient.clear();

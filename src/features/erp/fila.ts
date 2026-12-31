@@ -40,8 +40,19 @@ export const fiadoPendente = (clienteId: string) => ler().filter((v) => v.client
 // falha de rede (não chegou ao servidor ou a resposta se perdeu): guardar e mandar depois
 export const ehErroDeRede = (msg: string) => /failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(msg);
 
-export async function enviarVenda(v: VendaPendente, offline: boolean): Promise<{ id: string } | { guardada: true } | { erro: string }> {
-  if (!navigator.onLine) return { guardada: true };
+type Envio = { id: string } | { guardada: true } | { erro: string };
+let caiu = 0;
+
+// Internet que trava sem responder: o caixa não espera mais de 6 s, e as vendas seguintes nem tentam por 20 s.
+// Se a primeira tentativa tiver chegado, a chave impede a venda repetida quando a guardada subir.
+export async function enviarVenda(v: VendaPendente, offline: boolean): Promise<Envio> {
+  if (!navigator.onLine || (!offline && Date.now() - caiu < 20_000)) return { guardada: true };
+  const r = await Promise.race([mandar(v, offline), new Promise<Envio>((ok) => setTimeout(() => ok({ guardada: true }), offline ? 30_000 : 6_000))]);
+  caiu = 'guardada' in r ? Date.now() : 0;
+  return r;
+}
+
+async function mandar(v: VendaPendente, offline: boolean): Promise<Envio> {
   try {
     const { data, error } = await supabase.rpc('finalizar_venda_chave', {
       p_chave: v.chave,

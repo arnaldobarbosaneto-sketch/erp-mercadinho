@@ -3,7 +3,7 @@ import { lerAparencia } from '@/features/erp/aparencia';
 import { rotasNav } from '@/features/erp/nav';
 import type { QueryClient } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
-import { supabase } from '@/lib/supabase';
+import { sessaoGuardada, supabase } from '@/lib/supabase';
 import { PainelDono } from '@/routes/painel-dono';
 import { Shell } from '@/features/erp/shell';
 import { avisarErro } from '@/features/erp/erros';
@@ -40,11 +40,11 @@ export const appRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'app',
   beforeLoad: async () => {
-    const { data } = await supabase.auth.getSession();
-    if (!data.session) throw redirect({ to: '/auth' });
+    const sessao = sessaoGuardada() ?? (await supabase.auth.getSession()).data.session;
+    if (!sessao) throw redirect({ to: '/auth' });
     // veio pelo link de recuperar senha e ainda não criou a nova
     if (sessionStorage.getItem('erp:nova-senha')) throw redirect({ to: '/nova-senha' });
-    return { user: data.session.user };
+    return { user: sessao.user };
   },
   component: App,
 });
