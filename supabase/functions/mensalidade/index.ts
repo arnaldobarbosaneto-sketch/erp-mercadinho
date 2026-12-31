@@ -70,4 +70,4 @@ export async function atender(req: Request) {
     return resposta({ pago: false, erro: 'Não deu para falar com a InfinitePay agora. Tente de novo em instantes.' }, 400);
   }
 }
-if (import.meta.main) Deno.serve(atender);
+Deno.serve(atender);
