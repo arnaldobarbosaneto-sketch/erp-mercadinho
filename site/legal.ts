@@ -11,7 +11,7 @@ const dataTexto = VERSAO_TERMOS.split('-').reverse().join('/');
 export const paginaTermos: Pagina = {
   arquivo: 'termos.html',
   titulo: `Termos de uso | ${PRODUTO}`,
-  descricao: `Regras de uso do ${PRODUTO}: teste grátis, planos por loja, pagamento, nota fiscal, seus dados e cancelamento.`,
+  descricao: `Regras de uso do ${PRODUTO}: planos por loja, pagamento, nota fiscal, seus dados e cancelamento.`,
   semCta: true,
   corpo: (raiz) => `<section class="abertura abertura-curta"><div class="largura estreita">
   <h1>Termos de uso</h1>
@@ -21,8 +21,8 @@ export const paginaTermos: Pagina = {
 ${secoes([
   ['1. O que é o serviço', `<p>O ${PRODUTO} é um sistema de gestão para lojas: caixa (PDV), estoque, fiado, financeiro, relatórios e, no plano com nota fiscal, emissão de NFC-e. Funciona pelo navegador, pelo app instalado no celular e pelo programa para Windows. O serviço é mantido por Arnaldo Barbosa Neto, em Natal/RN, que neste texto chamamos de "nós".</p>`],
   ['2. Sua conta', `<p>Quem cria a conta é o responsável pela loja e por tudo o que é feito nela, inclusive pelos funcionários que ele convida. Guarde sua senha e o PIN do aparelho; não os compartilhe. Para usar, você precisa ter 18 anos ou mais e informar dados verdadeiros.</p>`],
-  ['3. Teste grátis, planos e pagamento', `<p>A conta nova tem um período de teste grátis, com todos os recursos, sem cartão de crédito. Depois dele, a loja escolhe um plano. Os planos e preços em vigor estão na página <a href="${raiz}planos.html">Planos</a>; o valor é cobrado por loja ativa na conta.</p>
-<p>A mensalidade é paga antes, por Pix. Depois de pagar, você avisa no sistema e nós confirmamos. Perto do vencimento o sistema avisa; depois do vencimento há um prazo de tolerância e, passado esse prazo, a conta fica só para consulta (dá para ver e exportar tudo, mas não vender) até o pagamento. Preços podem mudar com aviso de pelo menos 30 dias, e o período já pago não muda de preço.</p>`],
+  ['3. Planos e pagamento', `<p>Criar a conta e cadastrar a loja não custa nada. Para vender, a loja escolhe um plano, e o caixa é liberado quando o pagamento é confirmado. Os planos e preços em vigor estão na página <a href="${raiz}planos.html">Planos</a>; o valor é cobrado por loja ativa na conta.</p>
+<p>A mensalidade é paga antes, por Pix ou cartão, na página da InfinitePay, e o sistema libera quando o pagamento é confirmado. Se essa página não estiver disponível, pague por Pix, avise no sistema e nós confirmamos. Perto do vencimento o sistema avisa; depois do vencimento há um prazo de tolerância e, passado esse prazo, a conta fica só para consulta (dá para ver e exportar tudo, mas não vender) até o pagamento. Preços podem mudar com aviso de pelo menos 30 dias, e o período já pago não muda de preço.</p>`],
   ['4. Cancelamento', `<p>Não há fidelidade. Você pode parar de pagar ou pedir o cancelamento quando quiser; o período já pago continua liberado até o vencimento. Antes de sair, baixe o backup completo em Exportar. Podemos suspender a conta que descumprir estes termos ou usar o sistema para fraude, com aviso sempre que for possível.</p>`],
   ['5. Nota fiscal', `<p>A NFC-e é emitida pelo programa para Windows, com o certificado digital da própria loja, que fica guardado só no computador da loja. A loja é responsável pelo credenciamento na SEFAZ, pelo certificado, pelo CSC e pelos dados fiscais dos produtos (NCM, CEST, CSOSN, CFOP). O sistema sugere e confere formatos, mas quem responde pelos dados fiscais é a loja, com a orientação do seu contador. Os tributos aproximados do cupom vêm da tabela do IBPT que a loja importa. A Área do contador só é ligada pela loja, com uma senha que ela pode trocar ou desligar a qualquer momento.</p>`],
   ['6. Seus dados e os dos seus clientes', `<p>Os dados da loja (produtos, vendas, clientes, fiado, financeiro) são da loja. Nós os guardamos e processamos só para prestar o serviço, como explica a <a href="${raiz}privacidade.html">Política de privacidade</a>. Sobre os clientes que você cadastra, quem decide o que fazer com os dados é a loja: use-os só para a relação com o cliente e cadastre apenas o necessário.</p>`],
@@ -70,6 +70,7 @@ ${secoes([
 <li><strong>Supabase:</strong> banco de dados e login. Os servidores podem ficar fora do Brasil; a transferência segue as garantias contratuais do fornecedor, como permite a LGPD.</li>
 <li><strong>GitHub:</strong> hospeda as páginas do sistema e as atualizações do programa para Windows; não recebe os dados da loja.</li>
 <li><strong>SEFAZ:</strong> recebe as notas fiscais que a loja emite, direto do computador da loja.</li>
+<li><strong>InfinitePay:</strong> quando você paga a mensalidade, a página de pagamento é dela e recebe os dados que você digitar lá. Nós recebemos só a confirmação e o valor; não vemos os dados do cartão.</li>
 <li><strong>CNPJá:</strong> quando você toca em Buscar no cadastro, recebe só o CNPJ ou o CEP digitado e devolve os dados públicos da empresa ou do endereço.</li>
 <li><strong>Google Fonts:</strong> fornece a letra das páginas e recebe o endereço de internet de quem as abre.</li>
 <li><strong>WhatsApp:</strong> quando você toca para mandar uma mensagem (cobrança, comprovante, senha do contador), ela sai pelo seu próprio WhatsApp.</li>

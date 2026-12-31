@@ -78,7 +78,7 @@ export function CampoUsuario({ valor, mudar }: { valor: string; mudar: (v: strin
         autoCapitalize="none"
         spellCheck={false}
         placeholder="Ex.: padariacentral"
-        pattern="[a-z][a-z0-9._\\-]{2,29}"
+        pattern="[a-z][a-z0-9._\-]{2,29}"
         title="De 3 a 30 letras ou números, começando com letra, sem espaço nem acento"
         required
         value={valor}
@@ -337,7 +337,7 @@ function Auth() {
             </label>
             <Button type="submit" disabled={busy} className="mt-1 h-11 w-full">
               {busy && <LoaderCircle className="animate-spin" />}
-              Criar conta grátis
+              Criar conta
               {!busy && <ArrowRight className="ml-auto" />}
             </Button>
             <p className="text-xs text-muted-foreground">Seus dados e os dos seus clientes ficam só na sua conta.</p>

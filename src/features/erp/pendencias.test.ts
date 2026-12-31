@@ -10,7 +10,7 @@ describe('pendências do painel do sistema', () => {
   it('loja em dia e vendendo não aparece', () => {
     expect(pendencias({ contas: [conta('Ana', {}), conta('Fechada', { status: 'cancelada', situacao: 'bloqueada', ultima_venda: null })] }, agora)).toEqual([]);
   });
-  it('separa atraso, teste acabando, loja parada e quem nunca vendeu', () => {
+  it('separa atraso, quem ainda não pagou, loja parada e quem nunca vendeu', () => {
     const t = pendencias(
       {
         contas: [
@@ -24,7 +24,7 @@ describe('pendências do painel do sistema', () => {
       },
       agora,
     ).map((p) => p.titulo);
-    expect(t).toEqual(['A: mensalidade atrasada', 'B: o teste está acabando', 'C: parou de vender', 'D: ainda não vendeu']);
+    expect(t).toEqual(['A: mensalidade atrasada', 'B: vence logo e ainda não pagou', 'C: parou de vender', 'D: ainda não vendeu']);
   });
   it('contato do site vem antes e mostra a espera', () => {
     const i = { nome: 'Zé', loja: 'Padaria', cidade: 'Natal', criado_em: '2026-12-23T12:00:00Z', atendido: false } as Interessado;

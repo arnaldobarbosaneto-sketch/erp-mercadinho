@@ -40,7 +40,7 @@ import { traduzir, voltar } from './auth';
 const selectCls = 'h-10 w-full rounded-md border bg-background px-3 text-sm';
 const nomeSituacao = { ok: 'Em dia', avisar: 'Vence logo', atrasada: 'Atrasada', bloqueada: 'Só consulta' } as const;
 const corSituacao = { ok: 'status-open', avisar: 'bg-warning-soft', atrasada: 'bg-warning-soft', bloqueada: 'bg-destructive text-white' } as const;
-const nomeStatus = { teste: 'teste', ativa: 'pagante', cortesia: 'cortesia', cancelada: 'cancelada' } as const;
+const nomeStatus = { teste: 'ainda não pagou', ativa: 'pagante', cortesia: 'cortesia', cancelada: 'cancelada' } as const;
 
 const GraficoDia = lazy(() => import('@/features/erp/grafico-dia'));
 const inteiro = (v: number) => String(v);
@@ -121,7 +121,7 @@ function Inicio({ lista, abrir }: { lista: ContaPlataforma[]; abrir: (dono: stri
         <Metric titulo="Contas" valor={String(r.contas)} />
         <Metric titulo="Vendendo na semana" valor={String(r.vendendo)} />
         <Metric titulo="Pagantes" valor={String(r.pagantes)} />
-        <Metric titulo="Em teste" valor={String(r.teste)} />
+        <Metric titulo="Ainda não pagaram" valor={String(r.teste)} />
         <Metric titulo="Atrasadas" valor={String(r.atrasadas)} />
         <Metric titulo="Mensalidades por mês" valor={dinheiro(r.mensal)} />
       </div>
@@ -358,7 +358,6 @@ const nomePedido = { aberto: 'Esperando você', respondido: 'Respondido', resolv
 function Pedidos({ abrir }: { abrir: (dono: string) => void }) {
   const qc = useQueryClient();
   const { data, error } = useQuery(chamadosQuery);
-  const dias = useQuery({ queryKey: ['erp', 'plataforma', 'config'], queryFn: plataformaConfig }).data?.dias_teste;
   const atualizar = () => qc.invalidateQueries({ queryKey: chamadosQuery.queryKey });
   if (error) return <p className="mb-3 text-sm text-muted-foreground">Não foi possível carregar os pedidos: {error.message}</p>;
   if (!data) return <Loading />;
@@ -398,7 +397,7 @@ function Pedidos({ abrir }: { abrir: (dono: string) => void }) {
               value=""
               onChange={(e) => {
                 const r = [...PERGUNTAS_DO_SISTEMA, ...PERGUNTAS].find(([q]) => q === e.target.value)?.[1];
-                if (r) escrever(r.replace('{dias}', String(dias ?? 7)));
+                if (r) escrever(r);
               }}
             >
               <option value="">Usar uma resposta pronta</option>
@@ -518,7 +517,7 @@ function AjustarConta({ conta, onClose }: { conta: ContaPlataforma; onClose: () 
         </Field>
         <Field label="Situação">
           <select className={selectCls} value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="teste">Teste grátis</option>
+            <option value="teste">Ainda não pagou</option>
             <option value="ativa">Pagante</option>
             <option value="cortesia">Cortesia (não paga)</option>
             <option value="cancelada">Cancelada (só consulta)</option>
@@ -688,7 +687,7 @@ function FormConfig({ inicial }: { inicial: ConfigPlataforma }) {
     await qc.invalidateQueries({ queryKey: ['erp'] });
   }
 
-  const num = (k: 'dias_teste' | 'dias_aviso' | 'dias_carencia') => (
+  const num = (k: 'dias_aviso' | 'dias_carencia') => (
     <Input type="number" min={0} value={c[k]} onChange={(e) => setC({ ...c, [k]: Number(e.target.value) })} />
   );
 
@@ -705,10 +704,14 @@ function FormConfig({ inicial }: { inicial: ConfigPlataforma }) {
         <Field label="Cidade no Pix">
           <Input value={c.pix_cidade} onChange={(e) => setC({ ...c, pix_cidade: e.target.value })} />
         </Field>
+        {c.infinite_tag !== undefined && (
+          <Field label="InfiniteTag (vazio: volta o Pix acima)">
+            <Input value={c.infinite_tag ?? ''} onChange={(e) => setC({ ...c, infinite_tag: e.target.value })} placeholder="Seu nome na InfinitePay, sem $" />
+          </Field>
+        )}
         <Field label="WhatsApp do site (com DDD)">
           <Input inputMode="tel" value={c.whatsapp} onChange={(e) => setC({ ...c, whatsapp: e.target.value })} placeholder="84 99999-0000" />
         </Field>
-        <Field label="Dias de teste grátis (conta nova)">{num('dias_teste')}</Field>
         <Field label="Avisar quantos dias antes de vencer">{num('dias_aviso')}</Field>
         <Field label="Prazo depois de vencer (dias)">{num('dias_carencia')}</Field>
       </div>

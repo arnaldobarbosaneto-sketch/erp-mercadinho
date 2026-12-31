@@ -27,8 +27,8 @@ export function pendencias(
   for (const c of contas) {
     const cobra = c.status === 'teste' || c.status === 'ativa';
     const add = (titulo: string, detalhe: string) => lista.push({ titulo: `${nome(c)}: ${titulo}`, detalhe, dono: c.dono_id });
-    if (cobra && (c.situacao === 'atrasada' || c.situacao === 'bloqueada')) add(c.status === 'teste' ? 'o teste acabou' : 'mensalidade atrasada', `Venceu em ${dataBR(c.vence_em)}`);
-    else if (cobra && c.situacao === 'avisar') add(c.status === 'teste' ? 'o teste está acabando' : 'vence logo', `Vence em ${dataBR(c.vence_em)}`);
+    if (cobra && (c.situacao === 'atrasada' || c.situacao === 'bloqueada')) add(c.status === 'teste' ? 'ainda não pagou' : 'mensalidade atrasada', c.status === 'teste' ? `Conta criada em ${dataBR(c.criada_em.slice(0, 10))}` : `Venceu em ${dataBR(c.vence_em)}`);
+    else if (cobra && c.situacao === 'avisar') add(c.status === 'teste' ? 'vence logo e ainda não pagou' : 'vence logo', `Vence em ${dataBR(c.vence_em)}`);
     else if (c.status === 'cancelada') continue;
     else if (c.ultima_venda && dias(c.ultima_venda) >= 7) add('parou de vender', `Última venda há ${dias(c.ultima_venda)} dias`);
     else if (!c.ultima_venda && dias(c.criada_em) >= 2 && dias(c.criada_em) <= 30) add('ainda não vendeu', `Conta criada há ${dias(c.criada_em)} dias`);

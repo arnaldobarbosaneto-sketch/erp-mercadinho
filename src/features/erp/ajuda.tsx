@@ -20,7 +20,6 @@ export function Ajuda({ open, onClose, tela, onAtalhos }: { open: boolean; onClo
   const site = useQuery({ queryKey: ['site-publico'], queryFn: sitePublico, enabled: open, staleTime: 60 * 60_000 });
   const { loja } = useLoja();
   const { a } = useAssinatura();
-  const dias = String(site.data?.dias_teste ?? 14);
   return (
     <Modal open={open} onClose={onClose} title="Ajuda" description="Fale com a gente ou veja as dúvidas mais comuns.">
       <div className="grid gap-4">
@@ -44,7 +43,7 @@ export function Ajuda({ open, onClose, tela, onAtalhos }: { open: boolean; onClo
           {[...PERGUNTAS_DO_SISTEMA, ...PERGUNTAS].map(([q, r]) => (
             <details key={q} className="rounded-md border px-3 py-2 text-sm">
               <summary className="cursor-pointer py-1 font-medium">{q}</summary>
-              <p className="pt-1 pb-2 text-muted-foreground">{r.replace('{dias}', dias)}</p>
+              <p className="pt-1 pb-2 text-muted-foreground">{r}</p>
             </details>
           ))}
         </div>

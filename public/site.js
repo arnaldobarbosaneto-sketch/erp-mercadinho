@@ -26,7 +26,6 @@
   rpc('site_publico')
     .then((d) => {
       if (!d) return;
-      document.querySelectorAll('[data-dias]').forEach((e) => (e.textContent = d.dias_teste));
       const caixa = document.querySelector('[data-planos]');
       if (caixa) {
         caixa.innerHTML = d.planos.length
@@ -35,7 +34,7 @@
                 (p) => `<article class="plano"><h3>${esc(p.nome)}</h3>
                 <p class="preco">${real(p.preco)} <small>por mês, por loja</small></p>
                 <p class="lojas">${p.nfce ? 'Caixa, estoque, fiado e nota fiscal (NFC-e)' : 'Caixa, estoque e fiado, sem nota fiscal'}</p>
-                <a class="botao" href="${raiz}#/auth?criar=1">Testar grátis</a></article>`,
+                <a class="botao" href="${raiz}#/auth?criar=1">Criar conta</a></article>`,
               )
               .join('')
           : '<p class="carregando">Fale com a gente para saber os valores.</p>';

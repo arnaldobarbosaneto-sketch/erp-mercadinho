@@ -6,6 +6,7 @@ create function auth.uid() returns uuid language sql stable as $$
 $$;
 create role anon nologin;
 create role authenticated nologin;
+create role service_role nologin bypassrls;
 grant usage on schema public, auth to anon, authenticated;
 grant execute on function auth.uid() to public;
 -- projeto novo do Supabase: tabelas novas NÃO são liberadas automaticamente; funções sim (padrão do Postgres)

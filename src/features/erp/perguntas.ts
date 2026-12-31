@@ -1,11 +1,11 @@
-// Perguntas frequentes: aparecem no site (perguntas.html) e na Ajuda dentro do sistema. {dias} = dias do teste grátis.
+// Perguntas frequentes: aparecem no site (perguntas.html) e na Ajuda dentro do sistema.
 export const PERGUNTAS: [string, string][] = [
   ['Preciso de internet para vender?', 'Não. Se a internet cair, o caixa continua vendendo e guarda as vendas no aparelho. Quando a conexão volta, tudo é enviado sozinho. A nota fiscal sai em contingência e é transmitida depois.'],
   ['O sistema emite nota fiscal?', 'Sim, a NFC-e (cupom fiscal eletrônico), direto na SEFAZ pelo programa do Windows, sem cobrança por nota. Está no plano PDV + Nota fiscal. A loja precisa do certificado digital A1 e de estar credenciada para NFC-e na SEFAZ do estado. Hoje a emissão está em uso no Rio Grande do Norte; para outros estados, fale com a gente.'],
   ['Funciona no celular?', 'Sim. O dono acompanha vendas, estoque e fiado pelo celular, e dá para vender por ele também, usando a câmera como leitor de código de barras. Pode ser instalado como aplicativo na tela inicial.'],
   ['Que equipamentos eu preciso?', 'Um computador com Windows ou um celular. Leitor de código de barras USB, impressora térmica de cupom e balança (Toledo, Filizola, Urano ou com etiqueta de código de barras) são opcionais.'],
-  ['Como funciona o teste grátis?', 'Você cria a conta, escolhe o ramo da loja e usa tudo por {dias} dias, sem cartão de crédito. Depois escolhe um plano.'],
-  ['Como eu pago a mensalidade?', 'Por Pix, dentro do próprio sistema, em Ajustes → Assinatura. Dá para pagar 1, 3, 6 ou 12 meses de uma vez.'],
+  ['Como começo a usar?', 'Você cria a conta, escolhe o ramo da loja e já pode cadastrar os produtos. O caixa abre para vender quando o pagamento do plano é confirmado.'],
+  ['Como eu pago a mensalidade?', 'Por Pix ou cartão, em Ajustes → Assinatura, dentro do próprio sistema. Dá para pagar 1, 3, 6 ou 12 meses de uma vez.'],
   ['E se eu atrasar?', 'O sistema avisa alguns dias antes de vencer. Depois do vencimento ainda há um prazo com aviso; passado esse prazo, fica só para consulta até o pagamento ser confirmado. Uma venda em andamento nunca é interrompida.'],
   ['Posso levar meus dados se sair?', 'Sim. Em Exportar e backup você baixa produtos, clientes, vendas e financeiro em planilha a qualquer momento.'],
   ['Já tenho produtos cadastrados em outro sistema. Perco tudo?', 'Não. Dá para importar produtos, clientes, fornecedores e o fiado de uma planilha, e o sistema já vem com mais de 40 mil produtos com nome e código de barras.'],

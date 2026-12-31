@@ -776,12 +776,13 @@ export type Assinatura = {
   plano_id: number | null;
   lojas?: number; // a partir da 022: o preço é por loja
   mensal?: number;
-  nfce?: boolean; // plano com nota (ou teste grátis); ausente antes da 022 = libera
+  nfce?: boolean; // plano com nota (ou conta que ainda não pagou); ausente antes da 022 = libera
   pix_chave: string | null;
   pix_nome: string | null;
   pix_cidade: string | null;
   admin: boolean;
   informado: boolean;
+  online?: boolean; // a partir da 028: paga pela InfinitePay e libera sozinho
   pagamentos: { valor: number; meses: number; status: 'informado' | 'confirmado' | 'recusado'; informado_em: string; confirmado_em: string | null }[];
 };
 export type Plano = { id: number; nome: string; preco: number; max_lojas: number | null; ativo: boolean; ordem: number; nfce?: boolean };
@@ -793,6 +794,13 @@ export async function getPlanos() {
 }
 export async function informarPagamento({ data }: { data: { meses: number; planoId?: number } }) {
   return comoEscrita(await rpcLivre('informar_pagamento', { p_meses: data.meses, p_plano_id: data.planoId ?? null }));
+}
+
+/** Link de pagamento da InfinitePay (Edge Function "mensalidade"). */
+export async function linkMensalidade({ data }: { data: { meses: number; planoId: number } }): Promise<{ data: string | null; error: string | null }> {
+  const { data: r, error } = await supabase.functions.invoke<{ url?: string; erro?: string }>('mensalidade', { body: { meses: data.meses, plano_id: data.planoId } });
+  if (r?.url) return { data: r.url, error: null };
+  return { data: null, error: r?.erro ?? (error ? 'Não deu para abrir o pagamento agora. Tente de novo em instantes.' : 'Pagamento indisponível') };
 }
 
 export type ContaPlataforma = {
@@ -815,7 +823,7 @@ export type ContaPlataforma = {
   mensal?: number | null;
   informado: { id: number; valor: number; meses: number; em: string } | null;
 };
-export type ConfigPlataforma = { pix_chave: string | null; pix_nome: string | null; pix_cidade: string; whatsapp: string | null; dias_teste: number; dias_aviso: number; dias_carencia: number; planos: Plano[] };
+export type ConfigPlataforma = { pix_chave: string | null; pix_nome: string | null; pix_cidade: string; whatsapp: string | null; infinite_tag?: string | null; dias_teste: number; dias_aviso: number; dias_carencia: number; planos: Plano[] };
 export async function plataformaContas() {
   return ou(await rpcLivre('plataforma_contas')) as ContaPlataforma[];
 }
@@ -834,7 +842,9 @@ export async function plataformaAjustar({ data }: { data: { dono: string; campos
 export async function plataformaSalvarConfig({ data }: { data: Omit<ConfigPlataforma, 'planos'> & { planos: Partial<Plano>[] } }) {
   const r = comoEscrita(await rpcLivre('plataforma_config_salvar', { p: data }));
   if (r.error) return r;
-  return comoEscrita(await rpcLivre('plataforma_config_salvar_whatsapp', { p_whatsapp: data.whatsapp ?? '' }));
+  const w = comoEscrita(await rpcLivre('plataforma_config_salvar_whatsapp', { p_whatsapp: data.whatsapp ?? '' }));
+  if (w.error || data.infinite_tag === undefined) return w; // sem a 028 o campo não existe
+  return comoEscrita(await rpcLivre('plataforma_config_salvar_infinite', { p_tag: data.infinite_tag ?? '' }));
 }
 
 // pedidos de contato do formulário do site (migração 021)
@@ -929,9 +939,9 @@ export async function contadorXmls(cnpj: string, senha: string, mes: string, dep
   return ou(await rpcLivre('contador_xmls', { p_cnpj: cnpj, p_senha: senha, p_mes: mes, p_depois: depois })) as PaginaContador;
 }
 
-// ---- o que o site público mostra (migração 021): WhatsApp de atendimento e dias de teste
+// ---- o que o site público mostra (migração 021): WhatsApp de atendimento
 export async function sitePublico() {
-  return ou(await rpcLivre('site_publico')) as { whatsapp: string | null; dias_teste: number };
+  return ou(await rpcLivre('site_publico')) as { whatsapp: string | null };
 }
 
 // ---- erros dos aparelhos e exclusão de conta (migração 023)

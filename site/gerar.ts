@@ -72,7 +72,7 @@ const nav = (raiz: string, ativo: string) => {
   return `<header class="topo"><div class="largura topo-linha">
   <a class="logo" href="${raiz}inicio.html" aria-label="${PRODUTO}: início"><img src="${raiz}marca/ecila-sistemas.png" alt="${PRODUTO}" width="150" height="45"></a>
   <nav aria-label="Site">${link('inicio.html', 'Início')}${link('recursos.html', 'Recursos')}${link('ramos/mercadinho.html', 'Ramos')}${link('planos.html', 'Planos')}${link('#/contador', 'Contador')}${link('perguntas.html', 'Perguntas')}</nav>
-  <div class="topo-acoes"><a class="entrar" href="${raiz}#/auth">Entrar</a><a class="botao" href="${raiz}#/auth?criar=1">Testar grátis</a></div>
+  <div class="topo-acoes"><a class="entrar" href="${raiz}#/auth">Entrar</a><a class="botao" href="${raiz}#/auth?criar=1">Criar conta</a></div>
 </div></header>`;
 };
 
@@ -98,8 +98,8 @@ const listaRamos = (raiz: string) => `<ul class="ramos">${(Object.keys(segmentos
 
 const ctaFinal = (raiz: string) => `<section class="faixa-cta"><div class="largura cta-grade">
   <div>
-    <h2>Teste na sua loja por <span data-dias>7</span> dias</h2>
-    <p>Sem cartão de crédito. Você cria a conta, escolhe o ramo e já sai vendendo.</p>
+    <h2>Comece na sua loja hoje</h2>
+    <p>Você cria a conta, escolhe o ramo e já cadastra os produtos. O caixa abre assim que o pagamento é confirmado, sem fidelidade.</p>
     <p><a class="botao botao-claro" href="${raiz}#/auth?criar=1">Criar minha conta</a></p>
     <p class="whats" data-whats hidden><a href="#" target="_blank" rel="noopener">Prefere conversar? Chame no WhatsApp</a></p>
   </div>
@@ -175,12 +175,12 @@ function balcao() {
 const paginaInicio: Pagina = {
   arquivo: 'inicio.html',
   titulo: `${PRODUTO}: gestão para o comércio do bairro`,
-  descricao: 'Caixa, fiado, estoque e nota fiscal num só sistema para mercadinho, padaria, açougue e outros comércios. Funciona sem internet. Teste grátis.',
+  descricao: 'Caixa, fiado, estoque e nota fiscal num só sistema para mercadinho, padaria, açougue e outros comércios. Funciona sem internet. Planos a partir de R$ 35 por mês.',
   corpo: (raiz) => `<section class="heroi"><div class="largura heroi-grade">
   <div>
     <h1>Passou, somou, a nota saiu.</h1>
     <p>Caixa, fiado, estoque e nota fiscal num só sistema, feito para o comércio do bairro. Funciona no computador e no celular.</p>
-    <p class="acoes"><a class="botao botao-claro" href="${raiz}#/auth?criar=1"><span>Testar grátis por <span data-dias>7</span> dias</span></a><span data-whats hidden><a href="#" target="_blank" rel="noopener">Falar no WhatsApp</a></span></p>
+    <p class="acoes"><a class="botao botao-claro" href="${raiz}#/auth?criar=1"><span>Criar minha conta</span></a><span data-whats hidden><a href="#" target="_blank" rel="noopener">Falar no WhatsApp</a></span></p>
   </div>
   ${balcao()}
 </div>
@@ -188,7 +188,7 @@ const paginaInicio: Pagina = {
   <li><b>Vende sem internet</b>e envia tudo quando a conexão volta</li>
   <li><b>Nota sem custo por nota</b>NFC-e direto na SEFAZ</li>
   <li><b>40 mil produtos</b>já cadastrados com código de barras</li>
-  <li><b>Sem fidelidade</b>nem cartão de crédito no teste</li>
+  <li><b>Sem fidelidade</b>pare de pagar quando quiser</li>
 </ul></section>
 <section class="secao"><div class="largura par">
   <div>
@@ -230,8 +230,8 @@ const paginaInicio: Pagina = {
   <div class="planos" data-planos><p class="carregando">Carregando os planos…</p></div>
 </div></section>
 <section class="secao secao-cinza"><div class="largura estreita">
-  <h2>Antes de testar</h2>
-  ${perguntas.slice(0, 5).map(([q, r]) => `<details><summary>${q}</summary><p>${r.replace('{dias}', '<span data-dias>7</span>')}</p></details>`).join('\n  ')}
+  <h2>Antes de começar</h2>
+  ${perguntas.slice(0, 5).map(([q, r]) => `<details><summary>${q}</summary><p>${r}</p></details>`).join('\n  ')}
   <p class="mais"><a class="secundario" href="${raiz}perguntas.html">Todas as perguntas</a></p>
 </div></section>`,
 };
@@ -244,7 +244,7 @@ const paginaRecursos: Pagina = {
   <div>
     <h1>O caixa, o estoque e o fiado da sua loja num lugar só</h1>
     <p class="lead">Feito para o comércio do bairro. Funciona no computador do caixa e no celular do dono, emite nota fiscal e continua vendendo quando a internet cai.</p>
-    <p class="acoes"><a class="botao" href="${raiz}#/auth?criar=1">Testar grátis</a><a class="secundario" href="${raiz}planos.html">Ver planos</a></p>
+    <p class="acoes"><a class="botao" href="${raiz}#/auth?criar=1">Criar conta</a><a class="secundario" href="${raiz}planos.html">Ver planos</a></p>
   </div>
   ${cupom('mercadinho')}
 </div></section>
@@ -266,15 +266,15 @@ const paginaRecursos: Pagina = {
 const paginaPlanos: Pagina = {
   arquivo: 'planos.html',
   titulo: `Planos e preços | ${PRODUTO}`,
-  descricao: 'Dois planos por loja: só o PDV, ou PDV com nota fiscal. Mensalidade paga por Pix, com teste grátis sem cartão.',
+  descricao: 'Dois planos por loja: só o PDV, ou PDV com nota fiscal. Mensalidade por Pix ou cartão, sem fidelidade.',
   corpo: (raiz) => `<section class="abertura abertura-curta"><div class="largura">
   <h1>Dois planos, preço por loja</h1>
-  <p class="lead">Os dois planos têm caixa, estoque, fiado, relatórios e o app no celular. O que muda é a nota fiscal. O preço é por loja, pago por Pix, sem fidelidade. No teste grátis vale tudo, inclusive a nota.</p>
+  <p class="lead">Os dois planos têm caixa, estoque, fiado, relatórios e o app no celular. O que muda é a nota fiscal. O preço é por loja, pago por Pix ou cartão, sem fidelidade.</p>
 </div></section>
 <section class="secao"><div class="largura">
   <div class="planos" data-planos><p class="carregando">Carregando os planos…</p></div>
   <ul class="incluso">
-    <li>Teste grátis de <span data-dias>7</span> dias, sem cartão</li><li>Caixa no computador e no celular</li><li>Funciona sem internet</li>
+    <li>Sem fidelidade: pare quando quiser</li><li>Caixa no computador e no celular</li><li>Funciona sem internet</li>
     <li>Nota fiscal sem custo por nota</li><li>Fiado, estoque e financeiro</li><li>Funcionários sem custo extra</li>
   </ul>
   <p class="nota-pe">Nota fiscal: a loja precisa do próprio certificado digital A1. <a href="${raiz}perguntas.html">Veja as perguntas frequentes</a>.</p>
@@ -284,18 +284,18 @@ const paginaPlanos: Pagina = {
 const paginaPerguntas: Pagina = {
   arquivo: 'perguntas.html',
   titulo: `Perguntas frequentes | ${PRODUTO}`,
-  descricao: 'Internet, nota fiscal, equipamentos, teste grátis, pagamento e seus dados: as dúvidas mais comuns sobre o sistema.',
+  descricao: 'Internet, nota fiscal, equipamentos, pagamento e seus dados: as dúvidas mais comuns sobre o sistema.',
   corpo: () => `<section class="abertura abertura-curta"><div class="largura">
   <h1>Perguntas frequentes</h1>
   <p class="lead">Não achou sua dúvida? Mande pelo formulário no fim da página.</p>
 </div></section>
 <section class="secao"><div class="largura estreita">
-  ${perguntas.map(([q, r]) => `<details><summary>${q}</summary><p>${r.replace('{dias}', '<span data-dias>7</span>')}</p></details>`).join('\n  ')}
+  ${perguntas.map(([q, r]) => `<details><summary>${q}</summary><p>${r}</p></details>`).join('\n  ')}
 </div></section>
 <script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: perguntas.map(([q, r]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: r.replace('{dias}', '7') } })),
+    mainEntity: perguntas.map(([q, r]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: r } })),
   })}</script>`,
 };
 
@@ -310,7 +310,7 @@ const paginasRamo: Pagina[] = (Object.keys(segmentos) as Segmento[]).map((s) => 
     <p class="ramo-nome">${esc(g.nome)}</p>
     <h1>Sistema para ${esc(g.nome.toLowerCase())}</h1>
     <p class="lead">${esc(g.descricao)}. O sistema já vem com o menu, a tela de venda e produtos de exemplo do seu ramo.</p>
-    <p class="acoes"><a class="botao" href="${raiz}#/auth?criar=${s}">Testar grátis para ${esc(g.nome.toLowerCase())}</a><a class="secundario" href="${raiz}planos.html">Ver planos</a></p>
+    <p class="acoes"><a class="botao" href="${raiz}#/auth?criar=${s}">Criar conta para ${esc(g.nome.toLowerCase())}</a><a class="secundario" href="${raiz}planos.html">Ver planos</a></p>
   </div>
   ${cupom(s)}
 </div></section>
