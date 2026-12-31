@@ -511,7 +511,7 @@ function Pedidos({ abrir, verTela }: { abrir: (dono: string) => void; verTela: (
           {c.status === 'aberto' && sessaoRemota(c.mensagens) && (
             <Button size="sm" onClick={() => verTela({ sessao: sessaoRemota(c.mensagens)!, loja: c.loja ?? c.quem })}>
               <MonitorPlay />
-              Entrar no computador
+              Entrar no aparelho
             </Button>
           )}
           <Button size="sm" variant="outline" onClick={() => abrir(c.dono_id)}>

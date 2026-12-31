@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { MensagemChamado } from './api';
+import { juntar, mostrarPagina, type Pagina } from './pagina-remota';
 
 // Tela do cliente dentro do painel: o vídeo e os comandos vão direto de um computador ao outro (WebRTC, cifrado).
 // O Supabase só apresenta os dois, num canal com nome secreto que só o cliente e o painel conhecem.
@@ -21,6 +22,8 @@ const VALE = 30 * 60_000;
 export type Comando =
   | { t: 'mover' | 'aperta' | 'solta'; x: number; y: number; b?: 'left' | 'right' }
   | { t: 'roda'; x: number; y: number; dy: number }
+  | { t: 'toque'; x: number; y: number } // estes dois só existem no acesso pelo celular (pagina-remota.ts)
+  | { t: 'escolhe'; x: number; y: number; v: string }
   | { t: 'tecla'; k: string; ctrl?: boolean; shift?: boolean; alt?: boolean };
 
 /** Vai como mensagem do pedido de ajuda: avisa o suporte no celular e fica registrado quem abriu e quando. */
@@ -62,18 +65,20 @@ async function descrever(pc: RTCPeerConnection, d: RTCSessionDescriptionInit) {
   return pc.localDescription!.sdp;
 }
 
-/** Lado do cliente: mostra a tela e recebe os comandos. Quem encerra de qualquer lado corta tudo. */
-export function transmitir(sessao: string, tela: MediaStream, aoComando: (c: Comando) => void, aoMudar: (e: 'vendo' | 'esperando' | 'fim') => void) {
+/** Lado do cliente: mostra a tela (ou, sem ela, a página do Ecila) e recebe os comandos. Quem encerra de qualquer lado corta tudo. */
+export function transmitir(sessao: string, tela: MediaStream | null, aoComando: (c: Comando) => void, aoMudar: (e: 'vendo' | 'esperando' | 'fim') => void) {
   let pc: RTCPeerConnection | null = null;
   let acabou = false;
-  const imagem = tela.getVideoTracks()[0];
+  let pararPagina: (() => void) | undefined;
+  const imagem = tela?.getVideoTracks()[0];
   if (imagem) imagem.contentHint = 'detail'; // letra nítida vale mais que movimento liso
   const parar = () => {
     if (acabou) return;
     acabou = true;
     c.encerrar();
     pc?.close();
-    tela.getTracks().forEach((t) => t.stop());
+    pararPagina?.();
+    tela?.getTracks().forEach((t) => t.stop());
     aoMudar('fim');
   };
   async function oferecer() {
@@ -81,8 +86,14 @@ export function transmitir(sessao: string, tela: MediaStream, aoComando: (c: Com
     if (acabou) return;
     pc?.close(); // um suporte por vez: quem chegou por último
     const p = (pc = new RTCPeerConnection(config));
-    tela.getTracks().forEach((t) => p.addTrack(t, tela));
-    p.createDataChannel('comandos').onmessage = (e) => {
+    tela?.getTracks().forEach((t) => p.addTrack(t, tela));
+    const dados = p.createDataChannel('comandos');
+    if (!tela)
+      dados.onopen = () => {
+        pararPagina?.();
+        pararPagina = mostrarPagina(dados);
+      };
+    dados.onmessage = (e) => {
       try {
         aoComando(JSON.parse(e.data as string) as Comando);
       } catch {
@@ -112,7 +123,7 @@ export function transmitir(sessao: string, tela: MediaStream, aoComando: (c: Com
 }
 
 /** Lado do painel: recebe a tela e manda os comandos. */
-export function assistir(sessao: string, aoVideo: (s: MediaStream) => void, aoMudar: (e: 'conectando' | 'vendo' | 'caiu' | 'fim') => void) {
+export function assistir(sessao: string, aoVideo: (s: MediaStream) => void, aoPagina: (p: Pagina) => void, aoMudar: (e: 'conectando' | 'vendo' | 'caiu' | 'fim') => void) {
   let pc: RTCPeerConnection | null = null;
   let dados: RTCDataChannel | null = null;
   let vendo = false;
@@ -134,7 +145,11 @@ export function assistir(sessao: string, aoVideo: (s: MediaStream) => void, aoMu
     pc?.close();
     const p = (pc = new RTCPeerConnection(cfg));
     p.ontrack = (e) => e.streams[0] && aoVideo(e.streams[0]);
-    p.ondatachannel = (e) => (dados = e.channel);
+    p.ondatachannel = (e) => {
+      dados = e.channel;
+      const junta = juntar(aoPagina); // só o celular manda página; no computador vem vídeo
+      dados.onmessage = (m) => junta(String(m.data));
+    };
     p.onconnectionstatechange = () => {
       if (p !== pc) return;
       if (p.connectionState === 'connected') {
